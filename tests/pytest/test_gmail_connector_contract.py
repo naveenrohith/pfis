@@ -221,6 +221,80 @@ async def test_gmail_non_quota_forbidden_is_not_retried(monkeypatch):
     assert request.calls == 1
 
 
+async def test_already_stored_messages_are_not_fetched_from_gmail():
+    # "stored" is absent from the fake mailbox: a messages.get for it would KeyError.
+    messages = FakeMessages(messages={"new": _gmail_message("new")})
+    looked_up: list[list[str]] = []
+
+    async def known(ids: list[str]) -> set[str]:
+        looked_up.append(ids)
+        return {"stored"}
+
+    connector = GmailConnector(
+        GmailAccount(user_id="user", google_account_id="google"), known_message_ids=known
+    )
+
+    records, errors = await connector._message_refs_to_records(
+        FakeService(messages), "user", [{"id": "stored"}, {"id": "new"}]
+    )
+
+    assert looked_up == [["stored", "new"]]
+    assert [record.source_message_id for record in records] == ["new"]
+    assert errors == []
+    assert connector.known_skipped == 1
+
+
+async def test_pacer_spaces_requests_after_throttling_then_relaxes(monkeypatch):
+    waits: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(gmail_module, "_sleep", fake_sleep)
+    pacer = gmail_module.GmailRequestPacer()
+
+    await gmail_module.execute_gmail_request(_FlakyRequest([], {"ok": True}), pacer)
+    assert waits == []
+
+    await gmail_module.execute_gmail_request(
+        _FlakyRequest([_rate_limit_error()], {"ok": True}), pacer
+    )
+    assert waits == [2.0, 0.25]
+
+    await gmail_module.execute_gmail_request(_FlakyRequest([], {"ok": True}), pacer)
+    assert waits[-1] == pytest.approx(0.225)
+
+
+async def test_coordinator_known_ids_match_scoped_and_legacy_rows(client, test_session_factory):
+    from app.services.ingestion.coordinator import IngestionCoordinator
+
+    user = await create_user(client, "known-gmail-ids")
+    other = await create_user(client, "known-gmail-ids-other")
+    async with test_session_factory() as db:
+        for owner, gmail_id in [
+            (user["id"], f"{user['id']}:scoped"),
+            (user["id"], "legacy"),
+            (other["id"], f"{other['id']}:foreign"),
+        ]:
+            db.add(
+                RawEmail(
+                    user_id=owner,
+                    gmail_message_id=gmail_id,
+                    subject="s",
+                    body="b",
+                    sender="bank",
+                    received_at=datetime.now(UTC),
+                )
+            )
+        await db.commit()
+
+        known = await IngestionCoordinator(db)._known_gmail_message_ids(
+            user["id"], ["scoped", "legacy", "foreign", "new"]
+        )
+
+    assert known == {"scoped", "legacy"}
+
+
 async def test_history_pagination_deduplicates_messages_and_advances_cursor():
     history = FakeHistory(
         [

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -35,6 +36,8 @@ RATE_LIMIT_BACKOFF_SECONDS = (2.0, 4.0, 8.0, 16.0, 32.0)
 MAX_RETRY_AFTER_SECONDS = 60.0
 _sleep = asyncio.sleep
 
+KnownMessageIdsLookup = Callable[[list[str]], Awaitable[set[str]]]
+
 
 def _retry_after_seconds(exc: Exception) -> float | None:
     headers = getattr(exc, "resp", None)
@@ -48,29 +51,70 @@ def _retry_after_seconds(exc: Exception) -> float | None:
     return value if value >= 0 else None
 
 
-async def execute_gmail_request(request: Any) -> Any:
+class GmailRequestPacer:
+    """Spaces out sequential Gmail requests after throttling, then relaxes on success."""
+
+    MIN_GAP_SECONDS = 0.25
+    MAX_GAP_SECONDS = 2.0
+
+    def __init__(self) -> None:
+        self.gap_seconds = 0.0
+
+    async def wait(self) -> None:
+        if self.gap_seconds > 0:
+            await _sleep(self.gap_seconds)
+
+    def throttled(self) -> None:
+        self.gap_seconds = min(
+            max(self.gap_seconds * 2, self.MIN_GAP_SECONDS), self.MAX_GAP_SECONDS
+        )
+
+    def succeeded(self) -> None:
+        self.gap_seconds *= 0.9
+        if self.gap_seconds < 0.05:
+            self.gap_seconds = 0.0
+
+
+async def execute_gmail_request(request: Any, pacer: GmailRequestPacer | None = None) -> Any:
     """Execute one Gmail API request, backing off while Gmail rate-limits the user."""
     attempt = 0
     while True:
+        if pacer is not None:
+            await pacer.wait()
         try:
-            return await asyncio.to_thread(request.execute)
+            response = await asyncio.to_thread(request.execute)
         except HttpError as exc:
             if attempt >= len(RATE_LIMIT_BACKOFF_SECONDS) or not is_rate_limited(exc):
                 raise
+            if pacer is not None:
+                pacer.throttled()
             delay = RATE_LIMIT_BACKOFF_SECONDS[attempt]
             attempt += 1
             wait = min(max(delay, _retry_after_seconds(exc) or 0.0), MAX_RETRY_AFTER_SECONDS)
             logger.info("Gmail rate limit reached; retrying in %.0fs", wait)
             await _sleep(wait)
+            continue
+        if pacer is not None:
+            pacer.succeeded()
+        return response
 
 
 class GmailConnector:
     source_type = SourceType.GMAIL.value
 
-    def __init__(self, account: GmailAccount) -> None:
+    def __init__(
+        self,
+        account: GmailAccount,
+        known_message_ids: KnownMessageIdsLookup | None = None,
+    ) -> None:
         self.account = account
         self._service: Any | None = None
         self._refreshed_credentials: Any | None = None
+        # Already-stored messages are skipped by persistence anyway; filtering
+        # them before messages.get saves most of the Gmail quota on re-syncs.
+        self._known_message_ids = known_message_ids
+        self._pacer = GmailRequestPacer()
+        self.known_skipped = 0
 
     async def refresh_credentials(self) -> dict[str, Any]:
         service, credentials, refreshed = await asyncio.to_thread(self._build_service_sync)
@@ -130,6 +174,7 @@ class GmailConnector:
                 "fetched": len(refs),
                 "records": len(records),
                 "message_failures": len(errors),
+                "known_skipped": self.known_skipped,
                 "fallback_used": fallback_used,
                 "credentials_refreshed": self._refreshed_credentials is not None,
                 **coverage_metrics,
@@ -152,6 +197,7 @@ class GmailConnector:
                 "fetched": len(refs),
                 "records": len(records),
                 "message_failures": len(errors),
+                "known_skipped": self.known_skipped,
                 "fallback_used": False,
                 "credentials_refreshed": self._refreshed_credentials is not None,
                 **coverage_metrics,
@@ -320,8 +366,19 @@ class GmailConnector:
     ) -> tuple[list[SourceRecord], list[ConnectorError]]:
         records: list[SourceRecord] = []
         errors: list[ConnectorError] = []
+        self.known_skipped = 0
+        known: set[str] = set()
+        if self._known_message_ids is not None:
+            candidate_ids = [
+                ref["id"] for ref in refs if isinstance(ref.get("id"), str) and ref.get("id")
+            ]
+            if candidate_ids:
+                known = await self._known_message_ids(candidate_ids)
         for ref in refs:
             message_id = ref.get("id")
+            if isinstance(message_id, str) and message_id in known:
+                self.known_skipped += 1
+                continue
             if not isinstance(message_id, str) or not message_id:
                 errors.append(
                     ConnectorError(
@@ -333,7 +390,7 @@ class GmailConnector:
                 continue
             try:
                 request = service.users().messages().get(userId="me", id=message_id, format="full")
-                message = await execute_gmail_request(request)
+                message = await execute_gmail_request(request, self._pacer)
                 records.append(self._message_to_record(user_id, message))
             except Exception as exc:
                 error_type = classify_connector_exception(exc)

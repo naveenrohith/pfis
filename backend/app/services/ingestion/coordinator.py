@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.email import GmailAccount
+from app.models.email import GmailAccount, RawEmail
 from app.models.sync import ConnectorAuditEvent, SyncRun, SyncStatus
 from app.services.connectors.base import BackfillOptions, ConnectorCursor, ConnectorErrorType
 from app.services.connectors.errors import (
@@ -80,7 +80,10 @@ class IngestionCoordinator:
             account.last_sync_started_at = sync_run_start_time
             await self.db.commit()
 
-            connector = GmailConnector(account)
+            connector = GmailConnector(
+                account,
+                known_message_ids=lambda ids: self._known_gmail_message_ids(user_id, ids),
+            )
             batch = await self._fetch_with_retry(connector, user_id, account, mode, max_results)
             if batch.metrics.get("credentials_refreshed"):
                 refreshed_snapshot = (account.access_token_ref, account.refresh_token_ref)
@@ -141,6 +144,7 @@ class IngestionCoordinator:
                 batch.records,
             )
             await require_ingestion_user(self.db, user_id)
+            persist_stats["emails_skipped_duplicate"] += int(batch.metrics.get("known_skipped", 0))
             persist_stats["emails_fetched"] = int(batch.metrics.get("fetched", len(batch.records)))
             persist_stats["coverage_complete"] = bool(batch.metrics.get("coverage_complete", True))
             persist_stats["coverage_truncated"] = bool(
@@ -272,6 +276,23 @@ class IngestionCoordinator:
                     await asyncio.sleep(0.25 * attempts)
                     continue
                 raise
+
+    async def _known_gmail_message_ids(self, user_id: str, message_ids: list[str]) -> set[str]:
+        """Return Gmail ids this user already stored (scoped or legacy unscoped ids)."""
+        known: set[str] = set()
+        prefix = f"{user_id}:"
+        for start in range(0, len(message_ids), 500):
+            chunk = message_ids[start : start + 500]
+            candidates = [*chunk, *(f"{prefix}{message_id}" for message_id in chunk)]
+            stored = await self.db.scalars(
+                select(RawEmail.gmail_message_id).where(
+                    RawEmail.user_id == user_id,
+                    RawEmail.gmail_message_id.in_(candidates),
+                )
+            )
+            for value in stored:
+                known.add(value[len(prefix) :] if value.startswith(prefix) else value)
+        return known
 
     async def _get_gmail_account(self, user_id: str, gmail_account_id: str) -> GmailAccount:
         result = await self.db.execute(

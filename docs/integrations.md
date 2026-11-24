@@ -27,7 +27,11 @@ pagination rejects repeated page tokens, and malformed individual messages are
 reported with stable non-secret connector errors while transient and credential
 failures still fail the sync for retry or reauthorization. Gmail quota and
 rate-limit responses back off and retry the same request before failing as
-transient; they are never treated as a revoked grant.
+transient; they are never treated as a revoked grant. After a throttled
+response the connector spaces out the following message fetches and relaxes
+the gap as requests succeed. Listed messages already stored for the user are
+skipped before `messages.get` and counted as duplicates, so repeat backfills
+spend quota only on messages PFIS has not stored.
 
 Google identity sign-in and Gmail consent remain separate. A rejected refresh
 grant pauses automatic sync and the dashboard sends the user through the
