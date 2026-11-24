@@ -22,12 +22,46 @@ from app.services.connectors.base import (
     ConnectorError,
     ConnectorErrorType,
 )
-from app.services.connectors.errors import classify_connector_exception
+from app.services.connectors.errors import classify_connector_exception, is_rate_limited
 from app.services.connectors.source_record import SourceRecord, SourceType
 from app.services.gmail.oauth_service import build_credentials
 from app.utils.text import clean_html_to_text
 
 logger = logging.getLogger(__name__)
+
+# Gmail enforces a per-user, per-minute quota. Waiting up to ~1 minute lets the
+# window reset instead of failing a whole backfill on one throttled request.
+RATE_LIMIT_BACKOFF_SECONDS = (2.0, 4.0, 8.0, 16.0, 32.0)
+MAX_RETRY_AFTER_SECONDS = 60.0
+_sleep = asyncio.sleep
+
+
+def _retry_after_seconds(exc: Exception) -> float | None:
+    headers = getattr(exc, "resp", None)
+    getter = getattr(headers, "get", None)
+    if not callable(getter):
+        return None
+    try:
+        value = float(getter("retry-after"))
+    except (TypeError, ValueError):
+        return None
+    return value if value >= 0 else None
+
+
+async def execute_gmail_request(request: Any) -> Any:
+    """Execute one Gmail API request, backing off while Gmail rate-limits the user."""
+    attempt = 0
+    while True:
+        try:
+            return await asyncio.to_thread(request.execute)
+        except HttpError as exc:
+            if attempt >= len(RATE_LIMIT_BACKOFF_SECONDS) or not is_rate_limited(exc):
+                raise
+            delay = RATE_LIMIT_BACKOFF_SECONDS[attempt]
+            attempt += 1
+            wait = min(max(delay, _retry_after_seconds(exc) or 0.0), MAX_RETRY_AFTER_SECONDS)
+            logger.info("Gmail rate limit reached; retrying in %.0fs", wait)
+            await _sleep(wait)
 
 
 class GmailConnector:
@@ -168,7 +202,7 @@ class GmailConnector:
     @staticmethod
     async def _get_current_history_id(service) -> str | None:
         request = service.users().getProfile(userId="me")
-        profile = await asyncio.to_thread(request.execute)
+        profile = await execute_gmail_request(request)
         history_id = profile.get("historyId")
         return str(history_id) if history_id else None
 
@@ -210,7 +244,7 @@ class GmailConnector:
                 list_kwargs["pageToken"] = next_page_token
 
             request = service.users().messages().list(**list_kwargs)
-            response = await asyncio.to_thread(request.execute)
+            response = await execute_gmail_request(request)
             page_count += 1
             messages.extend(response.get("messages", []))
             result_size_estimate = max(
@@ -259,7 +293,7 @@ class GmailConnector:
                 list_kwargs["pageToken"] = next_page_token
 
             request = service.users().history().list(**list_kwargs)
-            response = await asyncio.to_thread(request.execute)
+            response = await execute_gmail_request(request)
             latest_history_id = str(response.get("historyId") or latest_history_id or "")
             for item in response.get("history", []):
                 for added in item.get("messagesAdded", []):
@@ -299,7 +333,7 @@ class GmailConnector:
                 continue
             try:
                 request = service.users().messages().get(userId="me", id=message_id, format="full")
-                message = await asyncio.to_thread(request.execute)
+                message = await execute_gmail_request(request)
                 records.append(self._message_to_record(user_id, message))
             except Exception as exc:
                 error_type = classify_connector_exception(exc)

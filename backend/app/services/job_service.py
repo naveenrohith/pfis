@@ -23,6 +23,7 @@ from app.models.user import User
 from app.services.balance_provider_connection_service import BalanceProviderConnectionService
 from app.services.balance_sync_service import BalanceSyncService
 from app.services.connectors.balance_registry import balance_connector_registry
+from app.services.connectors.base import ConnectorErrorType
 from app.services.connectors.errors import classify_connector_exception
 from app.services.financial_change_service import prune_financial_change_events
 from app.services.gmail.sync_service import demo_sync_gmail_emails, sync_gmail_emails
@@ -39,6 +40,8 @@ _worker_id = uuid.uuid4().hex
 _worker_poll_seconds = 2
 _lease_seconds = 300
 _worker_concurrency = 4
+RETRYABLE_JOB_ERRORS = frozenset({"unexpected_error", "provider_unavailable"})
+PROVIDER_RETRY_SECONDS = 60
 
 
 def serialize_job(job: BackgroundJob) -> dict[str, Any]:
@@ -329,6 +332,11 @@ def classify_job_error(exc: Exception) -> str:
         return "missing_provider_consent"
     if isinstance(exc, ValueError):
         return "validation_error"
+    connector_error = classify_connector_exception(exc)
+    if connector_error == ConnectorErrorType.PERMANENT:
+        return "credential_error"
+    if connector_error == ConnectorErrorType.TRANSIENT:
+        return "provider_unavailable"
     if "credential" in message or "token" in message or "oauth" in message:
         return "credential_error"
     return "unexpected_error"
@@ -346,6 +354,7 @@ def public_job_error_message(error_type: str) -> str:
         "missing_provider_consent": "Balance provider consent is missing or expired",
         "validation_error": "Background job validation failed",
         "credential_error": "Connector authorization failed",
+        "provider_unavailable": "Connector is temporarily unavailable",
         "unexpected_error": "Background job failed unexpectedly",
     }.get(error_type, "Background job failed")
 
@@ -527,11 +536,13 @@ async def run_job(job_id: str) -> None:
             job.result_json = _job_error_result(error_type, public_error)
             job.lease_owner = None
             job.lease_expires_at = None
-            if error_type == "unexpected_error" and job.attempt_count < job.max_attempts:
+            if error_type in RETRYABLE_JOB_ERRORS and job.attempt_count < job.max_attempts:
                 job.status = JobStatus.QUEUED
-                job.available_at = datetime.now(UTC) + timedelta(
-                    seconds=min(2**job.attempt_count, 60)
-                )
+                retry_seconds = min(2**job.attempt_count, 60)
+                if error_type == "provider_unavailable":
+                    # Provider quotas reset per minute; retrying sooner fails again.
+                    retry_seconds = PROVIDER_RETRY_SECONDS
+                job.available_at = datetime.now(UTC) + timedelta(seconds=retry_seconds)
                 job.started_at = None
                 job.finished_at = None
             else:

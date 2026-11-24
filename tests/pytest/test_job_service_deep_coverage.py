@@ -10,6 +10,7 @@ import pytest
 from app.models.sync import JobStatus
 from app.services import job_service as module
 from google.auth.exceptions import RefreshError
+from googleapiclient.errors import HttpError
 from sqlalchemy.exc import IntegrityError
 
 
@@ -286,6 +287,22 @@ def test_job_error_classification_and_public_messages_are_stable():
     assert module.public_job_error_message("credential_error") == "Connector authorization failed"
     assert module._scoped_idempotency_key(None, "job", " key ")
     assert module._scoped_idempotency_key("user", "job", "   ") is None
+
+
+def test_gmail_rate_limit_job_failure_is_retryable_provider_outage():
+    # The request URI contains "pageToken"; it must not be mistaken for a credential failure.
+    throttled = HttpError(
+        SimpleNamespace(status=403, reason="Forbidden"),
+        b'{"error": {"code": 403, "message": "Quota exceeded for quota metric",'
+        b' "errors": [{"reason": "rateLimitExceeded"}]}}',
+        uri="https://gmail.googleapis.com/gmail/v1/users/me/messages?pageToken=abc",
+    )
+
+    assert module.classify_job_error(throttled) == "provider_unavailable"
+    assert "provider_unavailable" in module.RETRYABLE_JOB_ERRORS
+    assert module.public_job_error_message("provider_unavailable") == (
+        "Connector is temporarily unavailable"
+    )
 
 
 @pytest.mark.asyncio

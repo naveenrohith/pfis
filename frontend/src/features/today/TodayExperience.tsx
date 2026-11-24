@@ -30,7 +30,12 @@ import {
 import { useSync } from '@/features/workspace/SyncContext';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
-import { formatCurrency, formatDate, formatTime } from '@/lib/format';
+import {
+  formatCurrency,
+  formatDate,
+  formatHorizonLowPointReason,
+  formatTime,
+} from '@/lib/format';
 import type {
   CashPlan,
   FinancialHorizonEvent,
@@ -1171,8 +1176,7 @@ function NextThirtyDaysHorizon({
                 </p>
               ) : (
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {horizon.lowest_projected_point_unavailable_reason ||
-                    'PFIS needs more balance-forecast evidence before naming a lowest point.'}
+                  {formatHorizonLowPointReason(horizon.lowest_projected_point_unavailable_reason)}
                 </p>
               )}
             </section>
@@ -1185,8 +1189,12 @@ function NextThirtyDaysHorizon({
               </h3>
               {risks.length ? (
                 <ul className="mt-3 space-y-3">
-                  {risks.slice(0, 3).map((risk) => (
-                    <HorizonRiskRow key={risk.code} risk={risk} currency={currency} />
+                  {risks.slice(0, 3).map((risk, index) => (
+                    <HorizonRiskRow
+                      key={`${risk.code}-${risk.source}-${index}`}
+                      risk={risk}
+                      currency={currency}
+                    />
                   ))}
                 </ul>
               ) : (

@@ -17,6 +17,7 @@ from app.models.sync import ConnectorAuditEvent, SyncRun, SyncStatus
 from app.services.connectors.base import BackfillOptions, ConnectorCursor, ConnectorErrorType
 from app.services.connectors.errors import (
     classify_connector_exception,
+    is_rate_limited,
     public_connector_error,
 )
 from app.services.connectors.gmail_connector import GmailConnector
@@ -261,7 +262,13 @@ class IngestionCoordinator:
                 )
             except Exception as exc:
                 error_type = classify_connector_exception(exc)
-                if error_type == ConnectorErrorType.TRANSIENT and attempts < MAX_TRANSIENT_ATTEMPTS:
+                # The connector already backed off for rate limits; refetching
+                # the whole batch immediately would only spend more quota.
+                if (
+                    error_type == ConnectorErrorType.TRANSIENT
+                    and not is_rate_limited(exc)
+                    and attempts < MAX_TRANSIENT_ATTEMPTS
+                ):
                     await asyncio.sleep(0.25 * attempts)
                     continue
                 raise

@@ -11,7 +11,7 @@ from app.schemas.balance_forecast import (
 from app.schemas.financial_position import AccountPositionResponse, CashPlanResponse
 from app.services.card_due_runway_service import CardDueRunwayService
 from app.services.card_portfolio_upcoming_service import CardPortfolioUpcomingStateService
-from app.services.financial_horizon_service import FinancialHorizonService
+from app.services.financial_horizon_service import FinancialHorizonService, _account_label
 from httpx import AsyncClient
 
 from tests.pytest.helpers import auth_headers, create_user, register_user
@@ -309,6 +309,27 @@ def test_financial_horizon_helper_branches_qualify_sources_risks_and_statuses():
     )
     assert any(risk.code == "unfunded_commitment" and risk.severity == "danger" for risk in risks)
     assert any(risk.code == "stale_source" for risk in risks)
+    review_risk = next(risk for risk in risks if "needs review" in risk.detail)
+    assert review_risk.detail.startswith("A linked account ")
+
+    labelled = service._base_risks(
+        _cash_plan(),
+        positions,
+        source_health,
+        as_of=date(2026, 9, 25),
+        account_labels={
+            "stale": _account_label(
+                SimpleNamespace(institution_name="HDFC Bank", masked_number="XXXX1234")
+            ),
+            "review": _account_label(SimpleNamespace(institution_name="Unknown", masked_number="")),
+        },
+    )
+    details = [risk.detail for risk in labelled if risk.source == "source_health"]
+    assert details[0] == (
+        "HDFC Bank ••1234 has out-of-date balance evidence; estimates remain provisional."
+    )
+    assert details[1].startswith("Linked account has activity that needs review")
+    assert details[2].startswith("A linked account has incomplete statement coverage")
     assert (
         service._status(
             missing_evidence=[],

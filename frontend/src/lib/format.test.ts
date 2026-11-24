@@ -8,6 +8,7 @@ import {
   formatCurrency,
   formatDate,
   formatCompact,
+  formatHorizonLowPointReason,
   formatSignedAmount,
   initials,
   relativeDateGroup,
@@ -75,5 +76,20 @@ describe('format helpers', () => {
 
   it('compares calendar dates without daylight-saving drift', () => {
     expect(calendarDayDifference('2026-03-10', '2026-03-01')).toBe(9);
+  });
+});
+
+describe('formatHorizonLowPointReason', () => {
+  it('never renders raw machine reason codes', () => {
+    expect(formatHorizonLowPointReason('cash_plan_primary_account_required')).toBe(
+      'Choose a primary bank account in Plan › Safe to spend to project a lowest balance.',
+    );
+    expect(formatHorizonLowPointReason('forecast_insufficient_data')).toBe(
+      'PFIS needs more balance-forecast evidence before naming a lowest point.',
+    );
+    expect(formatHorizonLowPointReason(null, 'Fallback copy.')).toBe('Fallback copy.');
+    expect(formatHorizonLowPointReason('Balance forecast needs a fresh anchor.')).toBe(
+      'Balance forecast needs a fresh anchor.',
+    );
   });
 });

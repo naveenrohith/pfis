@@ -154,3 +154,22 @@ export function calendarDayDifference(later: string, earlier: string): number {
       86_400_000,
   );
 }
+
+const HORIZON_LOW_POINT_REASON_COPY: Record<string, string> = {
+  cash_plan_primary_account_required:
+    'Choose a primary bank account in Plan › Safe to spend to project a lowest balance.',
+  forecast_path_unavailable: 'The balance forecast does not have a dated path yet.',
+  forecast_low_data: 'PFIS needs more dated activity before naming a lowest point.',
+};
+
+const MACHINE_REASON_CODE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+/** Maps Financial Horizon low-point reason codes to user-facing copy; never shows raw codes. */
+export function formatHorizonLowPointReason(
+  reason: string | null | undefined,
+  fallback = 'PFIS needs more balance-forecast evidence before naming a lowest point.',
+): string {
+  if (!reason) return fallback;
+  if (HORIZON_LOW_POINT_REASON_COPY[reason]) return HORIZON_LOW_POINT_REASON_COPY[reason];
+  return MACHINE_REASON_CODE.test(reason) ? fallback : reason;
+}

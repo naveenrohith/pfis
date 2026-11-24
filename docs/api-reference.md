@@ -1183,7 +1183,10 @@ forecast paths, and source freshness. Verified current positions are reported
 separately from provisional estimated positions. Lowest projected point is
 returned only when the balance forecast has enough evidence; otherwise it is
 `null` with `lowest_projected_point_unavailable_reason` and matching
-`missing_evidence`. The model fails closed: stale, incomplete, or review-needed
+`missing_evidence`. The reason is a stable machine code (for example
+`cash_plan_primary_account_required`); clients map it to user-facing copy and
+never render it verbatim. Source-health risk `detail` text names accounts by
+institution and last four digits, never by internal ID. The model fails closed: stale, incomplete, or review-needed
 sources produce attention/low-data/stale/deficit status instead of presenting
 estimates as verified.
 

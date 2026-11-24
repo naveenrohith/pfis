@@ -30,6 +30,22 @@ from app.services.ledger_currency import get_ledger_currency
 
 RULESET_VERSION = "pfis-horizon-1"
 
+_SOURCE_HEALTH_PHRASES = {
+    "due": "is due for a refresh",
+    "overdue": "has out-of-date balance evidence",
+    "incomplete": "has incomplete statement coverage",
+    "review": "has activity that needs review",
+}
+
+
+def _account_label(account: FinancialAccount) -> str:
+    """User-recognizable account name; never exposes internal identifiers."""
+    institution = (account.institution_name or "").strip()
+    if not institution or institution.lower() == "unknown":
+        institution = "Linked account"
+    digits = "".join(ch for ch in account.masked_number or "" if ch.isalnum())[-4:]
+    return f"{institution} ••{digits}" if digits else institution
+
 
 class FinancialHorizonService:
     """Build the server-owned Financial Horizon without learned models or LLMs."""
@@ -77,6 +93,7 @@ class FinancialHorizonService:
             positions,
             source_health,
             as_of=as_of,
+            account_labels={account.id: _account_label(account) for account in accounts},
         )
 
         forecast = await self._primary_forecast(
@@ -403,8 +420,10 @@ class FinancialHorizonService:
         source_health: list[FinancialHorizonSourceHealth],
         *,
         as_of: date,
+        account_labels: dict[str, str] | None = None,
     ) -> list[FinancialHorizonRiskSignal]:
         risks: list[FinancialHorizonRiskSignal] = []
+        labels = account_labels or {}
         if cash_plan.flexible_money is not None and cash_plan.flexible_money < 0:
             risks.append(
                 FinancialHorizonRiskSignal(
@@ -426,7 +445,10 @@ class FinancialHorizonService:
                         ),
                         severity="warning",
                         label="Source freshness or coverage needs review",
-                        detail=f"{item.source_id} is {item.status}; estimates remain provisional.",
+                        detail=(
+                            f"{labels.get(item.source_id, 'A linked account')} "
+                            f"{_SOURCE_HEALTH_PHRASES[item.status]}; estimates remain provisional."
+                        ),
                         source="source_health",
                     )
                 )

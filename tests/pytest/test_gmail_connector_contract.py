@@ -11,9 +11,11 @@ from app.security import decrypt_secret
 from app.services.classification import ClassificationType
 from app.services.connectors import gmail_connector as gmail_module
 from app.services.connectors.base import ConnectorErrorType
+from app.services.connectors.errors import classify_connector_exception
 from app.services.connectors.gmail_connector import GmailConnector
 from app.services.gmail import demo_data, sync_service
 from app.services.gmail.oauth_service import build_credentials
+from googleapiclient.errors import HttpError
 from sqlalchemy import select
 
 from tests.pytest.helpers import create_user
@@ -146,6 +148,77 @@ async def test_message_conversion_propagates_retryable_provider_failure():
 
     with pytest.raises(TimeoutError):
         await connector._message_refs_to_records(FakeService(messages), "user", [{"id": "timeout"}])
+
+
+def _rate_limit_error(retry_after: str | None = None) -> HttpError:
+    resp: dict[str, object] = {"status": "403"}
+    if retry_after is not None:
+        resp["retry-after"] = retry_after
+    response = type("Resp", (dict,), {"status": 403, "reason": "Forbidden"})(resp)
+    return HttpError(
+        response,
+        b'{"error": {"code": 403, "message": "Quota exceeded for quota metric",'
+        b' "errors": [{"reason": "rateLimitExceeded"}]}}',
+        uri="https://gmail.googleapis.com/gmail/v1/users/me/messages?pageToken=abc",
+    )
+
+
+class _FlakyRequest:
+    def __init__(self, failures: list[Exception], response: dict) -> None:
+        self.failures = list(failures)
+        self.response = response
+        self.calls = 0
+
+    def execute(self):
+        self.calls += 1
+        if self.failures:
+            raise self.failures.pop(0)
+        return self.response
+
+
+async def test_gmail_rate_limit_backs_off_and_retries_same_request(monkeypatch):
+    waits: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(gmail_module, "_sleep", fake_sleep)
+    request = _FlakyRequest([_rate_limit_error(), _rate_limit_error("30")], {"ok": True})
+
+    assert await gmail_module.execute_gmail_request(request) == {"ok": True}
+    assert request.calls == 3
+    assert waits == [2.0, 30.0]
+
+
+async def test_gmail_rate_limit_exhaustion_is_transient_not_revoked(monkeypatch):
+    async def fake_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(gmail_module, "_sleep", fake_sleep)
+    attempts = len(gmail_module.RATE_LIMIT_BACKOFF_SECONDS) + 1
+    request = _FlakyRequest([_rate_limit_error() for _ in range(attempts)], {})
+
+    with pytest.raises(HttpError) as raised:
+        await gmail_module.execute_gmail_request(request)
+
+    assert request.calls == attempts
+    assert classify_connector_exception(raised.value) == ConnectorErrorType.TRANSIENT
+
+
+async def test_gmail_non_quota_forbidden_is_not_retried(monkeypatch):
+    async def fail_sleep(_seconds: float) -> None:
+        raise AssertionError("authorization failures must not back off")
+
+    monkeypatch.setattr(gmail_module, "_sleep", fail_sleep)
+    forbidden = HttpError(
+        type("Resp", (dict,), {"status": 403, "reason": "Forbidden"})({}),
+        b'{"error": {"code": 403, "errors": [{"reason": "insufficientPermissions"}]}}',
+    )
+    request = _FlakyRequest([forbidden], {})
+
+    with pytest.raises(HttpError):
+        await gmail_module.execute_gmail_request(request)
+    assert request.calls == 1
 
 
 async def test_history_pagination_deduplicates_messages_and_advances_cursor():

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { useFinancialHorizon } from '@/features/workspace/queries';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { formatCurrency, formatDate, formatHorizonLowPointReason } from '@/lib/format';
 import type { FinancialHorizonResponse } from '@/lib/types';
 import { TemporalEvidencePanel } from './TemporalEvidencePanel';
 import {
@@ -477,8 +477,10 @@ function buildPlanStepStates(
     change: {
       headline: horizon.lowest_projected_point
         ? `The forecast low point is ${formatCurrency(horizon.lowest_projected_point.expected_balance, currency)} on ${formatDate(horizon.lowest_projected_point.date)}.`
-        : horizon.lowest_projected_point_unavailable_reason ||
-          'PFIS needs more forecast evidence before naming what could change.',
+        : formatHorizonLowPointReason(
+            horizon.lowest_projected_point_unavailable_reason,
+            'PFIS needs more forecast evidence before naming what could change.',
+          ),
       badge: statusBadge(horizon.status, horizonStatusLabel(horizon.status)),
     },
     protect: {

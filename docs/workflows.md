@@ -43,8 +43,13 @@ row.
 1. Scheduler finds due connected Gmail accounts.
 2. Incremental sync uses the saved Gmail history cursor when possible.
 3. Expired cursor falls back to a bounded recent query.
-4. Transient connector failures retry with bounded backoff.
-5. Permanent credential failures pause auto-sync and surface an error state.
+4. Transient connector failures retry with bounded backoff. Gmail quota and
+   rate-limit rejections (HTTP 429, or 403 with `rateLimitExceeded`,
+   `userRateLimitExceeded`, `quotaExceeded`, or `dailyLimitExceeded`) are
+   transient: each Gmail request backs off for up to about one minute, and a
+   sync job that still fails is retried after 60 seconds with the public error
+   "Connector is temporarily unavailable". They never pause auto-sync.
+5. Permanent credential failures (refresh rejection, HTTP 401, non-quota 403) pause auto-sync and surface an error state.
 6. OAuth refresh failures are terminal credential errors for the current job and are not retried as unexpected failures.
 7. Reconnecting Gmail resumes enabled auto-sync; the scheduler runs due accounts without requiring the user to click Sync.
 

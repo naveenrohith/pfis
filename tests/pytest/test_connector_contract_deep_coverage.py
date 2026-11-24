@@ -82,6 +82,40 @@ def _card(**overrides: object) -> CardPositionObservation:
             ConnectorErrorType.UNKNOWN,
         ),
         (ValueError("invalid credential"), ConnectorErrorType.PERMANENT),
+        (
+            HttpError(
+                SimpleNamespace(status=403, reason="Forbidden"),
+                b'{"error": {"code": 403, "message": "Quota exceeded for quota metric",'
+                b' "errors": [{"reason": "rateLimitExceeded"}]}}',
+            ),
+            ConnectorErrorType.TRANSIENT,
+        ),
+        (
+            HttpError(
+                SimpleNamespace(status=403, reason="Forbidden"),
+                b'{"error": {"code": 403, "errors": [{"reason": "userRateLimitExceeded"}]}}',
+            ),
+            ConnectorErrorType.TRANSIENT,
+        ),
+        (
+            HttpError(SimpleNamespace(status=429, reason="Too Many Requests"), b"slow down"),
+            ConnectorErrorType.TRANSIENT,
+        ),
+        (
+            HttpError(
+                SimpleNamespace(status=403, reason="Forbidden"),
+                b'{"error": {"code": 403, "status": "PERMISSION_DENIED",'
+                b' "details": [{"reason": "RATE_LIMIT_EXCEEDED"}]}}',
+            ),
+            ConnectorErrorType.TRANSIENT,
+        ),
+        (
+            HttpError(
+                SimpleNamespace(status=403, reason="Forbidden"),
+                b'{"error": {"code": 403, "errors": [{"reason": "insufficientPermissions"}]}}',
+            ),
+            ConnectorErrorType.PERMANENT,
+        ),
         (TimeoutError("network timeout"), ConnectorErrorType.TRANSIENT),
         (RuntimeError("unexpected provider payload"), ConnectorErrorType.UNKNOWN),
     ],
