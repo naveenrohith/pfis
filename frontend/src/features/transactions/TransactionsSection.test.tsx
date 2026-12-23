@@ -72,6 +72,14 @@ describe('TransactionsSection unified ledger filters', () => {
     queryMocks.useTransactions.mockImplementation(() => queryResult);
   });
 
+  it('provides a single keyboard target for each export', () => {
+    render(<TransactionsSection embedded />);
+    for (const name of ['CSV', 'Report']) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href');
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
   it('hydrates note and repeated tag filters from the URL and preserves the section hash', async () => {
     window.history.replaceState(null, '', '/dashboard?type=debit&note=receipt&tag=cash#transactions');
 

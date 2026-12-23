@@ -195,8 +195,6 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
         </div>
       ) : null}
 
-      <SubscriptionsReviewPanel />
-
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Queue */}
         <Card className={items.length === 0 ? 'lg:col-span-3' : 'lg:col-span-2'}>
@@ -215,6 +213,7 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   className="pl-9"
+                  aria-label="Search review queue"
                   placeholder="Search merchant, account, reference..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -341,6 +340,7 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
         isLoading={statementReview.isLoading}
         bankAccounts={(accounts.data ?? []).filter((account) => account.account_type === 'bank')}
       />
+      <SubscriptionsReviewPanel />
       <TransferMatchQueue
         candidates={transferCandidates.data ?? []}
         isLoading={transferCandidates.isLoading}

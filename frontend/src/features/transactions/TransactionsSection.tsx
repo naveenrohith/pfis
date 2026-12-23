@@ -18,7 +18,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import { Card, CardContent } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Segmented } from '@/components/ui/Segmented';
@@ -290,16 +290,18 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
     selectedTags.length > 0;
   const exportActions = user ? (
     <div className="flex gap-2">
-      <a href={api.csvUrl(user.id, month, year)}>
-        <Button variant="outline" size="sm">
-          <Download className="h-3.5 w-3.5" /> CSV
-        </Button>
-      </a>
-      <a href={api.reportUrl(user.id, month, year)} target="_blank" rel="noreferrer">
-        <Button variant="outline" size="sm">
-          <FileText className="h-3.5 w-3.5" /> Report
-        </Button>
-      </a>
+      <ButtonLink href={api.csvUrl(user.id, month, year)} variant="outline" size="sm">
+        <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
+      </ButtonLink>
+      <ButtonLink
+        href={api.reportUrl(user.id, month, year)}
+        target="_blank"
+        rel="noreferrer"
+        variant="outline"
+        size="sm"
+      >
+        <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Report
+      </ButtonLink>
     </div>
   ) : null;
 
@@ -327,22 +329,7 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
               {exportActions}
             </div>
           ) : null}
-          <div
-            data-testid="transaction-toolbar"
-            className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center"
-          >
-            <Segmented
-              aria-label="Transaction type filters"
-              value={type}
-              onChange={setType}
-              options={[
-                { value: 'all', label: 'All' },
-                { value: 'review', label: 'Needs review' },
-                { value: 'debit', label: 'Debits' },
-                { value: 'credit', label: 'Credits' },
-                { value: 'refund', label: 'Refunds' },
-              ]}
-            />
+          <div data-testid="transaction-toolbar" className="mb-3 flex flex-col gap-2">
             <div className="relative min-w-[12rem] flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -355,52 +342,71 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
                 onChange={(e) => setExplorerSearch(e.target.value)}
               />
             </div>
-            <div className="relative min-w-[12rem] flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-9"
-                aria-label="Search transaction notes"
-                name="transaction-note-search"
-                autoComplete="off"
-                placeholder="Search notes…"
-                value={noteSearch}
-                onChange={(event) => setNoteSearch(event.target.value)}
-              />
-            </div>
+            <details className="min-w-0">
+              <summary className="focus-ring cursor-pointer rounded-lg bg-muted px-4 py-3 text-sm font-bold">
+                Filters
+              </summary>
+              <div className="mt-3 grid grid-cols-1 gap-3">
+                <Segmented
+                  className="flex-wrap sm:justify-self-start"
+                  aria-label="Transaction type filters"
+                  value={type}
+                  onChange={setType}
+                  options={[
+                    { value: 'all', label: 'All' },
+                    { value: 'review', label: 'Needs review' },
+                    { value: 'debit', label: 'Debits' },
+                    { value: 'credit', label: 'Credits' },
+                    { value: 'refund', label: 'Refunds' },
+                  ]}
+                />
+                <div className="relative min-w-[12rem] flex-1">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    className="pl-9"
+                    aria-label="Search transaction notes"
+                    name="transaction-note-search"
+                    autoComplete="off"
+                    placeholder="Search notes…"
+                    value={noteSearch}
+                    onChange={(event) => setNoteSearch(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              {availableTags.length > 0 ? (
+                <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Filter by tags">
+                  <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    Tags
+                  </span>
+                  {availableTags.map((tag) => {
+                    const active = selectedTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setSelectedTags((current) =>
+                            current.includes(tag)
+                              ? current.filter((value) => value !== tag)
+                              : [...current, tag],
+                          )
+                        }
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                          active
+                            ? 'border-primary/40 bg-primary/10 text-primary'
+                            : 'border-border bg-muted text-muted-foreground hover:bg-accent'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </details>
           </div>
-
-          {availableTags.length > 0 ? (
-            <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Filter by tags">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                Tags
-              </span>
-              {availableTags.map((tag) => {
-                const active = selectedTags.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setSelectedTags((current) =>
-                        current.includes(tag)
-                          ? current.filter((value) => value !== tag)
-                          : [...current, tag],
-                      )
-                    }
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      active
-                        ? 'border-primary/40 bg-primary/10 text-primary'
-                        : 'border-border bg-muted text-muted-foreground hover:bg-accent'
-                    }`}
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
           {hasFilters && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {categoryDrill && (
