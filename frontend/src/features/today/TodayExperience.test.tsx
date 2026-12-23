@@ -313,7 +313,7 @@ describe('Today Financial Horizon', () => {
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Why it changed' }));
-    expect(scrollTo).toHaveBeenCalledWith('guidance');
+    expect(scrollTo).toHaveBeenCalledWith('guidance', 'push');
   });
 
   it('renders the server-owned next 30 day horizon with dated evidence and recovery links', () => {
@@ -366,14 +366,32 @@ describe('Today Financial Horizon', () => {
 
     renderToday();
 
-    expect(screen.getByRole('heading', { name: 'Next 30 days' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'What’s due next' })).toBeInTheDocument();
     expect(screen.getByText('Credit card payment due')).toBeInTheDocument();
     expect(screen.getByText('Cards · verified')).toBeInTheDocument();
     expect(screen.getByText('Cash Plan · provisional')).toBeInTheDocument();
+    expect(screen.getByText(/View outlook/).closest('details')).toHaveAttribute('open');
     expect(screen.getByText(/Expected balance reaches/)).toHaveTextContent('₹8,800');
     expect(screen.getByText('A card payment needs attention')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Review cards/ })).toHaveAttribute('href', '#cards');
     expect(screen.getByText('fresh balance anchor')).toBeInTheDocument();
+  });
+
+  it('surfaces urgent recovery even without dated events', () => {
+    horizonState.data!.risk_signals = [
+      {
+        code: 'card_due_near',
+        severity: 'danger',
+        label: 'Card funding shortfall',
+        detail: 'The observed balance is below the amount due.',
+        date: '2026-07-28',
+        amount: 4200,
+        source: 'card_upcoming',
+      },
+    ];
+    renderToday();
+    expect(screen.getByText('Card funding shortfall')).toBeVisible();
+    expect(screen.getByRole('link', { name: /Review cards/ })).toBeVisible();
   });
 
   it('renders loading, error, and empty states for the next 30 day horizon', () => {
@@ -461,9 +479,8 @@ describe('Today Financial Horizon', () => {
     const safeToSpendActions = screen.getAllByRole('button', {
       name: /Review Safe to spend/i,
     });
-    expect(safeToSpendActions).toHaveLength(2);
-    expect(safeToSpendActions[0]).toHaveClass('lg:hidden');
-    expect(safeToSpendActions[1]).toHaveClass('hidden', 'lg:inline-flex');
+    expect(safeToSpendActions).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Open insights' })).not.toBeInTheDocument();
     fireEvent.click(safeToSpendActions[0]);
     expect(scrollTo).toHaveBeenCalledWith('cash-plan');
   });
@@ -480,6 +497,9 @@ describe('Today Financial Horizon', () => {
     });
 
     renderToday();
+    const review = await screen.findByRole('button', { name: 'Open review queue' });
+    fireEvent.click(review);
+    expect(scrollTo).toHaveBeenCalledWith('review');
     fireEvent.click(await screen.findByRole('button', { name: 'Use this action' }));
 
     await waitFor(() =>
@@ -575,7 +595,7 @@ describe('Today Financial Horizon', () => {
       expect(stateOf(container)).toBe('healthy');
       expect(
         screen.getByRole('heading', {
-          level: 1,
+          level: 2,
           name: 'Good work, Asha. You are keeping more than you spend.',
         }),
       ).toBeInTheDocument();

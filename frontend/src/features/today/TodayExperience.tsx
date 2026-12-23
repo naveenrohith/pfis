@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  CalendarDays,
   Check,
   CircleAlert,
   Clock3,
@@ -17,7 +16,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, Skeleton } from '@/components/ui/Skeleton';
 import { useDashboardUi } from '@/app/DashboardUiContext';
-import { WorkspaceContextBar } from '@/components/system';
+
 import { useAuth } from '@/features/auth/AuthContext';
 import { RecommendationFollowUp } from '@/features/guidance/RecommendationFollowUp';
 import { useWorkspace } from '@/features/workspace/WorkspaceContext';
@@ -30,12 +29,7 @@ import {
 import { useSync } from '@/features/workspace/SyncContext';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
-import {
-  formatCurrency,
-  formatDate,
-  formatHorizonLowPointReason,
-  formatTime,
-} from '@/lib/format';
+import { formatCurrency, formatDate, formatHorizonLowPointReason, formatTime } from '@/lib/format';
 import type {
   CashPlan,
   FinancialHorizonEvent,
@@ -183,11 +177,12 @@ export function TodayExperience() {
       })
       .map((decision: RecommendationDecision) => decision.recommendation_id),
   );
-  const primaryAction = decisions.isError
-    ? undefined
-    : data?.recommendations.find(
-        (recommendation) => !hiddenRecommendationIds.has(recommendation.id),
-      );
+  const primaryAction =
+    decisions.isError || decisions.isLoading
+      ? undefined
+      : data?.recommendations.find(
+          (recommendation) => !hiddenRecommendationIds.has(recommendation.id),
+        );
   const actionConflicts = primaryAction?.conflicts ?? [];
   const actionGoals = primaryAction?.goal_links ?? [];
   const actionResolution = primaryAction?.resolution;
@@ -198,14 +193,17 @@ export function TodayExperience() {
   const lowData = financialState === 'low-data';
   const transactionCount = snapshot?.transaction_count ?? 0;
   const safeToSpendReviewNeeded =
-    !cashPlan.isLoading && (cashPlan.isError || cashPlan.data?.readiness !== 'ready');
+    !cashPlan.isLoading &&
+    !cashPlan.isError &&
+    (cashPlan.data?.readiness !== 'ready' || cashPlan.data.flexible_money == null);
+  const recoveryNeeded =
+    lowData || safeToSpendReviewNeeded || todayState.stale || todayState.unavailable.length > 0;
 
   const { headline, summary } = buildTodayBriefCopy({
     transactionCount,
     netCashFlow,
     name,
     currency,
-    recommendationTitle: primaryAction?.title,
     financialState,
   });
   const noActionCopy = noActionGuidance(financialState);
@@ -221,56 +219,14 @@ export function TodayExperience() {
 
   return (
     <div className="space-y-6" data-today-state={todayState.kind}>
-      <PageIntro
-        eyebrow={`${greeting(user?.timezone ?? 'Asia/Kolkata')} · ${currentView === 'overview' ? 'Financial brief' : currentView === 'guidance' ? 'Evidence' : 'Action history'}`}
-        title={
-          currentView === 'overview'
-            ? headline
-            : currentView === 'guidance'
-              ? 'What changed, and why?'
-              : 'Your action follow-up'
-        }
-        description={
-          currentView === 'overview'
-            ? summary
-            : currentView === 'guidance'
-              ? 'A short, evidence-led explanation of the changes behind this month’s brief.'
-              : 'Review accepted actions and record what happened. Each outcome is final.'
-        }
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={updateChannelVariant}>
-              <span
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full',
-                  updateChannelVariant === 'success'
-                    ? 'bg-success'
-                    : updateChannelVariant === 'warning'
-                      ? 'bg-warning'
-                      : 'bg-muted-foreground',
-                )}
-              />
-              {running ? 'Syncing' : updateChannelLabel}
-            </Badge>
-            {currentView === 'overview' && safeToSpendReviewNeeded ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="lg:hidden"
-                onClick={() => scrollTo('cash-plan')}
-              >
-                Review Safe to spend <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Button>
-            ) : null}
-          </div>
-        }
-      />
-
-      <WorkspaceContextBar label="Today views">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-border pb-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Today</h1>
+          <Badge variant={updateChannelVariant}>{running ? 'Syncing' : updateChannelLabel}</Badge>
+        </div>
         <nav
           aria-label="Today views"
-          className="scrollbar-none flex min-h-11 max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-secondary/75 p-1 sm:w-auto"
+          className="scrollbar-none flex min-h-11 max-w-full items-center gap-1 overflow-x-auto sm:w-auto"
         >
           {[
             { value: 'overview', label: 'Brief' },
@@ -292,12 +248,12 @@ export function TodayExperience() {
                   return;
                 }
                 event.preventDefault();
-                scrollTo(view.value);
+                scrollTo(view.value, 'push');
               }}
               className={cn(
-                'focus-ring relative z-10 inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm font-bold transition-colors',
+                'focus-ring relative z-10 inline-flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-sm font-bold transition-colors',
                 currentView === view.value
-                  ? 'bg-card text-foreground shadow-lift'
+                  ? 'bg-primary/10 text-primary'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -305,7 +261,7 @@ export function TodayExperience() {
             </a>
           ))}
         </nav>
-      </WorkspaceContextBar>
+      </div>
 
       <TodayStatusNotices
         stale={todayState.stale}
@@ -317,170 +273,151 @@ export function TodayExperience() {
 
       {currentView === 'overview' ? (
         <div className="scroll-mt-24 space-y-6">
-          {lowData ? (
-            <section
-              aria-labelledby="today-low-data-title"
-              className="flex flex-col gap-3 border-y border-warning/25 bg-warning/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex items-start gap-3">
-                <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-                <div>
-                  <h2 id="today-low-data-title" className="font-extrabold">
-                    This brief has limited evidence
-                  </h2>
-                  <p className="mt-1 text-muted-foreground">
-                    {transactionCount === 0
-                      ? 'PFIS has no transactions in this period yet.'
-                      : 'PFIS found fewer than three transactions in this period.'}{' '}
-                    Connect a source or import activity; projections stay hidden until there is
-                    enough evidence.
-                  </p>
-                </div>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                className="shrink-0 self-start sm:self-center"
-                onClick={() => scrollTo('inbox')}
-              >
-                Connect or import activity <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Button>
-            </section>
-          ) : null}
-
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
-            <FinancialHero className={cn(financialState === 'deficit' && 'bg-muted/60')}>
-              <p className="text-sm text-muted-foreground">Net cash flow this month</p>
-              <p
-                className={cn(
-                  'money-value mt-1 text-4xl sm:text-5xl',
-                  netCashFlow < 0 && 'text-danger',
-                )}
-              >
-                {formatCurrency(netCashFlow, currency)}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {netMovement === null
-                  ? `${snapshot?.transaction_count ?? 0} tracked transactions this month`
-                  : netMovement === 0
-                    ? 'Unchanged from last month'
-                    : `${formatCurrency(Math.abs(netMovement), currency)} ${
-                        netMovement >= 0 ? 'higher' : 'lower'
-                      } than last month`}
-              </p>
+          <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8">
+            <div className="min-w-0 space-y-4">
               <SafeToSpendHorizon
                 plan={cashPlan.data}
                 loading={cashPlan.isLoading}
                 unavailable={cashPlan.isError}
-                onComplete={() => scrollTo('cash-plan')}
               />
-            </FinancialHero>
-
-            {decisions.isError ? (
-              <section
-                className="flex flex-col justify-center gap-3 border-l-2 border-warning bg-warning/5 px-4 py-5"
-                role="alert"
-                aria-labelledby="action-status-error-title"
-              >
-                <div>
-                  <p className="text-xs font-bold text-muted-foreground">Recommended next</p>
-                  <h2 id="action-status-error-title" className="mt-1 text-base font-extrabold">
-                    Action status is unavailable
-                  </h2>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    PFIS could not check which recommendations you have already handled. Retry
-                    before taking another action so it does not repeat one.
+              {lowData ? (
+                <section className="space-y-2">
+                  <h2 className="font-bold">This brief has limited evidence</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Add activity to see spending trends for this period.
                   </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void decisions.refetch()}
-                  className="self-start"
-                >
-                  <RefreshCw aria-hidden="true" className="h-4 w-4" /> Retry action status
+                  <Button onClick={() => scrollTo('inbox')}>
+                    Connect or import activity <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Button>
+                </section>
+              ) : safeToSpendReviewNeeded ? (
+                <Button onClick={() => scrollTo('cash-plan')}>
+                  Review Safe to spend <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Button>
-              </section>
-            ) : (
-              <InsightSurface
-                icon={<Sparkles className="h-4 w-4" />}
-                eyebrow={primaryAction ? 'Recommended next' : noActionCopy.eyebrow}
-                title={primaryAction?.title ?? noActionCopy.title}
-                description={primaryAction?.description ?? noActionCopy.description}
-                tone={primaryAction ? 'intelligence' : noActionCopy.tone}
-                className="h-full"
-                meta={
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => scrollTo(actionTarget)}
-                      >
-                        {primaryAction?.action_label ?? 'Open insights'}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <span>
-                        {primaryAction?.expected_impact ||
-                          (primaryAction?.reason_codes?.length
-                            ? `Based on ${primaryAction.reason_codes.length} signals`
-                            : 'Based on your selected month')}
-                      </span>
-                    </div>
-                    {primaryAction && !decisions.isLoading ? (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-border/65 pt-3">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          disabled={
-                            updateRecommendation.isPending || actionResolution?.status === 'blocked'
-                          }
-                          onClick={() =>
-                            updateRecommendation.mutate({
-                              recommendationId: primaryAction.id,
-                              state: 'accepted',
-                            })
-                          }
-                        >
-                          <Check aria-hidden="true" className="h-3.5 w-3.5" /> Use this action
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={updateRecommendation.isPending}
-                          aria-label={`Snooze ${primaryAction.title} for 7 days`}
-                          onClick={() =>
-                            updateRecommendation.mutate({
-                              recommendationId: primaryAction.id,
-                              state: 'snoozed',
-                            })
-                          }
-                        >
-                          <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={updateRecommendation.isPending}
-                          aria-label={`Mark ${primaryAction.title} as not relevant`}
-                          onClick={() =>
-                            updateRecommendation.mutate({
-                              recommendationId: primaryAction.id,
-                              state: 'not_relevant',
-                            })
-                          }
-                        >
-                          <X aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                }
-              />
-            )}
+              ) : null}
+              {!recoveryNeeded && !decisions.isLoading && !cashPlan.isLoading ? (
+                <Button
+                  onClick={() => scrollTo(actionTarget)}
+                  className="h-auto min-h-11 max-w-full whitespace-normal"
+                >
+                  {primaryAction?.action_label ?? 'Open insights'}{' '}
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                </Button>
+              ) : null}
+            </div>
+            <NextThirtyDaysHorizon
+              horizon={horizon.data}
+              loading={horizon.isLoading}
+              error={horizon.isError}
+              onRetry={() => void horizon.refetch()}
+            />
           </div>
+
+          {decisions.isError || primaryAction || !lowData ? (
+            <div>
+              {decisions.isError ? (
+                <section
+                  className="flex flex-col justify-center gap-3 border-l-2 border-warning bg-warning/5 px-4 py-5"
+                  role="alert"
+                  aria-labelledby="action-status-error-title"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-muted-foreground">Recommended next</p>
+                    <h2 id="action-status-error-title" className="mt-1 text-base font-extrabold">
+                      Action status is unavailable
+                    </h2>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      PFIS could not check which recommendations you have already handled. Retry
+                      before taking another action so it does not repeat one.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void decisions.refetch()}
+                    className="self-start"
+                  >
+                    <RefreshCw aria-hidden="true" className="h-4 w-4" /> Retry action status
+                  </Button>
+                </section>
+              ) : (
+                <InsightSurface
+                  icon={<Sparkles className="h-4 w-4" />}
+                  eyebrow={primaryAction ? 'Recommended next' : noActionCopy.eyebrow}
+                  title={primaryAction?.title ?? noActionCopy.title}
+                  description={primaryAction?.description ?? noActionCopy.description}
+                  tone={primaryAction ? 'intelligence' : noActionCopy.tone}
+                  className="h-full"
+                  meta={
+                    <div className="flex flex-col gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        {recoveryNeeded && primaryAction ? (
+                          <Button variant="link" onClick={() => scrollTo(actionTarget)}>
+                            {primaryAction?.action_label ?? 'Open insights'}
+                          </Button>
+                        ) : null}
+                        <span>
+                          {primaryAction?.expected_impact ||
+                            (primaryAction?.reason_codes?.length
+                              ? `Based on ${primaryAction.reason_codes.length} signal${primaryAction.reason_codes.length === 1 ? '' : 's'}`
+                              : 'Based on your selected month')}
+                        </span>
+                      </div>
+                      {primaryAction && !decisions.isLoading ? (
+                        <div className="flex flex-wrap items-center gap-2 border-t border-border/65 pt-3">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={
+                              updateRecommendation.isPending ||
+                              actionResolution?.status === 'blocked'
+                            }
+                            onClick={() =>
+                              updateRecommendation.mutate({
+                                recommendationId: primaryAction.id,
+                                state: 'accepted',
+                              })
+                            }
+                          >
+                            <Check aria-hidden="true" className="h-3.5 w-3.5" /> Use this action
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={updateRecommendation.isPending}
+                            aria-label={`Snooze ${primaryAction.title} for 7 days`}
+                            onClick={() =>
+                              updateRecommendation.mutate({
+                                recommendationId: primaryAction.id,
+                                state: 'snoozed',
+                              })
+                            }
+                          >
+                            <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={updateRecommendation.isPending}
+                            aria-label={`Mark ${primaryAction.title} as not relevant`}
+                            onClick={() =>
+                              updateRecommendation.mutate({
+                                recommendationId: primaryAction.id,
+                                state: 'not_relevant',
+                              })
+                            }
+                          >
+                            <X aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                  }
+                />
+              )}
+            </div>
+          ) : null}
 
           {primaryAction &&
           !decisions.isLoading &&
@@ -528,60 +465,89 @@ export function TodayExperience() {
             </details>
           ) : null}
 
-          <NextThirtyDaysHorizon
-            horizon={horizon.data}
-            loading={horizon.isLoading}
-            error={horizon.isError}
-            onRetry={() => void horizon.refetch()}
-          />
-
-          <section aria-labelledby="financial-pulse-title">
-            <div className="mb-3 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-bold text-muted-foreground">At a glance</p>
-                <h2 id="financial-pulse-title" className="mt-1 text-lg font-extrabold">
-                  Two signals for this month
-                </h2>
+          {transactionCount > 0 ? (
+            <section
+              aria-labelledby="financial-pulse-title"
+              className="space-y-4 border-t border-border pt-5"
+            >
+              <FinancialHero
+                className={cn(
+                  'grid gap-4 sm:grid-cols-2',
+                  financialState === 'deficit' && 'bg-muted/60',
+                )}
+              >
+                <div>
+                  <h2 className="text-lg font-extrabold">{headline}</h2>
+                  <p className="mt-2 text-sm text-muted-foreground">{summary}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Net cash flow this month</p>
+                  <p
+                    className={cn(
+                      'money-value mt-1 text-2xl sm:text-3xl',
+                      netCashFlow < 0 && 'text-danger',
+                    )}
+                  >
+                    {formatCurrency(netCashFlow, currency)}
+                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {netMovement === null
+                      ? `${snapshot?.transaction_count ?? 0} tracked transactions this month`
+                      : netMovement === 0
+                        ? 'Unchanged from last month'
+                        : `${formatCurrency(Math.abs(netMovement), currency)} ${
+                            netMovement >= 0 ? 'higher' : 'lower'
+                          } than last month`}
+                  </p>
+                </div>
+              </FinancialHero>
+              <div className="mb-3 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <p className="text-xs font-bold text-muted-foreground">At a glance</p>
+                  <h2 id="financial-pulse-title" className="mt-1 text-lg font-extrabold">
+                    Two signals for this month
+                  </h2>
+                </div>
+                <Button variant="link" onClick={() => scrollTo('analytics')}>
+                  View full outlook <ArrowRight className="h-4 w-4" />
+                </Button>
               </div>
-              <Button variant="link" onClick={() => scrollTo('analytics')}>
-                View full outlook <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="grid gap-5 border-y border-border/70 py-4 sm:grid-cols-2 sm:divide-x sm:divide-border">
-              <Pulse
-                label="Spent this month"
-                value={formatCurrency(spend, currency)}
-                context={formatComparison(monthComparison?.spend_change_pct)}
-                tone={
-                  monthComparison?.spend_change_pct && monthComparison.spend_change_pct > 0
-                    ? 'danger'
-                    : 'neutral'
-                }
-              />
-              <Pulse
-                label="Projected month end"
-                value={
-                  lowData
-                    ? 'Not projected'
-                    : formatCurrency(projection?.projected_net ?? netCashFlow, currency)
-                }
-                context={
-                  lowData
-                    ? 'PFIS needs more activity before projecting this month'
-                    : projection
-                      ? `At ${formatCurrency(projection.daily_spend_rate, currency)} per day`
-                      : 'Projection is being prepared'
-                }
-                tone={
-                  lowData
-                    ? 'neutral'
-                    : (projection?.projected_net ?? netCashFlow) < 0
-                      ? 'warning'
-                      : 'positive'
-                }
-              />
-            </div>
-          </section>
+              <div className="grid gap-5 border-y border-border/70 py-4 sm:grid-cols-2 sm:divide-x sm:divide-border">
+                <Pulse
+                  label="Spent this month"
+                  value={formatCurrency(spend, currency)}
+                  context={formatComparison(monthComparison?.spend_change_pct)}
+                  tone={
+                    monthComparison?.spend_change_pct && monthComparison.spend_change_pct > 0
+                      ? 'danger'
+                      : 'neutral'
+                  }
+                />
+                <Pulse
+                  label="Projected month end"
+                  value={
+                    lowData
+                      ? 'Not projected'
+                      : formatCurrency(projection?.projected_net ?? netCashFlow, currency)
+                  }
+                  context={
+                    lowData
+                      ? 'PFIS needs more activity before projecting this month'
+                      : projection
+                        ? `At ${formatCurrency(projection.daily_spend_rate, currency)} per day`
+                        : 'Projection is being prepared'
+                  }
+                  tone={
+                    lowData
+                      ? 'neutral'
+                      : (projection?.projected_net ?? netCashFlow) < 0
+                        ? 'warning'
+                        : 'positive'
+                  }
+                />
+              </div>
+            </section>
+          ) : null}
 
           <footer className="flex flex-col justify-between gap-3 border-t border-border/70 pt-4 text-xs text-muted-foreground sm:flex-row">
             <p data-testid="brief-data-through">
@@ -746,9 +712,9 @@ function TodaySkeleton() {
         <Skeleton className="h-12 max-w-3xl" />
         <Skeleton className="h-6 max-w-2xl" />
       </div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,.65fr)]">
-        <Skeleton className="h-[390px]" />
-        <Skeleton className="h-[390px]" />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Skeleton className="h-64" />
+        <Skeleton className="h-64" />
       </div>
       <Skeleton className="h-32" />
     </div>
@@ -905,12 +871,10 @@ function SafeToSpendHorizon({
   plan,
   loading,
   unavailable,
-  onComplete,
 }: {
   plan?: CashPlan;
   loading: boolean;
   unavailable: boolean;
-  onComplete: () => void;
 }) {
   const readyPlan =
     !unavailable && plan?.readiness === 'ready' && plan.flexible_money != null ? plan : null;
@@ -930,13 +894,19 @@ function SafeToSpendHorizon({
   };
 
   return (
-    <figure className="mt-6 border-t border-primary/15 pt-4" aria-labelledby="money-horizon-title">
+    <figure className="rounded-2xl bg-primary/10 p-5 sm:p-7" aria-labelledby="money-horizon-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-foreground">
             Safe to spend
           </p>
-          <h2 id="money-horizon-title" className="mt-1 text-xl font-extrabold tracking-tight">
+          <h2
+            id="money-horizon-title"
+            className={cn(
+              'mt-2 break-words font-extrabold tracking-tight',
+              ready ? 'money-value text-4xl sm:text-5xl' : 'text-xl sm:text-2xl',
+            )}
+          >
             {loading
               ? 'Checking planning inputs'
               : unavailable
@@ -960,24 +930,13 @@ function SafeToSpendHorizon({
         </Badge>
       </div>
 
-      {!ready ? (
-        <Button
-          className="mt-5 hidden lg:inline-flex"
-          size="sm"
-          variant="outline"
-          onClick={onComplete}
-        >
-          Review Safe to spend <ArrowRight className="h-4 w-4" />
-        </Button>
-      ) : null}
-
       <details className="mt-4 border-t border-primary/15 pt-2 text-sm">
         <summary className="focus-ring cursor-pointer rounded-md py-2 font-bold text-muted-foreground hover:text-foreground">
           Show calculation details
         </summary>
         {plan ? (
           <div className="mt-3 space-y-4 pb-2">
-            <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
               <div>
                 <dt className="text-xs font-bold text-muted-foreground">{currentPositionLabel}</dt>
                 <dd className="mt-1 text-sm font-extrabold">
@@ -1093,19 +1052,14 @@ function NextThirtyDaysHorizon({
     !horizon.lowest_projected_point_unavailable_reason;
 
   return (
-    <section
-      aria-labelledby="next-30-days-title"
-      className="rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-xs font-bold text-muted-foreground">Financial Horizon</p>
-          <h2 id="next-30-days-title" className="mt-1 text-xl font-extrabold">
-            Next 30 days
+    <section aria-labelledby="next-30-days-title" className="min-w-0 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="next-30-days-title" className="text-xl font-extrabold">
+            What’s due next
           </h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            A dated view of upcoming money movement, projected pressure, and the evidence PFIS
-            still needs.
+          <p className="mt-1 text-xs text-muted-foreground">
+            Next 30 days{horizon ? ` · From ${formatDate(horizon.as_of)}` : ''}
           </p>
         </div>
         {horizon ? (
@@ -1137,110 +1091,107 @@ function NextThirtyDaysHorizon({
           </Button>
         </div>
       ) : empty ? (
-        <EmptyState
-          icon={<CalendarDays aria-hidden="true" className="h-5 w-5" />}
-          title="No dated pressure in the next 30 days"
-          description="PFIS did not find upcoming commitments, card dates, or balance-forecast risks that need action in this horizon."
-        />
+        <p className="mt-4 text-sm text-muted-foreground">No dated pressure in the next 30 days</p>
       ) : horizon ? (
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,.9fr)]">
-          <div className="space-y-4">
-            <section aria-labelledby="horizon-events-title">
-              <h3 id="horizon-events-title" className="text-sm font-extrabold">
-                Dated upcoming events
-              </h3>
-              {events.length ? (
-                <ol className="mt-3 divide-y divide-border/70 border-y border-border/70">
-                  {events.slice(0, 5).map((event) => (
+        <div className="mt-3 space-y-3">
+          {events.length ? (
+            <ol className="divide-y divide-border border-y border-border">
+              {events.slice(0, 3).map((event) => (
+                <HorizonEventRow key={event.id} event={event} currency={currency} />
+              ))}
+            </ol>
+          ) : (
+            <p className="text-sm text-muted-foreground">No dated events available.</p>
+          )}
+          <details open={risks.some((risk) => risk.severity === 'danger' || risk.severity === 'warning')}>
+            <summary className="focus-ring cursor-pointer py-2 text-sm font-bold text-primary">
+              {events.length > 3
+                ? `Show ${events.length - 3} more events and outlook`
+                : 'View outlook'}
+              {risks.length ? ` · ${risks.length} alert${risks.length === 1 ? '' : 's'}` : ''}
+            </summary>
+            <div className="space-y-4 pt-3">
+              {events.length > 3 ? (
+                <ol className="divide-y divide-border">
+                  {events.slice(3).map((event) => (
                     <HorizonEventRow key={event.id} event={event} currency={currency} />
                   ))}
                 </ol>
-              ) : (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  No dated events are available for this horizon.
-                </p>
-              )}
-            </section>
+              ) : null}
+              <section aria-labelledby="horizon-lowest-title">
+                <h3 id="horizon-lowest-title" className="text-sm font-extrabold">
+                  Lowest projected point
+                </h3>
+                {horizon.lowest_projected_point ? (
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    Expected balance reaches{' '}
+                    <span className="font-extrabold text-foreground">
+                      {formatCurrency(horizon.lowest_projected_point.expected_balance, currency)}
+                    </span>{' '}
+                    on {formatDate(horizon.lowest_projected_point.date)}.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    {formatHorizonLowPointReason(horizon.lowest_projected_point_unavailable_reason)}
+                  </p>
+                )}
+              </section>
+              <section aria-labelledby="horizon-risk-title">
+                <h3 id="horizon-risk-title" className="text-sm font-extrabold">
+                  Risk signals
+                </h3>
+                {risks.length ? (
+                  <ul className="mt-3 space-y-3">
+                    {risks.map((risk, index) => (
+                      <HorizonRiskRow
+                        key={`${risk.code}-${risk.source}-${index}`}
+                        risk={risk}
+                        currency={currency}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    No risk signal needs attention in this horizon.
+                  </p>
+                )}
+              </section>
 
-            <section aria-labelledby="horizon-lowest-title">
-              <h3 id="horizon-lowest-title" className="text-sm font-extrabold">
-                Lowest projected point
-              </h3>
-              {horizon.lowest_projected_point ? (
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Expected balance reaches{' '}
-                  <span className="font-extrabold text-foreground">
-                    {formatCurrency(horizon.lowest_projected_point.expected_balance, currency)}
-                  </span>{' '}
-                  on {formatDate(horizon.lowest_projected_point.date)}.
-                </p>
-              ) : (
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {formatHorizonLowPointReason(horizon.lowest_projected_point_unavailable_reason)}
-                </p>
-              )}
-            </section>
-          </div>
-
-          <div className="space-y-4">
-            <section aria-labelledby="horizon-risk-title">
-              <h3 id="horizon-risk-title" className="text-sm font-extrabold">
-                Risk signals
-              </h3>
-              {risks.length ? (
-                <ul className="mt-3 space-y-3">
-                  {risks.slice(0, 3).map((risk, index) => (
-                    <HorizonRiskRow
-                      key={`${risk.code}-${risk.source}-${index}`}
-                      risk={risk}
-                      currency={currency}
-                    />
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  No risk signal needs attention in this horizon.
-                </p>
-              )}
-            </section>
-
-            <section aria-labelledby="horizon-evidence-title">
-              <h3 id="horizon-evidence-title" className="text-sm font-extrabold">
-                Missing evidence
-              </h3>
-              {missingEvidence.length ? (
-                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
-                  {missingEvidence.slice(0, 4).map((item) => (
-                    <li key={item}>{humanizeReason(item)}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  No missing evidence is blocking this horizon.
-                </p>
-              )}
-            </section>
-          </div>
+              <section aria-labelledby="horizon-evidence-title">
+                <h3 id="horizon-evidence-title" className="text-sm font-extrabold">
+                  Missing evidence
+                </h3>
+                {missingEvidence.length ? (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
+                    {missingEvidence.map((item) => (
+                      <li key={item}>{humanizeReason(item)}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    No missing evidence is blocking this horizon.
+                  </p>
+                )}
+              </section>
+            </div>
+          </details>
         </div>
       ) : null}
     </section>
   );
 }
 
-function HorizonEventRow({
-  event,
-  currency,
-}: {
-  event: FinancialHorizonEvent;
-  currency: string;
-}) {
+function HorizonEventRow({ event, currency }: { event: FinancialHorizonEvent; currency: string }) {
   return (
-    <li className="grid gap-2 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:items-center">
-      <time dateTime={event.date} className="text-sm font-extrabold">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto]">
+      <time
+        dateTime={event.date}
+        className="col-span-2 text-xs font-bold text-muted-foreground sm:col-span-1"
+      >
         {formatDate(event.date)}
       </time>
       <div className="min-w-0">
-        <p className="font-bold">{event.label}</p>
+        <p className="break-words text-sm font-bold">{event.label}</p>
         <p className="text-xs text-muted-foreground">
           {sourceLabel(event.source)} · {statusLabel(event.status)}
         </p>
@@ -1274,11 +1225,7 @@ function HorizonRiskRow({
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant={
-            risk.severity === 'danger'
-              ? 'danger'
-              : risk.severity === 'warning'
-                ? 'warning'
-                : 'info'
+            risk.severity === 'danger' ? 'danger' : risk.severity === 'warning' ? 'warning' : 'info'
           }
         >
           {risk.severity}
@@ -1294,7 +1241,10 @@ function HorizonRiskRow({
         {risk.detail}
         {risk.amount == null ? '' : ` · ${formatCurrency(risk.amount, currency)}`}
       </p>
-      <a href={recovery.href} className="focus-ring mt-2 inline-flex rounded text-sm font-bold text-primary">
+      <a
+        href={recovery.href}
+        className="focus-ring mt-2 inline-flex rounded text-sm font-bold text-primary"
+      >
         {recovery.label} <ArrowRight aria-hidden="true" className="ml-1 h-4 w-4" />
       </a>
     </li>
@@ -1406,19 +1356,6 @@ function formatRecommendationConsequence(consequence: RecommendationConsequence,
         ? `${amount} record${consequence.high === 1 ? '' : 's'}`
         : `${amount} percentage points`;
   return `${value} · ${consequence.metric}`;
-}
-
-function greeting(timezone: string) {
-  const hour = Number(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      hour: 'numeric',
-      hourCycle: 'h23',
-    }).format(new Date()),
-  );
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
 }
 
 function formatComparison(value?: number | null) {
