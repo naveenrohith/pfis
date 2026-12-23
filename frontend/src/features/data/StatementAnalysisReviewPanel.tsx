@@ -6,6 +6,8 @@ import { queryKeys, useStatementAnalysisReviews } from '@/features/workspace/que
 import { api } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { StatementAnalysisReview, StatementDetection } from '@/lib/types';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const supportCopy: Record<StatementAnalysisReview['support_status'], string> = {
   supported: 'Profile is write-enabled',
@@ -132,12 +134,12 @@ export function StatementAnalysisReviewPanel({
 
       {reviews.isLoading ? (
         <div
-          className="mt-4 animate-soft-pulse space-y-3"
+          className="mt-4 space-y-3"
           role="status"
           aria-label="Loading statement review artifacts…"
         >
-          <div className="h-5 w-64 rounded bg-muted" />
-          <div className="h-20 rounded-lg bg-muted/70" />
+          <Skeleton className="h-5 w-64" />
+          <Skeleton className="h-20" />
         </div>
       ) : null}
       {reviews.error ? (
@@ -176,22 +178,20 @@ export function StatementAnalysisReviewPanel({
 function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; currency: string }) {
   const analysis = item.analysis;
   return (
-    <li className="rounded-lg border border-border/65 bg-muted/20 p-4">
-      <details>
-        <summary className="focus-ring cursor-pointer rounded">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{productLabel(item)}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {reviewStatusCopy[item.status]} / {supportCopy[item.support_status]}
-              </p>
-            </div>
-            <span className="shrink-0 text-sm text-muted-foreground">
-              {formatDate(item.created_at)} / {Math.round(item.confidence * 100)}% confidence
+    <li>
+      <Disclosure
+        variant="panel"
+        summary={
+          <span className="block min-w-0 py-2">
+            <span className="block truncate font-medium">{productLabel(item)}</span>
+            <span className="block font-normal text-muted-foreground">
+              {reviewStatusCopy[item.status]} · {supportCopy[item.support_status]}
             </span>
-          </div>
-        </summary>
-        <div className="mt-4 border-t border-border/65 pt-4">
+          </span>
+        }
+        meta={`${formatDate(item.created_at)} · ${Math.round(item.confidence * 100)}%`}
+      >
+        <div className="border-t border-border pt-4">
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
               <dt className="text-sm text-muted-foreground">Analysis</dt>
@@ -295,7 +295,7 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
             </span>
           </p>
         </div>
-      </details>
+      </Disclosure>
     </li>
   );
 }

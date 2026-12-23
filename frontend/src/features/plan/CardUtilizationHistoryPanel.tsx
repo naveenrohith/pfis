@@ -1,5 +1,7 @@
 import { Activity, ArrowDownRight, ArrowUpRight, Minus, ShieldCheck } from 'lucide-react';
 import { ChartFrame } from '@/components/system';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { formatChartDate, formatCurrency, formatDate } from '@/lib/format';
 import type { CardUtilizationHistory, CardUtilizationHistoryPoint } from '@/lib/types';
 
@@ -108,14 +110,14 @@ export function CardUtilizationHistoryPanel({
   if (isLoading) {
     return (
       <section
-        className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-label="Loading utilization history…"
         role="status"
       >
-        <div className="animate-soft-pulse space-y-3">
-          <div className="h-3 w-36 rounded bg-muted" />
-          <div className="h-7 w-64 rounded bg-muted" />
-          <div className="h-36 rounded-lg bg-muted/70" />
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-56" />
+          <Skeleton className="h-4 w-64 max-w-full" />
+          <Skeleton className="h-36" />
         </div>
       </section>
     );
@@ -124,12 +126,12 @@ export function CardUtilizationHistoryPanel({
   if (error) {
     return (
       <section
-        className="rounded-xl border border-warning/35 bg-warning/5 p-5 sm:p-6"
+        className="rounded-xl border border-warning/40 bg-card p-5 sm:p-6"
         aria-label="Utilization history needs review"
         role="alert"
       >
-        <p className="text-xs font-semibold text-warning">Utilization history</p>
-        <h2 className="mt-1 text-lg font-semibold">History needs a refresh</h2>
+        <p className="text-sm font-medium text-muted-foreground">Utilization history</p>
+        <h2 className="mt-0.5 text-lg font-semibold">History needs a refresh</h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
           PFIS could not read the card’s historical evidence. Refresh the workspace or import the
           latest statement; no issuer balance has been inferred.
@@ -141,7 +143,7 @@ export function CardUtilizationHistoryPanel({
   if (!history || (!history.statement_points.length && !history.daily_points.length)) {
     return (
       <section
-        className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-labelledby="utilization-history-title"
       >
         <div className="flex items-start gap-3">
@@ -149,8 +151,8 @@ export function CardUtilizationHistoryPanel({
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">Utilization history</p>
-            <h2 id="utilization-history-title" className="mt-1 text-lg font-semibold">
+            <p className="text-sm font-medium text-muted-foreground">Utilization history</p>
+            <h2 id="utilization-history-title" className="mt-0.5 text-lg font-semibold">
               Import a statement to see the cycle story
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -181,7 +183,7 @@ export function CardUtilizationHistoryPanel({
 
     return (
       <section
-        className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-labelledby="utilization-history-title"
       >
         <div className="flex items-start gap-3">
@@ -189,8 +191,8 @@ export function CardUtilizationHistoryPanel({
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-muted-foreground">Utilization history</p>
-            <h2 id="utilization-history-title" className="mt-1 text-lg font-semibold">
+            <p className="text-sm font-medium text-muted-foreground">Utilization history</p>
+            <h2 id="utilization-history-title" className="mt-0.5 text-lg font-semibold">
               Utilization can’t be plotted yet
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -201,28 +203,28 @@ export function CardUtilizationHistoryPanel({
           </div>
         </div>
 
-        <div className="mt-5 overflow-x-auto rounded-lg border border-border/65">
+        <div className="mt-5 overflow-x-auto rounded-lg border border-border">
           <table
             className="w-full min-w-[34rem] text-left text-sm"
             aria-label="Retained card records without plottable utilization"
           >
-            <thead className="bg-muted/55 text-xs text-muted-foreground">
+            <thead className="border-b border-border text-xs text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 font-semibold">
+                <th scope="col" className="px-3 py-2 font-medium">
                   Date
                 </th>
-                <th scope="col" className="px-3 py-2 font-semibold">
+                <th scope="col" className="px-3 py-2 font-medium">
                   Evidence
                 </th>
-                <th scope="col" className="px-3 py-2 font-semibold">
+                <th scope="col" className="px-3 py-2 font-medium">
                   Balance
                 </th>
-                <th scope="col" className="px-3 py-2 font-semibold">
+                <th scope="col" className="px-3 py-2 font-medium">
                   Credit limit
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-border">
               {retainedPoints.map((point) => (
                 <tr key={`${point.as_of}-${point.basis}-${point.statement_id ?? 'no-statement'}`}>
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums">
@@ -268,27 +270,27 @@ export function CardUtilizationHistoryPanel({
 
   return (
     <section
-      className="rounded-xl border border-intelligence/20 bg-intelligence/5 p-5 sm:p-6"
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
       aria-labelledby="utilization-history-title"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-card text-intelligence">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">Utilization history</p>
+            <p className="text-sm font-medium text-muted-foreground">Utilization history</p>
             <h2
               id="utilization-history-title"
-              className="mt-1 text-xl font-semibold tracking-tight"
+              className="mt-0.5 text-lg font-semibold tracking-tight"
             >
               {copy.label}
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.detail}</p>
           </div>
         </div>
-        <div className="shrink-0 rounded-lg bg-card/80 px-3 py-2 text-left sm:text-right">
-          <p className="text-xs font-semibold text-muted-foreground">Change across window</p>
+        <div className="shrink-0 text-left sm:text-right">
+          <p className="text-xs font-medium text-muted-foreground">Change across window</p>
           <p className={`money-value mt-1 text-lg font-semibold ${copy.tone}`}>
             {history.trend_delta_pct == null
               ? '—'
@@ -298,7 +300,7 @@ export function CardUtilizationHistoryPanel({
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(15rem,0.65fr)] lg:items-start">
-        <div className="min-w-0 rounded-lg border border-border/65 bg-card/75 p-4">
+        <div className="min-w-0 rounded-lg border border-border p-4">
           <ChartFrame
             title="Utilization over time"
             description={`Percent · ${formatDate(chartPoints[0].as_of)} to ${formatDate(chartPoints[chartPoints.length - 1].as_of)} · scale 0–${maxUtilization}%`}
@@ -449,74 +451,77 @@ export function CardUtilizationHistoryPanel({
           </div>
         </div>
 
-        <aside className="rounded-lg bg-card/85 p-4" aria-label="Utilization history summary">
-          <p className="text-xs font-semibold text-muted-foreground">What the evidence says</p>
+        <aside
+          className="rounded-lg border border-border p-4"
+          aria-label="Utilization history summary"
+        >
+          <h3 className="text-sm font-semibold">What the evidence says</h3>
           <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Latest point</dt>
+              <dt className="text-xs font-medium text-muted-foreground">Latest point</dt>
               <dd className="money-value mt-1 text-sm font-semibold">
                 {latest?.utilization_pct == null
                   ? 'Unavailable'
                   : `${latest.utilization_pct.toFixed(1)}%`}
                 {latest ? ` · ${formatDate(latest.as_of)}` : ''}
               </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 {latest ? pointBasis(latest) : 'No utilization value'}
               </p>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Peak in window</dt>
+              <dt className="text-xs font-medium text-muted-foreground">Peak in window</dt>
               <dd className="money-value mt-1 text-sm font-semibold">
                 {history.peak_daily_utilization_pct == null &&
                 history.peak_statement_utilization_pct == null
                   ? 'Unavailable'
                   : `${Math.max(history.peak_statement_utilization_pct ?? 0, history.peak_daily_utilization_pct ?? 0).toFixed(1)}%`}
               </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 Issuer and daily evidence combined
               </p>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Target / hard limit</dt>
+              <dt className="text-xs font-medium text-muted-foreground">Target / hard limit</dt>
               <dd className="mt-1 text-sm font-semibold">
                 {history.target_breach_count} target · {history.credit_limit_breach_count}{' '}
                 hard-limit breach{history.credit_limit_breach_count === 1 ? '' : 'es'}
               </dd>
             </div>
           </dl>
-          <p className="mt-4 border-t border-border/65 pt-3 text-xs leading-5 text-muted-foreground">
+          <p className="mt-4 border-t border-border pt-3 text-sm leading-6 text-muted-foreground">
             Issuer points are observed facts. Daily points roll settled activity forward from the
             latest statement and never claim live available credit.
           </p>
         </aside>
       </div>
 
-      <details className="mt-4 rounded-lg border border-border/65 bg-card/55 p-4">
-        <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-          View all {evidencePoints.length} plotted evidence point
-          {evidencePoints.length === 1 ? '' : 's'}
-        </summary>
-        <div className="mt-4 overflow-x-auto">
+      <Disclosure
+        variant="panel"
+        className="mt-4"
+        summary={`View all ${evidencePoints.length} plotted evidence point${evidencePoints.length === 1 ? '' : 's'}`}
+      >
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
             <caption className="sr-only">All plotted card utilization evidence points</caption>
             <thead>
-              <tr className="border-b border-border/65 text-xs text-muted-foreground">
-                <th scope="col" className="px-2 py-2 font-semibold">
+              <tr className="border-b border-border text-xs text-muted-foreground">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Date
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Basis
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Utilization
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Balance
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Status
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Confidence
                 </th>
               </tr>
@@ -525,9 +530,9 @@ export function CardUtilizationHistoryPanel({
               {evidencePoints.map((point) => (
                 <tr
                   key={`${point.as_of}-${point.basis}`}
-                  className="border-b border-border/45 last:border-0"
+                  className="border-b border-border last:border-0"
                 >
-                  <td className="whitespace-nowrap px-2 py-2 font-semibold">
+                  <td className="whitespace-nowrap px-2 py-2 font-medium">
                     {formatDate(point.as_of)}
                   </td>
                   <td className="whitespace-nowrap px-2 py-2 text-muted-foreground">
@@ -548,10 +553,10 @@ export function CardUtilizationHistoryPanel({
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
 
       {history.reason_codes.length ? (
-        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
           {history.reason_codes.includes('unreviewed_activity_included')
             ? 'Some settled rows still need review; the estimate’s confidence is reduced.'
             : history.reason_codes.includes('pending_activity_excluded')

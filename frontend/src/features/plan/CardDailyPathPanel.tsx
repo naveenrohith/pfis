@@ -1,5 +1,6 @@
 import { Activity, AlertTriangle, CalendarRange, ShieldCheck } from 'lucide-react';
 import { ChartFrame } from '@/components/system';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { formatChartDate, formatCurrency, formatDate } from '@/lib/format';
 import type { CardStatementProjection, CardStatementProjectionPoint } from '@/lib/types';
 
@@ -129,21 +130,18 @@ export function CardDailyPathPanel({
 
   return (
     <section
-      className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
       aria-labelledby="card-daily-path-title"
       aria-live="polite"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-intelligence/10 text-intelligence">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
             <CalendarRange className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">
+            <h2 id="card-daily-path-title" className="text-lg font-semibold tracking-tight">
               Daily path to statement close
-            </p>
-            <h2 id="card-daily-path-title" className="mt-1 text-xl font-semibold tracking-tight">
-              A dated view of what may happen next
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
               {hasLimitAnchor
@@ -153,14 +151,14 @@ export function CardDailyPathPanel({
             </p>
           </div>
         </div>
-        <p className="shrink-0 text-xs font-semibold text-muted-foreground">
+        <p className="money-value shrink-0 text-sm text-muted-foreground">
           {points.length} day{points.length === 1 ? '' : 's'} /{' '}
           {Math.round(projection.confidence * 100)}% confidence
         </p>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.65fr)] lg:items-start">
-        <div className="min-w-0 rounded-lg border border-border/65 bg-muted/25 p-4">
+        <div className="min-w-0 rounded-lg border border-border p-4">
           <ChartFrame
             title="Projected utilization by day"
             description={`Percent of the credit limit on file · ${formatDate(first.date)} to ${formatDate(close.date)} · scale 0–${maxUtilization}%`}
@@ -282,7 +280,7 @@ export function CardDailyPathPanel({
             </span>
             {hasLimitAnchor ? (
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-3 rounded-sm bg-intelligence/20" aria-hidden="true" />
+                <span className="h-2 w-3 rounded-full bg-intelligence/20" aria-hidden="true" />
                 Projected range
               </span>
             ) : null}
@@ -306,42 +304,45 @@ export function CardDailyPathPanel({
           </div>
         </div>
 
-        <aside className="rounded-lg bg-muted/35 p-4" aria-label="Daily path runway readout">
-          <p className="text-xs font-semibold text-muted-foreground">Runway readout</p>
+        <aside
+          className="rounded-lg border border-border p-4"
+          aria-label="Daily path runway readout"
+        >
+          <h3 className="text-sm font-semibold">Runway readout</h3>
           <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Projected close</dt>
+              <dt className="text-xs font-medium text-muted-foreground">Projected close</dt>
               <dd className="money-value mt-1 text-sm font-semibold">
                 {formatCurrency(close.projected_balance, currency)}
               </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 {formatDate(close.date)} / {close.projected_utilization_pct.toFixed(1)}% utilization
               </p>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Target runway</dt>
+              <dt className="text-xs font-medium text-muted-foreground">Target runway</dt>
               <dd className={`mt-1 text-sm font-semibold ${closeTargetCopy.tone}`}>
                 {closeTargetCopy.label}
               </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 {targetPressure
                   ? `First pressure ${formatDate(targetPressure.date)} / day ${targetPressure.days_from_today}.`
                   : 'No target pressure on the central path before close.'}
               </p>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Hard-limit runway</dt>
+              <dt className="text-xs font-medium text-muted-foreground">Hard-limit runway</dt>
               <dd className={`mt-1 text-sm font-semibold ${closeLimitCopy.tone}`}>
                 {closeLimitCopy.label}
               </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 {limitPressure
                   ? `First pressure ${formatDate(limitPressure.date)} / day ${limitPressure.days_from_today}.`
                   : 'No hard-limit pressure on the central path before close.'}
               </p>
             </div>
           </dl>
-          <div className="mt-4 border-t border-border/65 pt-3 text-xs leading-5 text-muted-foreground">
+          <div className="mt-4 border-t border-border pt-3 text-sm leading-6 text-muted-foreground">
             <p className="flex items-start gap-2">
               {projection.credit_limit_status === 'over_limit' ? (
                 <AlertTriangle
@@ -366,20 +367,20 @@ export function CardDailyPathPanel({
         </aside>
       </div>
 
-      <div className="mt-4 rounded-lg border border-border/65 bg-card/65 p-4">
+      <div className="mt-4 rounded-lg border border-border p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xs font-semibold text-muted-foreground">Known dated events</p>
+          <h3 className="text-sm font-semibold">Known dated events</h3>
           <p className="text-xs text-muted-foreground">{datedEvents.length} shown</p>
         </div>
         {datedEvents.length ? (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {datedEvents.map((point) => (
-              <li key={point.date} className="rounded-md bg-muted/45 p-3">
-                <p className="text-xs font-semibold">{formatDate(point.date)}</p>
-                <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">
+              <li key={point.date} className="rounded-lg border border-border p-3">
+                <p className="text-sm font-medium">{formatDate(point.date)}</p>
+                <p className="mt-1 break-words text-sm leading-5 text-muted-foreground">
                   {point.event_labels.join(' / ')}
                 </p>
-                <p className="money-value mt-1 text-xs font-semibold">
+                <p className="money-value mt-1 text-sm font-semibold">
                   {point.event_amount < 0 ? 'Payment' : 'Charge'} /{' '}
                   {formatCurrency(Math.abs(point.event_amount), currency)}
                 </p>
@@ -393,45 +394,46 @@ export function CardDailyPathPanel({
         )}
       </div>
 
-      <details className="mt-4 rounded-lg border border-border/65 bg-card/55 p-4">
-        <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-          View {points.length} day-by-day evidence points
-        </summary>
-        <div className="mt-4 overflow-x-auto">
+      <Disclosure
+        variant="panel"
+        className="mt-4"
+        summary={`View ${points.length} day-by-day evidence points`}
+      >
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[62rem] border-collapse text-left text-sm">
             <caption className="sr-only">Daily card projection evidence points</caption>
             <thead>
-              <tr className="border-b border-border/65 text-xs text-muted-foreground">
-                <th scope="col" className="px-2 py-2 font-semibold">
+              <tr className="border-b border-border text-xs text-muted-foreground">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Date
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Projected balance range
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Utilization
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Target
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Hard limit
                 </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-medium">
                   Known event
                 </th>
               </tr>
             </thead>
             <tbody>
               {points.map((point) => (
-                <tr key={point.date} className="border-b border-border/45 last:border-0">
-                  <th scope="row" className="whitespace-nowrap px-2 py-2 font-semibold">
+                <tr key={point.date} className="border-b border-border last:border-0">
+                  <th scope="row" className="whitespace-nowrap px-2 py-2 font-medium">
                     {formatDate(point.date)} / day {point.days_from_today}
                   </th>
                   <td className="money-value whitespace-nowrap px-2 py-2">
                     {balanceRange(point, currency)}
                   </td>
-                  <td className="money-value whitespace-nowrap px-2 py-2 font-semibold">
+                  <td className="money-value whitespace-nowrap px-2 py-2 font-medium">
                     {point.projected_utilization_pct.toFixed(1)}%
                   </td>
                   <td
@@ -444,7 +446,7 @@ export function CardDailyPathPanel({
                   >
                     {limitStatusCopy[point.credit_limit_status].label}
                   </td>
-                  <td className="max-w-[16rem] break-words px-2 py-2 text-xs text-muted-foreground">
+                  <td className="max-w-[16rem] break-words px-2 py-2 text-sm text-muted-foreground">
                     {point.event_labels.length ? point.event_labels.join(' / ') : '—'}
                   </td>
                 </tr>
@@ -452,9 +454,9 @@ export function CardDailyPathPanel({
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
 
-      <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+      <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
         <Activity className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>
           The path uses settled activity, retained plans, and explicit recurring evidence. It can

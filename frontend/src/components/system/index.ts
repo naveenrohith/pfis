@@ -1,11 +1,4 @@
-export {
-  ChartFrame,
-  FinancialHero,
-  InsightSurface,
-  LedgerRow,
-  PageIntro,
-} from './FinancialPrimitives';
-export type { InsightTone } from './FinancialPrimitives';
+export { ChartFrame, LedgerRow } from './FinancialPrimitives';
 export { Money, ProvenanceMark } from './Money';
 export type { Provenance } from './Money';
 export { PageHeader, Panel, Section } from './PageHeader';

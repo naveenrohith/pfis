@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { Skeleton, EmptyState } from '@/components/ui/Skeleton';
-import { SectionTitle } from '@/components/SectionTitle';
 import { useBudgets, useCategories } from '@/features/workspace/queries';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useToast } from '@/components/ui/Toast';
@@ -29,7 +28,7 @@ const RING_COLOR: Record<string, string> = {
   over: 'hsl(var(--danger))',
 };
 
-export function BudgetsSection({ embedded = false }: { embedded?: boolean } = {}) {
+export function BudgetsSection() {
   const { user } = useAuth();
   const budgets = useBudgets();
   const categories = useCategories();
@@ -56,42 +55,23 @@ export function BudgetsSection({ embedded = false }: { embedded?: boolean } = {}
 
   return (
     <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Budgets"
-          title="Budget board"
-          description="Track spending against your monthly limits."
-          action={
-            <Button
-              size="sm"
-              onClick={() => {
-                setEditing(null);
-                setModalOpen(true);
-              }}
-            >
-              <Plus className="mr-1 h-4 w-4" /> Create budget
-            </Button>
-          }
-        />
-      ) : (
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">Monthly guardrails</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Set limits that help you decide before the month is over.
-            </p>
-          </div>
-          <Button
-            size="sm"
-            onClick={() => {
-              setEditing(null);
-              setModalOpen(true);
-            }}
-          >
-            <Plus className="mr-1 h-4 w-4" /> Create budget
-          </Button>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight sm:text-lg">Monthly guardrails</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Set limits that help you decide before the month is over.
+          </p>
         </div>
-      )}
+        <Button
+          size="sm"
+          onClick={() => {
+            setEditing(null);
+            setModalOpen(true);
+          }}
+        >
+          <Plus className="mr-1 h-4 w-4" /> Create budget
+        </Button>
+      </div>
 
       {budgets.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2">

@@ -37,6 +37,10 @@ function renderFollowUp() {
   );
 }
 
+async function openDecision() {
+  fireEvent.click(await screen.findByRole('button', { name: /Review uncertain activity/ }));
+}
+
 describe('RecommendationFollowUp', () => {
   beforeEach(() => {
     mocks.notify.mockReset();
@@ -61,6 +65,7 @@ describe('RecommendationFollowUp', () => {
 
   it('shows the captured baseline and records a one-time outcome', async () => {
     renderFollowUp();
+    await openDecision();
 
     expect(await screen.findByText(/Baseline:\s+3 records/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'It helped' }));
@@ -89,6 +94,7 @@ describe('RecommendationFollowUp', () => {
     renderFollowUp();
 
     expect(await screen.findByText('Helped')).toBeInTheDocument();
+    await openDecision();
     expect(screen.getByText('2 records measured improvement')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'It helped' })).not.toBeInTheDocument();
   });
@@ -101,6 +107,7 @@ describe('RecommendationFollowUp', () => {
     expect(screen.queryByRole('button', { name: 'It helped' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry outcome history' }));
+    await openDecision();
     expect(await screen.findByRole('button', { name: 'It helped' })).toBeInTheDocument();
   });
 

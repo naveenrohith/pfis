@@ -10,12 +10,12 @@ import {
   WalletCards,
 } from 'lucide-react';
 import { useDashboardUi } from '@/app/DashboardUiContext';
-import { FinancialHero, InsightSurface, LedgerRow } from '@/components/system';
+import { LedgerRow } from '@/components/system';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label, Select } from '@/components/ui/Input';
-import { EmptyState } from '@/components/ui/Skeleton';
+import { EmptyState, SectionSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { AccountIdentityDialog } from '@/features/accounts/AccountIdentityDialog';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -57,14 +57,7 @@ export function FinancialPositionSection({ view }: { view: 'cash-plan' | 'liabil
   const data = view === 'cash-plan' ? cashPlan.data : liabilityOverview.data;
 
   if (!data && (cashPlan.isLoading || liabilityOverview.isLoading || accounts.isLoading)) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-label="Loading financial position…"
-        className="h-80 animate-soft-pulse rounded-xl bg-muted"
-      />
-    );
+    return <SectionSkeleton label="financial position" />;
   }
   if (view === 'liabilities') {
     return (
@@ -181,7 +174,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
               <WalletCards className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Step 1 of 3</p>
+              <p className="text-sm text-muted-foreground">Step 1 of 3</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight">
                 Confirm which account funds daily life
               </h2>
@@ -192,7 +185,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
             </div>
           </div>
           {unresolvedAccounts.length ? (
-            <div className="mt-5 divide-y divide-border/70 border-y border-border/70">
+            <div className="mt-5 divide-y divide-border border-y border-border">
               {unresolvedAccounts.map((account) => (
                 <div
                   key={account.id}
@@ -204,7 +197,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
                         ? `Unidentified account ${account.masked_number}`
                         : account.institution_name}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Imported evidence · {account.currency} · not used in calculations
                     </p>
                   </div>
@@ -249,7 +242,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
           <WalletCards className="h-5 w-5" aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-medium text-muted-foreground">Setup</p>
+          <p className="text-sm text-muted-foreground">Setup</p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight">
             Establish the money PFIS can safely plan
           </h2>
@@ -289,7 +282,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
           if (accountId && incomeDate && !needsBalance) save.mutate();
         }}
       >
-        <div className="grid gap-2 border-b border-border/70 pb-4 sm:grid-cols-[1.5rem_minmax(0,1fr)] md:col-span-2">
+        <div className="grid gap-2 border-b border-border pb-4 sm:grid-cols-[1.5rem_minmax(0,1fr)] md:col-span-2">
           <CheckCircle2 className="mt-7 h-5 w-5 text-success" aria-hidden="true" />
           <Field label="1. Primary bank account" htmlFor="cash-plan-account">
             <Select
@@ -306,7 +299,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
           </Field>
         </div>
 
-        <div className="grid gap-3 border-b border-border/70 pb-4 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
+        <div className="grid gap-3 border-b border-border pb-4 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
           <CheckCircle2
             className={`mt-0.5 h-5 w-5 ${needsBalance ? 'text-muted-foreground' : 'text-success'}`}
             aria-hidden="true"
@@ -314,8 +307,8 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <p className="text-sm font-semibold">2. Recent observed balance</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                <p className="text-sm font-medium">2. Recent observed balance</p>
+                <p className="mt-1 text-sm text-muted-foreground">
                   {selectedAccount?.latest_balance == null
                     ? 'No balance observation has been recorded.'
                     : `${formatCurrency(selectedAccount.latest_balance, selectedAccount.currency)} observed ${formatDate(selectedAccount.balance_as_of)}.`}
@@ -361,14 +354,13 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
                 </Button>
               </div>
             ) : null}
-            <p className="mt-2 text-xs text-muted-foreground">
-              Manual observations are append-only and labelled by date. They are never presented as
-              a live bank balance.
+            <p className="mt-2 text-sm text-muted-foreground">
+              Manual observations are append-only and dated, never shown as a live bank balance.
             </p>
           </div>
         </div>
 
-        <div className="grid gap-2 border-b border-border/70 pb-4 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
+        <div className="grid gap-2 border-b border-border pb-4 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
           <CheckCircle2
             className={`mt-7 h-5 w-5 ${incomeDate ? 'text-success' : 'text-muted-foreground'}`}
             aria-hidden="true"
@@ -550,10 +542,10 @@ function CashPlanWorkspace({
 
   return (
     <div className="space-y-6">
-      <FinancialHero>
+      <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">
+            <p className="text-sm font-medium text-muted-foreground">
               Flexible money until {formatDate(plan.next_income_date)}
             </p>
             <p className="money-value mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -562,24 +554,24 @@ function CashPlanWorkspace({
                 : formatCurrency(plan.flexible_money, plan.currency)}
             </p>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              Flexible money after confirmed commitments and approved reserves. It is a planning
-              result, not a provider-reported live bank balance.
+              After confirmed commitments and approved reserves. A planning result, not a
+              provider-reported live bank balance.
             </p>
             <div
-              className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground"
+              className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground"
               aria-live="polite"
             >
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground">
                 <span>{positionBasis}</span>
                 <span className="text-muted-foreground/60">·</span>
-                <span>
+                <span className="money-value font-semibold">
                   {currentPosition == null
                     ? 'Position unavailable'
                     : formatCurrency(currentPosition, plan.currency)}
                 </span>
                 {positionAsOf ? <span>· as of {formatDate(positionAsOf)}</span> : null}
               </div>
-              <p className="mt-1 leading-5">
+              <p className="mt-1">
                 {providerObserved
                   ? `Provider observation${plan.observed_at ? ` retrieved ${formatTime(plan.observed_at)}` : ''}; commitments and reserves are applied below.`
                   : plan.balance_basis === 'estimated'
@@ -594,12 +586,15 @@ function CashPlanWorkspace({
             </Badge>
           ) : null}
         </div>
-      </FinancialHero>
+      </div>
 
       <BalancePathPanel forecast={balanceForecast.data} isLoading={balanceForecast.isLoading} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.65fr)]">
-        <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="commitments-title">
+        <section
+          className="rounded-xl border border-border bg-card p-5 sm:p-6"
+          aria-labelledby="commitments-title"
+        >
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <h2 id="commitments-title" className="text-lg font-semibold tracking-tight">
@@ -609,7 +604,7 @@ function CashPlanWorkspace({
                 Only commitments you explicitly confirmed are included.
               </p>
             </div>
-            <Receipt className="h-5 w-5 text-intelligence" aria-hidden="true" />
+            <Receipt className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
           </div>
           {plan.confirmed_commitments.length ? (
             plan.confirmed_commitments.map((item) => (
@@ -626,12 +621,9 @@ function CashPlanWorkspace({
               No confirmed commitments fall before the next income.
             </p>
           )}
-          <details className="mt-5 rounded-lg border border-border/70 p-4">
-            <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-              Add a confirmed commitment
-            </summary>
+          <Disclosure variant="panel" className="mt-5" summary="Add a confirmed commitment">
             <form
-              className="mt-4 grid gap-4 sm:grid-cols-2"
+              className="grid gap-4 sm:grid-cols-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (commitment.label.trim() && Number(commitment.amount) > 0) {
@@ -695,7 +687,7 @@ function CashPlanWorkspace({
                   <option value="other">Other</option>
                 </Select>
               </Field>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border/70 px-3 py-2 text-sm sm:col-span-2">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm sm:col-span-2">
                 <input
                   type="checkbox"
                   checked={commitment.confirmed}
@@ -708,10 +700,9 @@ function CashPlanWorkspace({
                   className="h-5 w-5 accent-primary"
                 />
                 <span>
-                  <span className="block font-semibold">Include in flexible money now</span>
-                  <span className="block text-xs leading-5 text-muted-foreground">
-                    Leave this clear to save an unconfirmed draft that does not reduce spendable
-                    money.
+                  <span className="block font-medium">Include in flexible money now</span>
+                  <span className="block text-sm text-muted-foreground">
+                    Leave clear to save a draft that does not reduce spendable money.
                   </span>
                 </span>
               </label>
@@ -719,14 +710,14 @@ function CashPlanWorkspace({
                 Save {commitment.confirmed ? 'confirmed commitment' : 'draft'}
               </Button>
             </form>
-          </details>
+          </Disclosure>
           {commitments.length ? (
-            <details className="mt-3 rounded-lg border border-border/70 p-4">
-              <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-                Manage all commitments ({commitments.filter((item) => item.is_active).length}{' '}
-                active)
-              </summary>
-              <div className="mt-3 divide-y divide-border/70">
+            <Disclosure
+              variant="panel"
+              className="mt-3"
+              summary={`Manage all commitments (${commitments.filter((item) => item.is_active).length} active)`}
+            >
+              <div className="divide-y divide-border">
                 {commitments.map((item) => (
                   <div
                     key={item.id}
@@ -743,7 +734,7 @@ function CashPlanWorkspace({
                           {!item.is_active ? 'Paused' : item.confirmed ? 'Confirmed' : 'Draft'}
                         </Badge>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {formatCurrency(item.amount, plan.currency)} · due{' '}
                         {formatDate(item.due_date)}
                       </p>
@@ -786,34 +777,36 @@ function CashPlanWorkspace({
                   </div>
                 ))}
               </div>
-            </details>
+            </Disclosure>
           ) : null}
         </section>
 
-        <aside className="space-y-4">
-          <InsightSurface
-            icon={<Landmark className="h-4 w-4" aria-hidden="true" />}
-            eyebrow={`${positionBasis} as of ${formatDate(positionAsOf)}`}
-            title={formatCurrency(currentPosition, plan.currency)}
-            description={fundingAccount?.institution_name ?? 'Recorded bank position'}
-            tone="positive"
-          />
-          <InsightSurface
-            icon={<Receipt className="h-4 w-4" aria-hidden="true" />}
-            title={formatCurrency(plan.commitment_total, plan.currency)}
-            description="Confirmed commitments"
-            tone="attention"
-          />
-          <InsightSurface
-            icon={<PiggyBank className="h-4 w-4" aria-hidden="true" />}
-            title={formatCurrency(plan.approved_reserve_total, plan.currency)}
-            description="Approved reserves this month"
-            tone="intelligence"
-          />
+        <aside className="self-start rounded-xl border border-border bg-card">
+          <ul className="divide-y divide-border">
+            <PlanTotalRow
+              icon={<Landmark className="h-4 w-4" aria-hidden="true" />}
+              title={positionBasis}
+              description={`${fundingAccount?.institution_name ?? 'Recorded bank position'} · as of ${formatDate(positionAsOf)}`}
+              amount={formatCurrency(currentPosition, plan.currency)}
+            />
+            <PlanTotalRow
+              icon={<Receipt className="h-4 w-4" aria-hidden="true" />}
+              title="Confirmed commitments"
+              amount={formatCurrency(plan.commitment_total, plan.currency)}
+            />
+            <PlanTotalRow
+              icon={<PiggyBank className="h-4 w-4" aria-hidden="true" />}
+              title="Approved reserves this month"
+              amount={formatCurrency(plan.approved_reserve_total, plan.currency)}
+            />
+          </ul>
         </aside>
       </div>
 
-      <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="reserves-title">
+      <section
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
+        aria-labelledby="reserves-title"
+      >
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
             <PiggyBank className="h-4 w-4" aria-hidden="true" />
@@ -827,7 +820,7 @@ function CashPlanWorkspace({
             </p>
           </div>
         </div>
-        <div className="mt-4 divide-y divide-border/70 border-y border-border/70">
+        <div className="mt-4 divide-y divide-border border-y border-border">
           {reserves.length ? (
             reserves.map((item) => (
               <div
@@ -847,7 +840,7 @@ function CashPlanWorkspace({
                         {!item.is_active ? 'Paused' : item.approved ? 'Approved' : 'Draft'}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {formatCurrency(item.monthly_allocation, plan.currency)} per month · target{' '}
                       {formatCurrency(item.target_amount, plan.currency)} by{' '}
                       {formatDate(item.due_date)}
@@ -892,12 +885,9 @@ function CashPlanWorkspace({
             </p>
           )}
         </div>
-        <details className="mt-5 rounded-lg border border-border/70 p-4">
-          <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-            Add a future reserve
-          </summary>
+        <Disclosure variant="panel" className="mt-5" summary="Add a future reserve">
           <form
-            className="mt-4 grid gap-4 sm:grid-cols-2"
+            className="grid gap-4 sm:grid-cols-2"
             onSubmit={(event) => {
               event.preventDefault();
               if (
@@ -962,7 +952,7 @@ function CashPlanWorkspace({
                 required
               />
             </Field>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border/70 px-3 py-2 text-sm sm:col-span-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm sm:col-span-2">
               <input
                 type="checkbox"
                 checked={reserve.approved}
@@ -975,10 +965,9 @@ function CashPlanWorkspace({
                 className="h-5 w-5 accent-primary"
               />
               <span>
-                <span className="block font-semibold">Approve this monthly allocation</span>
-                <span className="block text-xs leading-5 text-muted-foreground">
-                  Approval immediately reduces flexible money. Clear it to save the reserve as a
-                  draft.
+                <span className="block font-medium">Approve this monthly allocation</span>
+                <span className="block text-sm text-muted-foreground">
+                  Approval immediately reduces flexible money. Leave clear to save a draft.
                 </span>
               </span>
             </label>
@@ -986,9 +975,32 @@ function CashPlanWorkspace({
               Save {reserve.approved ? 'approved reserve' : 'draft'}
             </Button>
           </form>
-        </details>
+        </Disclosure>
       </section>
     </div>
+  );
+}
+
+function PlanTotalRow({
+  icon,
+  title,
+  description,
+  amount,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description?: string;
+  amount: string;
+}) {
+  return (
+    <li className="flex items-start gap-3 px-4 py-3.5">
+      <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{title}</p>
+        {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
+      </div>
+      <p className="money-value shrink-0 text-sm font-semibold">{amount}</p>
+    </li>
   );
 }
 
@@ -1000,7 +1012,7 @@ export function BalancePathPanel({
   isLoading: boolean;
 }) {
   if (isLoading) {
-    return <div className="h-64 animate-soft-pulse rounded-xl bg-muted" aria-hidden="true" />;
+    return <Skeleton className="h-64 rounded-xl" aria-hidden="true" />;
   }
   if (!forecast) return null;
 
@@ -1030,19 +1042,22 @@ export function BalancePathPanel({
     .slice(0, 10);
 
   return (
-    <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="balance-path-title">
+    <section
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
+      aria-labelledby="balance-path-title"
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <CalendarClock className="h-4 w-4 text-intelligence" aria-hidden="true" />
-            NEXT {forecast.horizon_days} DAYS · {isLiability ? 'OUTSTANDING' : 'BALANCE'} PATH
+          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
+            Next {forecast.horizon_days} days · {isLiability ? 'outstanding' : 'balance'} path
           </p>
           <h2 id="balance-path-title" className="mt-1 text-xl font-semibold tracking-tight">
             Where this {balanceLabel} could land
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
             A deterministic path from the {forecast.starting_balance_basis ?? 'available'} position,
-            using dated evidence and a settled-activity baseline. It is not a provider live balance.
+            using dated evidence and a settled-activity baseline. Not a provider live balance.
           </p>
         </div>
         <Badge variant={statusVariant}>{statusLabel}</Badge>
@@ -1056,8 +1071,8 @@ export function BalancePathPanel({
       ) : (
         <>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-lg bg-muted/55 p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Expected end</p>
+            <div className="rounded-lg border border-border p-4">
+              <p className="text-sm text-muted-foreground">Expected end</p>
               <p className="money-value mt-1 text-xl font-semibold">
                 {forecast.expected_ending_balance == null
                   ? '—'
@@ -1067,8 +1082,8 @@ export function BalancePathPanel({
                 {formatDate(forecast.horizon_end)}
               </p>
             </div>
-            <div className="rounded-lg bg-muted/55 p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Lowest expected</p>
+            <div className="rounded-lg border border-border p-4">
+              <p className="text-sm text-muted-foreground">Lowest expected</p>
               <p className="money-value mt-1 text-xl font-semibold">
                 {forecast.lowest_expected_balance == null
                   ? '—'
@@ -1080,8 +1095,8 @@ export function BalancePathPanel({
                   : 'No path'}
               </p>
             </div>
-            <div className="rounded-lg bg-muted/55 p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Uncertainty</p>
+            <div className="rounded-lg border border-border p-4">
+              <p className="text-sm text-muted-foreground">Uncertainty</p>
               <p className="mt-1 text-xl font-semibold">{Math.round(forecast.confidence * 100)}%</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {forecast.data_sufficiency} evidence · {forecast.event_count} dated events
@@ -1090,21 +1105,21 @@ export function BalancePathPanel({
           </div>
 
           {forecast.first_shortfall_date ? (
-            <p className="mt-4 rounded-lg bg-danger/10 px-4 py-3 text-sm font-semibold leading-6 text-danger">
+            <p className="mt-4 border-l-2 border-danger py-1 pl-4 text-sm font-medium leading-6 text-danger">
               The lower band crosses below zero by {formatDate(forecast.first_shortfall_date)}.
               Review the dated outflows before treating flexible money as safe.
             </p>
           ) : null}
 
-          <div className="mt-5 divide-y divide-border/70 border-y border-border/70">
+          <div className="mt-5 divide-y divide-border border-y border-border">
             {milestones.map((point) => (
               <div
                 key={point.date}
                 className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="text-sm font-semibold">{formatDate(point.date)}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="text-sm font-medium">{formatDate(point.date)}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {point.event_count
                       ? `${point.event_count} dated event${point.event_count === 1 ? '' : 's'}`
                       : 'Settled-history baseline only'}
@@ -1140,7 +1155,7 @@ export function BalancePathPanel({
               </div>
             ))}
           </div>
-          <p className="mt-4 text-xs leading-5 text-muted-foreground">
+          <p className="mt-4 text-sm text-muted-foreground">
             {forecast.position_reason_codes.length
               ? `Position caveats: ${forecast.position_reason_codes.join(', ')}. `
               : ''}
@@ -1416,7 +1431,7 @@ function DebtSummaryLine({
 }) {
   return (
     <div className="py-3 pr-4 sm:px-4 sm:first:pl-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className={`money-value mt-1 font-semibold ${emphasis ? 'text-xl' : 'text-sm'}`}>
         {value}
       </dd>
@@ -1427,7 +1442,7 @@ function DebtSummaryLine({
 function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; currency: string }) {
   const observed = liability.schedule_status === 'observed_partial';
   return (
-    <article className="border-b border-border/70 px-5 py-6 last:border-b-0 sm:px-7">
+    <article className="border-b border-border px-5 py-6 last:border-b-0 sm:px-7">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -1451,7 +1466,7 @@ function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; c
           </p>
         </div>
         <div className="lg:text-right">
-          <p className="text-xs font-semibold text-muted-foreground">
+          <p className="text-sm font-medium text-muted-foreground">
             {observed ? 'Latest observed instalment' : 'Monthly due'}
           </p>
           <p className="money-value mt-1 text-2xl font-semibold tracking-tight">
@@ -1466,7 +1481,7 @@ function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; c
       </div>
 
       {observed ? (
-        <div className="mt-5 grid grid-cols-2 border-y border-border/70 sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 border-y border-border sm:grid-cols-4">
           <EvidenceAmount
             label="Principal"
             value={liability.observed_principal_component}
@@ -1490,7 +1505,7 @@ function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; c
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
         <EvidenceFact
           label="Balance"
           value={
@@ -1522,18 +1537,15 @@ function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; c
         />
       </div>
 
-      <details className="mt-4 border-l-2 border-intelligence/35 pl-4">
-        <summary className="focus-ring min-h-11 cursor-pointer rounded py-3 text-sm font-semibold">
-          Inspect source and schedule limits
-        </summary>
-        <p className="pb-3 text-sm leading-6 text-muted-foreground">
+      <Disclosure className="mt-4" summary="Inspect source and schedule limits">
+        <p className="text-sm leading-6 text-muted-foreground">
           {observed
             ? 'PFIS grouped explicit issuer EMI components. The latest amount includes principal, interest, and tax; fees remain separate. Progress stays hidden until every remaining instalment is confirmed.'
             : liability.complete_schedule
               ? 'This obligation is backed by a complete issuer or user-confirmed schedule and can project commitments into the Cash Plan.'
               : 'This is a sourced obligation, but its complete repayment schedule has not been confirmed.'}
         </p>
-      </details>
+      </Disclosure>
 
       {liability.complete_schedule ? (
         <ConfirmedSchedule liability={liability} currency={currency} />
@@ -1554,8 +1566,8 @@ function EvidenceAmount({
   currency: string;
 }) {
   return (
-    <div className="min-w-0 border-border/70 px-3 py-3 even:border-l sm:border-l sm:first:border-l-0">
-      <p className="text-[0.68rem] font-semibold text-muted-foreground">{label.toUpperCase()}</p>
+    <div className="min-w-0 border-border px-3 py-3 even:border-l sm:border-l sm:first:border-l-0">
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className="money-value mt-1 truncate text-sm font-semibold">
         {value !== null && value !== undefined ? formatCurrency(value, currency) : 'Unknown'}
       </p>
@@ -1603,15 +1615,16 @@ function ConfirmedSchedule({ liability, currency }: { liability: Liability; curr
   });
 
   return (
-    <details className="mt-4 rounded-lg border border-border/70 p-4">
-      <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-        Manage confirmed schedule ({liability.remaining_installments ?? 0} remaining)
-      </summary>
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">
+    <Disclosure
+      variant="panel"
+      className="mt-4"
+      summary={`Manage confirmed schedule (${liability.remaining_installments ?? 0} remaining)`}
+    >
+      <p className="text-sm text-muted-foreground">
         Marking an instalment paid or skipped removes only its linked Cash Plan commitment. The
         original schedule evidence remains visible.
       </p>
-      <div className="mt-3 divide-y divide-border/70">
+      <div className="mt-3 divide-y divide-border">
         {(schedule.data ?? []).map((item) => (
           <div
             key={item.id}
@@ -1619,7 +1632,7 @@ function ConfirmedSchedule({ liability, currency }: { liability: Liability; curr
           >
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold">{formatDate(item.due_date)}</p>
+                <p className="text-sm font-medium">{formatDate(item.due_date)}</p>
                 <Badge
                   variant={
                     item.status === 'paid'
@@ -1632,7 +1645,7 @@ function ConfirmedSchedule({ liability, currency }: { liability: Liability; curr
                   {item.status}
                 </Badge>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {formatCurrency(item.installment_amount, currency)}
                 {item.principal_amount != null
                   ? ` · principal ${formatCurrency(item.principal_amount, currency)}`
@@ -1673,12 +1686,12 @@ function ConfirmedSchedule({ liability, currency }: { liability: Liability; curr
           </div>
         ))}
         {schedule.isLoading ? (
-          <p role="status" className="py-3 text-xs text-muted-foreground">
+          <p role="status" className="py-3 text-sm text-muted-foreground">
             Loading schedule…
           </p>
         ) : null}
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -1716,11 +1729,8 @@ function ScheduleConfirmation({ liability }: { liability: Liability }) {
   });
 
   return (
-    <details className="mb-4 rounded-lg border border-border/70 bg-background/40 p-4">
-      <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-        Confirm complete instalment schedule
-      </summary>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+    <Disclosure variant="panel" className="mt-4" summary="Confirm complete instalment schedule">
+      <p className="text-sm leading-6 text-muted-foreground">
         Add every remaining instalment. Confirmation is permanent evidence and creates only the
         upcoming EMI commitments used by the Cash Plan.
       </p>
@@ -1739,7 +1749,7 @@ function ScheduleConfirmation({ liability }: { liability: Liability }) {
         {items.map((item, index) => (
           <div
             key={`${liability.id}-${index}`}
-            className="grid gap-3 rounded-lg bg-muted/45 p-3 sm:grid-cols-[1fr_1fr_auto]"
+            className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[1fr_1fr_auto]"
           >
             <Field
               label={`Due date ${index + 1}`}
@@ -1816,7 +1826,7 @@ function ScheduleConfirmation({ liability }: { liability: Liability }) {
           </p>
         ) : null}
       </form>
-    </details>
+    </Disclosure>
   );
 }
 

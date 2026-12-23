@@ -14,6 +14,7 @@ import type {
   UserPreferencePolicy,
   UserPreferencePolicyVersion,
 } from '@/lib/types';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const ALERT_MIN = 1;
 const ALERT_MAX = 100;
@@ -172,8 +173,8 @@ export function PreferencePolicySettings() {
       <Panel className="space-y-5">
         {current.isLoading ? (
           <div role="status" aria-label="Loading preference policy…" className="space-y-3">
-            <div className="h-4 w-48 animate-soft-pulse rounded bg-muted" />
-            <div className="h-40 animate-soft-pulse rounded-xl bg-muted/70" />
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-40" />
           </div>
         ) : current.isError ? (
           <p role="alert" className="text-sm text-danger">

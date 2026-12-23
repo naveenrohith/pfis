@@ -99,7 +99,7 @@ export function DataExperience() {
             <div className="space-y-6">
               <OperationalStatusCard onNavigate={scrollTo} />
               <Disclosure variant="panel" summary="Processing details">
-                <PipelineHealthSection embedded />
+                <PipelineHealthSection />
               </Disclosure>
               <Disclosure variant="panel" summary="Intelligence readiness">
                 <IntelligenceReadinessPanel />

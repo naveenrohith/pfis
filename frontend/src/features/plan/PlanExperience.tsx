@@ -79,10 +79,10 @@ export function PlanExperience() {
             </Disclosure>
           </div>
         )}
-        {view === 'budgets' && <BudgetsSection embedded />}
+        {view === 'budgets' && <BudgetsSection />}
         {view === 'networth' && (
           <>
-            <NetWorthSection embedded />
+            <NetWorthSection />
             <div id="liabilities">
               <FinancialPositionSection view="liabilities" />
             </div>

@@ -1,7 +1,6 @@
 import { CreditCard } from 'lucide-react';
-import { PageIntro } from '@/components/system';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/Skeleton';
+import { EmptyState, Skeleton } from '@/components/ui/Skeleton';
 import { Tabs } from '@/components/ui/Tabs';
 import { CardActivityView } from './cards/CardActivityView';
 import { CardEvidenceView } from './cards/CardEvidenceView';
@@ -64,11 +63,11 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
   }
   if (!overview.data) {
     return (
-      <div
+      <Skeleton
         role="status"
         aria-live="polite"
         aria-label="Loading card workspace…"
-        className="h-80 animate-soft-pulse rounded-xl bg-muted"
+        className="h-80 rounded-xl"
       />
     );
   }
@@ -85,19 +84,20 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
   return (
     <div className="space-y-6">
       {!hideIntro ? (
-        <PageIntro
-          eyebrow="Cards"
-          title="Cards"
-          description="See what is due, what is currently outstanding, and what needs attention next."
-        />
+        <header>
+          <h2 className="text-base font-semibold tracking-tight sm:text-lg">Cards</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            See what is due, what is currently outstanding, and what needs attention next.
+          </p>
+        </header>
       ) : null}
 
       <div
-        className="flex flex-col gap-3 rounded-xl border border-border/70 bg-card/60 p-2 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-2 sm:flex-row sm:items-center sm:justify-between"
         aria-label="Card context"
       >
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <span className="px-2 text-xs font-semibold text-muted-foreground">Card</span>
+          <span className="px-2 text-xs font-medium text-muted-foreground">Card</span>
           {cards.map((item) => (
             <button
               type="button"
@@ -106,7 +106,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 navigateCard(item.id, 'now');
               }}
               aria-pressed={item.id === cardId}
-              className={`focus-ring min-h-10 rounded-md px-3 text-sm font-semibold transition-colors ${
+              className={`focus-ring min-h-10 rounded-lg px-3 text-sm font-medium transition-colors ${
                 item.id === cardId
                   ? 'bg-secondary text-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -117,7 +117,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 px-2 pb-1 sm:pb-0">
-          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
             {providerObserved ? 'Observed' : 'Estimated'}
           </span>
           <Button

@@ -1,6 +1,7 @@
 import { CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { CardCalendarEvent, CardOverview } from '@/lib/types';
@@ -55,8 +56,8 @@ function CalendarEventRow({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={`focus-ring w-full border-b border-border/65 px-2 py-3 text-left transition-colors last:border-b-0 ${
-        selected ? 'bg-primary/10' : 'hover:bg-muted/40'
+      className={`focus-ring w-full border-b border-border px-2 py-3 text-left transition-colors last:border-b-0 ${
+        selected ? 'bg-secondary' : 'hover:bg-muted/40'
       }`}
     >
       <span className="flex min-w-0 items-start gap-3">
@@ -65,14 +66,12 @@ function CalendarEventRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span className="block min-w-0 truncate text-sm font-semibold tracking-tight">
-              {event.label}
-            </span>
+            <span className="block min-w-0 truncate text-sm font-medium">{event.label}</span>
             <time className="money-value shrink-0 text-sm" dateTime={event.event_date}>
               {formatDate(event.event_date)}
             </time>
           </span>
-          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+          <span className="mt-1 block text-sm leading-5 text-muted-foreground">
             {calendarEventTypeLabels[event.event_type]} · {event.source_label || 'User-entered'}
             {event.source_kind === 'statement' ? ' · statement evidence' : ''}
           </span>
@@ -99,9 +98,9 @@ function CalendarEventRow({
             ) : null}
           </span>
           {progress ? (
-            <span className="mt-3 block rounded-lg bg-muted/45 p-3 text-xs text-muted-foreground">
+            <span className="mt-3 block rounded-lg border border-border p-3 text-sm text-muted-foreground">
               {progress.status === 'insufficient' ? (
-                <span className="block font-semibold text-warning">
+                <span className="block font-medium text-warning">
                   Insufficient: {progress.reason ?? 'progress evidence is not ready.'}
                 </span>
               ) : (
@@ -176,7 +175,10 @@ export function CardCalendarPanel({
   deleteCalendar,
 }: { card: CardOverview } & CardCalendarControls) {
   return (
-    <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="card-calendar-title">
+    <section
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
+      aria-labelledby="card-calendar-title"
+    >
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
           <CalendarDays className="h-4 w-4" aria-hidden="true" />
@@ -205,17 +207,20 @@ export function CardCalendarPanel({
             />
           ))
         ) : (
-          <p className="rounded-lg bg-muted/55 p-4 text-sm text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
             No fee, renewal, or milestone reminders recorded.
           </p>
         )}
       </div>
-      <details className="mt-4 rounded-lg border border-border/70 p-4">
-        <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-          {editingCalendarId ? 'Edit fee or milestone reminder' : 'Add a fee or milestone reminder'}
-        </summary>
+      <Disclosure
+        variant="panel"
+        className="mt-4"
+        summary={
+          editingCalendarId ? 'Edit fee or milestone reminder' : 'Add a fee or milestone reminder'
+        }
+      >
         <form
-          className="mt-4 space-y-3"
+          className="space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (calendarDraft.label.trim()) saveCalendar.mutate();
@@ -453,12 +458,12 @@ export function CardCalendarPanel({
             ) : null}
           </div>
           {saveCalendar.error || deleteCalendar.error ? (
-            <p role="alert" className="text-sm font-semibold text-danger">
+            <p role="alert" className="text-sm font-medium text-danger">
               {(saveCalendar.error ?? deleteCalendar.error)?.message}
             </p>
           ) : null}
         </form>
-      </details>
+      </Disclosure>
       <Dialog
         open={Boolean(calendarDeleteTarget)}
         onClose={() => {

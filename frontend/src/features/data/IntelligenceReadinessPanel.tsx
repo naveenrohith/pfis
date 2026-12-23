@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useIntelligenceReadiness } from '@/features/workspace/queries';
 import type { IntelligenceReadinessGate, IntelligenceReadinessStatus } from '@/lib/types';
+import { Disclosure } from '@/components/ui/Disclosure';
 
 const statusCopy: Record<IntelligenceReadinessStatus, string> = {
   ready: 'Ready',
@@ -98,16 +99,13 @@ export function IntelligenceReadinessPanel() {
                 value={`${readiness.data.reconciliation.evidence_score}/100`}
               />
             </div>
-            <details className="text-sm">
-              <summary className="focus-ring cursor-pointer rounded py-2 font-semibold">
-                Read the boundaries
-              </summary>
-              <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-6 text-muted-foreground">
+            <Disclosure summary="Read the boundaries">
+              <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
                 {readiness.data.assumptions.map((assumption) => (
                   <li key={assumption}>{assumption}</li>
                 ))}
               </ul>
-            </details>
+            </Disclosure>
           </>
         )}
       </CardContent>
@@ -131,35 +129,32 @@ function ReadinessGate({
           ? LockKeyhole
           : Clock3;
   return (
-    <article className="rounded-xl border border-border/70 bg-card p-4">
+    <article className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 rounded-lg bg-muted p-2 text-muted-foreground">
           <Icon aria-hidden="true" className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h3 className="font-semibold">{gate.label}</h3>
+            <h3 className="font-medium">{gate.label}</h3>
             <Badge variant={statusVariant[gate.status]}>{statusCopy[gate.status]}</Badge>
           </div>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">{gate.summary}</p>
-          <details className="mt-3 text-xs">
-            <summary className="focus-ring cursor-pointer rounded py-1 font-semibold text-foreground">
-              Evidence and next step
-            </summary>
-            <ul className="mt-2 space-y-1.5 leading-5 text-muted-foreground">
+          <Disclosure summary="Evidence and next step" className="mt-2">
+            <ul className="space-y-1.5 text-sm text-muted-foreground">
               {gate.evidence.map((item) => (
                 <li key={item}>{item}</li>
               ))}
-              <li className="font-semibold text-foreground">{gate.next_step}</li>
+              <li className="font-medium text-foreground">{gate.next_step}</li>
             </ul>
-          </details>
+          </Disclosure>
           {gate.target &&
           ['inbox', 'pipeline', 'analytics', 'guidance', 'settings', 'review', 'insights'].includes(
             gate.target,
           ) ? (
             <Button
               variant="ghost"
-              className="mt-3 h-auto px-0 py-1 text-xs"
+              className="mt-2 h-auto px-0 py-1"
               onClick={() => onNavigate(gate.target!)}
             >
               Open {gate.target}

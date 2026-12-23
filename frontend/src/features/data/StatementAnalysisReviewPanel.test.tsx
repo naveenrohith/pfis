@@ -114,6 +114,7 @@ describe('StatementAnalysisReviewPanel', () => {
       screen.getByText('HDFC bank account / Recognized layout needs review'),
     ).toBeInTheDocument();
     expect(screen.getByText('Saved analysis artifacts')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /HDFC bank account/ })[0]);
     expect(screen.getByText('UPI merchant redacted')).toBeInTheDocument();
     expect(screen.getByText(/does not import a transaction or balance/i)).toBeInTheDocument();
 

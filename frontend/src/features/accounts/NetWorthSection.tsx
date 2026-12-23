@@ -26,7 +26,6 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { Skeleton, EmptyState } from '@/components/ui/Skeleton';
-import { SectionTitle } from '@/components/SectionTitle';
 import { useToast } from '@/components/ui/Toast';
 import { useDashboardUi } from '@/app/DashboardUiContext';
 import { AccountIdentityDialog } from '@/features/accounts/AccountIdentityDialog';
@@ -59,7 +58,7 @@ import type {
   FinancialAccount,
 } from '@/lib/types';
 
-export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {}) {
+export function NetWorthSection() {
   const { user } = useAuth();
   const accounts = useAccounts();
   const netWorth = useNetWorth();
@@ -90,30 +89,19 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
 
   return (
     <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Accounts"
-          title="Net worth"
-          description="Assets minus liabilities, grounded in owned observations and eligible settled movement."
-          action={
-            <Button size="sm" onClick={() => setAccountOpen(true)}>
-              <Plus className="h-4 w-4" /> Add account
-            </Button>
-          }
-        />
-      ) : (
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">Your financial position</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Owned balances only—no guessed market values.
-            </p>
-          </div>
-          <Button size="sm" onClick={() => setAccountOpen(true)}>
-            <Plus className="h-4 w-4" /> Add account
-          </Button>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+            Your financial position
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Owned balances only—no guessed market values.
+          </p>
         </div>
-      )}
+        <Button size="sm" onClick={() => setAccountOpen(true)}>
+          <Plus className="h-4 w-4" /> Add account
+        </Button>
+      </div>
 
       {(netWorth.isLoading && !netWorthUnavailable) || accounts.isLoading ? (
         <Skeleton className="h-80" />
@@ -1166,24 +1154,25 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
             ) : null}
             {position.data.review_count ? (
               <div className="mt-4 border-t border-border/70 pt-4">
-                <p className="text-xs font-semibold text-warning">
+                <p className="text-sm font-medium text-warning">
                   {position.data.review_count} focused reconciliation item
                   {position.data.review_count === 1 ? '' : 's'} need review.
                 </p>
                 <div className="mt-2 grid gap-2">
                   {position.data.reconciliation_items.map((item) => (
-                    <details key={item.id} className="rounded-lg border border-border/70 p-3">
-                      <summary className="focus-ring cursor-pointer rounded text-xs font-semibold">
-                        {item.title}
-                        {item.amount != null
-                          ? ` · ${formatCurrency(item.amount, position.data.currency)}`
-                          : ''}
-                      </summary>
-                      <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                        {item.description}
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.basis}</p>
-                    </details>
+                    <Disclosure
+                      key={item.id}
+                      variant="panel"
+                      summary={item.title}
+                      meta={
+                        item.amount != null
+                          ? formatCurrency(item.amount, position.data.currency)
+                          : undefined
+                      }
+                    >
+                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{item.basis}</p>
+                    </Disclosure>
                   ))}
                 </div>
                 <Button

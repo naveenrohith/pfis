@@ -1,4 +1,6 @@
 import { AlertTriangle, CalendarClock, CheckCircle2, CreditCard, Eye } from 'lucide-react';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type {
   CardPortfolioUpcomingCard,
@@ -102,9 +104,9 @@ function reasonLabel(reason: string): string {
 }
 
 function eventTone(status: CardUpcomingEvent['status']): string {
-  if (status === 'risk') return 'border-warning/35 bg-warning/5';
-  if (status === 'observed') return 'border-success/20 bg-success/5';
-  return 'border-border/65 bg-card/60';
+  if (status === 'risk') return 'border-warning/40';
+  if (status === 'observed') return 'border-success/30';
+  return 'border-border';
 }
 
 function PortfolioEventTimeline({
@@ -122,20 +124,19 @@ function PortfolioEventTimeline({
   const riskCount = events.filter((event) => event.status === 'risk').length;
 
   return (
-    <details className="mt-4 rounded-lg border border-border/65 bg-card/45">
-      <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-        <span>Review {events.length} dated events</span>
-        <span className="text-xs text-muted-foreground">
-          {riskCount ? `${riskCount} risk signal${riskCount === 1 ? '' : 's'}` : 'No risk signals'}
-        </span>
-      </summary>
-      <div className="border-t border-border/65 px-4 pb-4">
-        <ol className="mt-4 space-y-2" aria-label="Portfolio dated event evidence">
+    <Disclosure
+      variant="panel"
+      className="mt-4"
+      summary={`Review ${events.length} dated events`}
+      meta={riskCount ? `${riskCount} risk signal${riskCount === 1 ? '' : 's'}` : 'No risk signals'}
+    >
+      <div>
+        <ol className="space-y-2" aria-label="Portfolio dated event evidence">
           {visibleEvents.map((event) => (
             <li key={event.id} className={`rounded-lg border p-3 ${eventTone(event.status)}`}>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="text-xs font-medium text-muted-foreground">
                     <time dateTime={event.date}>{formatDate(event.date)}</time> /{' '}
                     {relativeDayLabel(event.days_from_today)}
                   </p>
@@ -144,14 +145,14 @@ function PortfolioEventTimeline({
                   </p>
                 </div>
                 <div className="shrink-0 text-left sm:text-right">
-                  <p className="text-xs font-semibold">{eventStatusCopy[event.status]}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="text-xs font-medium">{eventStatusCopy[event.status]}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {eventSourceLabel(event.source_kind)} / {Math.round(event.confidence * 100)}%
                     confidence
                   </p>
                 </div>
               </div>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 {event.amount != null ? (
                   <span className="money-value font-semibold">
                     {formatCurrency(event.amount, currency)}
@@ -165,17 +166,17 @@ function PortfolioEventTimeline({
           ))}
         </ol>
         {events.length > visibleEvents.length ? (
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
             Showing the first {visibleEvents.length} dated events. The remaining events stay in the
             portfolio response but are not expanded here.
           </p>
         ) : null}
-        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
           This is evidence for planning only. PFIS does not schedule, submit, reserve, or confirm a
           payment from this timeline.
         </p>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -193,14 +194,14 @@ export function CardPortfolioUpcomingPanel({
   if (isLoading) {
     return (
       <section
-        className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-label="Loading portfolio next state..."
         role="status"
       >
-        <div className="animate-soft-pulse space-y-3">
-          <div className="h-3 w-40 rounded bg-muted" />
-          <div className="h-7 w-72 rounded bg-muted" />
-          <div className="h-24 rounded-lg bg-muted/70" />
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-56" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <Skeleton className="h-24" />
         </div>
       </section>
     );
@@ -209,12 +210,11 @@ export function CardPortfolioUpcomingPanel({
   if (error) {
     return (
       <section
-        className="rounded-xl border border-warning/35 bg-warning/5 p-5 sm:p-6"
+        className="rounded-xl border border-warning/40 bg-card p-5 sm:p-6"
         aria-labelledby="portfolio-upcoming-title"
         role="alert"
       >
-        <p className="text-xs font-semibold text-warning">Portfolio next state</p>
-        <h2 id="portfolio-upcoming-title" className="mt-1 text-lg font-semibold">
+        <h2 id="portfolio-upcoming-title" className="text-lg font-semibold">
           Portfolio timeline needs a refresh
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -233,63 +233,66 @@ export function CardPortfolioUpcomingPanel({
 
   return (
     <section
-      className="rounded-xl border border-intelligence/20 bg-intelligence/5 p-5 sm:p-6"
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
       aria-labelledby="portfolio-upcoming-title"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-card text-intelligence">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">Portfolio next state</p>
-            <h2 id="portfolio-upcoming-title" className="mt-1 text-xl font-semibold tracking-tight">
+            <p className="text-sm font-medium text-muted-foreground">Portfolio next state</p>
+            <h2
+              id="portfolio-upcoming-title"
+              className="mt-0.5 text-lg font-semibold tracking-tight"
+            >
               {copy.label}
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.detail}</p>
           </div>
         </div>
-        <p className={`shrink-0 text-xs font-semibold ${copy.tone}`}>
+        <p className={`shrink-0 text-sm font-medium ${copy.tone}`}>
           {Math.round(portfolio.confidence * 100)}% confidence / {formatDate(portfolio.as_of)}
         </p>
       </div>
 
-      <dl className="mt-5 grid gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 sm:grid-cols-3">
+      <dl className="mt-5 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">Issuer total due</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Issuer total due</dt>
           <dd className="money-value mt-1 text-lg font-semibold">
             {portfolio.issuer_total_due == null
               ? 'Unavailable'
               : formatCurrency(portfolio.issuer_total_due, currency)}
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {portfolio.issuer_total_due_cards} of {portfolio.card_count} cards with due evidence
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">Earliest dated event</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Earliest dated event</dt>
           <dd className="mt-1 text-sm font-semibold">
             {nextEvent ? formatDate(nextEvent.date) : 'No dated event'}
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {nextEvent ? eventSourceLabel(nextEvent.source_kind) : 'Evidence unavailable'}
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">Evidence coverage</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Evidence coverage</dt>
           <dd className="mt-1 text-sm font-semibold">
             {portfolio.cards_needing_review
               ? `${portfolio.cards_needing_review} card${portfolio.cards_needing_review === 1 ? '' : 's'} need review`
               : 'All cards have a next-state read'}
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {portfolio.issuer_total_due_complete ? 'Issuer dues complete' : 'Issuer dues partial'}
           </p>
         </div>
       </dl>
 
       {nextEvent ? (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-border/65 bg-card/75 p-4">
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-border p-4">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
             {nextEvent.status === 'risk' ? (
               <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
@@ -300,9 +303,9 @@ export function CardPortfolioUpcomingPanel({
             )}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-muted-foreground">Next shared attention</p>
+            <h3 className="text-xs font-medium text-muted-foreground">Next shared attention</h3>
             <p className="mt-1 text-sm font-semibold">{nextEvent.label}</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
               {formatDate(nextEvent.date)} / {eventSourceLabel(nextEvent.source_kind)} /{' '}
               {Math.round(nextEvent.confidence * 100)}% confidence
               {nextEvent.amount != null ? ` / ${formatCurrency(nextEvent.amount, currency)}` : ''}
@@ -311,7 +314,7 @@ export function CardPortfolioUpcomingPanel({
         </div>
       ) : null}
 
-      <div className="mt-4 divide-y divide-border/65 rounded-lg border border-border/65 bg-card/55">
+      <div className="mt-4 divide-y divide-border rounded-lg border border-border">
         {visibleCards.map((card) => (
           <article
             key={card.financial_account_id}
@@ -324,7 +327,7 @@ export function CardPortfolioUpcomingPanel({
               />
               <div className="min-w-0">
                 <h3 className="truncate text-sm font-semibold">{card.label}</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {card.next_event
                     ? `${card.next_event.label} / ${formatDate(card.next_event.date)}`
                     : 'No dated event in retained evidence'}
@@ -333,12 +336,12 @@ export function CardPortfolioUpcomingPanel({
             </div>
             <div className="flex shrink-0 items-center gap-4 sm:text-right">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">State</p>
-                <p className="mt-0.5 text-xs font-semibold">{cardStateLabel[card.state]}</p>
+                <p className="text-xs font-medium text-muted-foreground">State</p>
+                <p className="mt-0.5 text-sm font-medium">{cardStateLabel[card.state]}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">Due</p>
-                <p className="money-value mt-0.5 text-xs font-semibold">
+                <p className="text-xs font-medium text-muted-foreground">Due</p>
+                <p className="money-value mt-0.5 text-sm font-semibold">
                   {card.total_due == null
                     ? 'Not available'
                     : formatCurrency(card.total_due, currency)}
@@ -351,7 +354,7 @@ export function CardPortfolioUpcomingPanel({
 
       <PortfolioEventTimeline events={portfolio.events} currency={currency} />
 
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">
+      <p className="mt-4 text-sm leading-6 text-muted-foreground">
         This view aggregates only known issuer dues. Estimated outstanding remains per-card and is
         not merged into a synthetic live balance or available-credit total.
       </p>

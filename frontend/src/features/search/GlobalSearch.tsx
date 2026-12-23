@@ -51,9 +51,9 @@ export function GlobalSearch({ triggerClassName }: { triggerClassName?: string }
         aria-label="Open command palette"
       >
         <span className="flex items-center gap-2">
-          <Search className="h-4 w-4" /> Search or act
+          <Search aria-hidden="true" className="h-4 w-4" /> Search or act
         </span>
-        <kbd className="hidden rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-semibold sm:inline">
+        <kbd className="hidden rounded-lg border border-border bg-muted px-1.5 py-0.5 text-xs font-medium sm:inline">
           ⌘K
         </kbd>
       </Button>
@@ -65,9 +65,9 @@ export function GlobalSearch({ triggerClassName }: { triggerClassName?: string }
         overlayClassName="fixed inset-0 z-[70] bg-black/45 backdrop-blur-sm"
         contentClassName="fixed left-1/2 top-[10vh] z-[71] w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 outline-none"
       >
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lift">
           <div className="flex items-center gap-3 border-b border-border px-4">
-            <CommandIcon className="h-4 w-4 text-primary" />
+            <CommandIcon aria-hidden="true" className="h-4 w-4 text-primary" />
             <Command.Input
               autoFocus
               placeholder="Search transactions, workspaces, or actions…"
@@ -174,7 +174,7 @@ function PaletteItem({
 }: React.ComponentProps<typeof Command.Item> & { icon: React.ReactNode }) {
   return (
     <Command.Item
-      className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm outline-none data-[selected=true]:bg-muted data-[selected=true]:text-foreground data-[disabled=true]:opacity-40 ${className ?? ''}`}
+      className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none data-[selected=true]:bg-muted data-[selected=true]:text-foreground data-[disabled=true]:opacity-40 ${className ?? ''}`}
       {...props}
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">

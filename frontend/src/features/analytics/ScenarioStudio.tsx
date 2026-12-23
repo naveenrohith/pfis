@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { ArrowRight, CircleAlert, Gauge, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label } from '@/components/ui/Input';
 import { api } from '@/lib/api';
 import { formatCurrency } from '@/lib/format';
@@ -45,44 +46,39 @@ export function ScenarioStudio({ userId, month, year, currency, baseline }: Scen
 
   return (
     <section
-      className="relative mt-6 overflow-hidden rounded-[1.75rem] bg-foreground px-5 py-6 text-background shadow-[0_22px_60px_-42px_hsl(var(--foreground))] sm:px-7 sm:py-8"
+      className="mt-6 rounded-xl border border-border bg-card p-5 sm:p-6"
       aria-labelledby="scenario-studio-title"
     >
-      <div
-        className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-primary/25 blur-3xl"
-        aria-hidden="true"
-      />
-      <div className="relative grid gap-8 xl:grid-cols-[minmax(0,.72fr)_minmax(520px,1.28fr)]">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,.72fr)_minmax(520px,1.28fr)]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className="border-background/15 bg-background/10 text-background">
+            <Badge variant="outline">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Deterministic preview
             </Badge>
-            <span className="text-xs font-semibold text-background/55">No records are changed</span>
+            <span className="text-sm text-muted-foreground">No records are changed</span>
           </div>
-          <p className="mt-6 text-xs font-semibold text-background/50">Decision studio</p>
           <h2
             id="scenario-studio-title"
-            className="mt-2 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl"
+            className="mt-4 max-w-xl text-xl font-semibold tracking-tight sm:text-2xl"
           >
             Test one change before you commit to it.
           </h2>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-background/65">
-            Adjust the month ahead. PFIS recalculates the same projection rules and shows the
+          <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">
+            PFIS recalculates the month ahead with the same projection rules and shows the
             difference—never a promise.
           </p>
-          <div className="mt-7 flex items-center gap-3">
+          <div className="mt-6 flex items-center gap-3 border-t border-border pt-4">
             <div>
-              <p className="text-xs font-semibold text-background/50">Current month-end forecast</p>
-              <p className="money-value mt-1 text-2xl">
+              <p className="text-sm text-muted-foreground">Current month-end forecast</p>
+              <p className="money-value mt-1 text-2xl font-semibold">
                 {baseline ? formatCurrency(baseline.projected_net, currency) : 'Preparing…'}
               </p>
             </div>
-            <Gauge className="ml-auto h-8 w-8 text-primary-foreground/55" aria-hidden="true" />
+            <Gauge className="ml-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
           </div>
         </div>
 
-        <div className="rounded-2xl bg-background p-4 text-foreground shadow-sm sm:p-6">
+        <div className="rounded-lg border border-border p-4 sm:p-5">
           <form onSubmit={submit} className="grid gap-5">
             <div className="grid gap-4 md:grid-cols-3">
               <MoneyInput
@@ -107,9 +103,9 @@ export function ScenarioStudio({ userId, month, year, currency, baseline }: Scen
                 hint="User supplied and not verified by PFIS"
               />
             </div>
-            <div className="flex flex-col gap-3 border-t border-border/70 pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-5 text-muted-foreground">
-                Enter monthly amounts in {currency}. Empty fields are treated as zero.
+            <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                Monthly amounts in {currency}. Empty fields count as zero.
               </p>
               <Button type="submit" disabled={!userId || !baseline || preview.isPending}>
                 {preview.isPending ? 'Recalculating…' : 'Preview change'}
@@ -120,7 +116,7 @@ export function ScenarioStudio({ userId, month, year, currency, baseline }: Scen
 
           {preview.isError ? (
             <p
-              className="mt-4 flex items-start gap-2 rounded-xl bg-danger/10 p-3 text-sm text-danger"
+              className="mt-4 flex items-start gap-2 border-l-2 border-danger py-1 pl-3 text-sm text-danger"
               role="alert"
             >
               <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -129,7 +125,7 @@ export function ScenarioStudio({ userId, month, year, currency, baseline }: Scen
           ) : null}
 
           {result ? (
-            <div className="mt-6 border-t border-border/70 pt-5" aria-live="polite">
+            <div className="mt-6 border-t border-border pt-5" aria-live="polite">
               <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
                 <Outcome
                   label="Baseline"
@@ -145,24 +141,24 @@ export function ScenarioStudio({ userId, month, year, currency, baseline }: Scen
                   className={scenarioPositive ? 'text-success' : 'text-danger'}
                 />
               </div>
-              <p className="mt-5 text-sm font-semibold">
+              <p className="mt-5 text-sm font-medium">
                 This scenario improves the month-end position by{' '}
-                <span className="money-value text-success">
+                <span className="money-value font-semibold text-success">
                   {formatCurrency(result.monthly_impact, currency)}
                 </span>
                 .
               </p>
               {capped ? (
-                <p className="mt-2 text-xs leading-5 text-warning">
+                <p className="mt-2 text-sm text-warning">
                   PFIS capped one or more reductions to the amount supported by the current
                   projection.
                 </p>
               ) : null}
-              <details className="mt-4 border-t border-border/70 pt-2 text-xs text-muted-foreground">
-                <summary className="focus-ring cursor-pointer rounded py-2 font-semibold text-foreground">
-                  Effective adjustments and assumptions
-                </summary>
-                <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              <Disclosure
+                className="mt-4 border-t border-border pt-2"
+                summary="Effective adjustments and assumptions"
+              >
+                <div className="grid gap-4 text-sm text-muted-foreground sm:grid-cols-2">
                   <dl className="space-y-2">
                     <Adjustment
                       label="Flexible spend reduction"
@@ -177,13 +173,13 @@ export function ScenarioStudio({ userId, month, year, currency, baseline }: Scen
                       value={formatCurrency(result.additional_income, currency)}
                     />
                   </dl>
-                  <ul className="list-disc space-y-1 pl-4 leading-5">
+                  <ul className="list-disc space-y-1 pl-4">
                     {result.assumptions.map((assumption) => (
                       <li key={assumption}>{assumption}</li>
                     ))}
                   </ul>
                 </div>
-              </details>
+              </Disclosure>
             </div>
           ) : null}
         </div>
@@ -223,7 +219,7 @@ function MoneyInput({
         onChange={(event) => onChange(event.target.value)}
         aria-describedby={`${id}-hint`}
       />
-      <p id={`${id}-hint`} className="mt-1.5 text-xs leading-5 text-muted-foreground">
+      <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted-foreground">
         {hint}
       </p>
     </div>
@@ -241,8 +237,8 @@ function Outcome({
 }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className={cn('money-value mt-1 text-2xl', className)}>{value}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={cn('money-value mt-1 text-2xl font-semibold', className)}>{value}</p>
     </div>
   );
 }

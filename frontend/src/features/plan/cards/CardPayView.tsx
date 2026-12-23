@@ -1,6 +1,7 @@
 import { CheckCircle2, CreditCard } from 'lucide-react';
 import { LedgerRow } from '@/components/system';
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { CardOverview } from '@/lib/types';
@@ -58,7 +59,7 @@ export function CardPayView({
       </div>
 
       <div className="space-y-6">
-        <section className="rounded-xl bg-card p-5 sm:p-6">
+        <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
           <h2 className="text-lg font-semibold tracking-tight">
             Payment intentions & manual records
           </h2>
@@ -69,7 +70,7 @@ export function CardPayView({
           <div className="mt-3">
             {card.planned_payments.length ? (
               card.planned_payments.map((payment) => (
-                <div key={payment.id} className="border-b border-border/65 py-2 last:border-b-0">
+                <div key={payment.id} className="border-b border-border py-2 last:border-b-0">
                   <LedgerRow
                     leading={<CreditCard className="h-4 w-4" aria-hidden="true" />}
                     title={`${payment.status === 'planned' ? 'Planned' : payment.status === 'recorded' ? 'Recorded' : 'Cancelled'} ${formatCurrency(payment.amount, card.currency)}`}
@@ -119,7 +120,7 @@ export function CardPayView({
                   ) : null}
                   {payment.status === 'planned' &&
                   !(payment.paying_account_id || card.preferred_payment_account_id) ? (
-                    <p className="px-2 pb-3 text-xs leading-5 text-muted-foreground">
+                    <p className="px-2 pb-3 text-sm leading-5 text-muted-foreground">
                       Choose and save a preferred paying bank account before recording the transfer.
                     </p>
                   ) : null}
@@ -130,16 +131,13 @@ export function CardPayView({
             )}
           </div>
           {updatePayment.error ? (
-            <p role="alert" className="mt-3 text-sm font-semibold text-danger">
+            <p role="alert" className="mt-3 text-sm font-medium text-danger">
               {updatePayment.error.message}
             </p>
           ) : null}
-          <details className="mt-4 rounded-lg border border-border/70 p-4">
-            <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-              Plan a manual payment
-            </summary>
+          <Disclosure variant="panel" className="mt-4" summary="Plan a manual payment">
             <form
-              className="mt-4 grid gap-4 sm:grid-cols-3"
+              className="grid gap-4 sm:grid-cols-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (Number(paymentDraft.amount) > 0) createPayment.mutate();
@@ -203,7 +201,7 @@ export function CardPayView({
                 </Button>
               </div>
             </form>
-          </details>
+          </Disclosure>
         </section>
       </div>
     </>

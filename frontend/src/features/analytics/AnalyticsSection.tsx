@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { EmptyState, Skeleton } from '@/components/ui/Skeleton';
-import { SectionTitle } from '@/components/SectionTitle';
+import { Section } from '@/components/system/PageHeader';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useWorkspace } from '@/features/workspace/WorkspaceContext';
 import { queryKeys, useGoals, useWorkspaceSnapshot } from '@/features/workspace/queries';
@@ -31,23 +31,8 @@ export function AnalyticsSection({ embedded = false }: { embedded?: boolean } = 
   const goals = useGoals();
   const currency = user?.currency ?? 'INR';
 
-  return (
+  const content = (
     <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Analytics"
-          title="Outlook and goals"
-          description="Forward-looking cash flow, monthly stability, data confidence, and progress toward the outcomes you set."
-          action={
-            health ? (
-              <Badge variant={health.monthly_stability >= 70 ? 'success' : 'warning'}>
-                Stability {health.monthly_stability}
-              </Badge>
-            ) : undefined
-          }
-        />
-      ) : null}
-
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardContent className="grid gap-3 p-4 sm:p-5">
@@ -84,20 +69,20 @@ export function AnalyticsSection({ embedded = false }: { embedded?: boolean } = 
                     value={formatCurrency(cashFlow.flexible_spend_projection, currency)}
                   />
                 </div>
-                <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                <div className="rounded-lg border border-border p-3 text-sm text-muted-foreground">
                   Expected spend range: {formatCurrency(cashFlow.projected_range_low, currency)}–
                   {formatCurrency(cashFlow.projected_range_high, currency)} ·{' '}
                   {Math.round(cashFlow.confidence * 100)}% confidence · {cashFlow.historical_months}{' '}
                   comparable months
                 </div>
-                <p className="text-xs leading-5 text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {cashFlow.interval_calibration === 'same_cutoff_empirical'
                     ? `Range calibrated from ${cashFlow.interval_calibration_samples ?? 0} comparable same-cutoff months toward ${cashFlow.interval_target_coverage_pct ?? 80}% coverage.`
                     : cashFlow.interval_calibration === 'robust_history'
                       ? 'Range uses robust historical variation because a same-cutoff cohort is not yet large enough.'
                       : 'Range is low-evidence until enough comparable history is available.'}
                 </p>
-                <p className="text-xs leading-5 text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {cashFlow.category_mix_status === 'same_month_supported'
                     ? `Category mix is calibrated from ${cashFlow.category_mix_sample_months ?? 0} prior same-month periods.`
                     : cashFlow.category_mix_status === 'mix_supported'
@@ -137,7 +122,7 @@ export function AnalyticsSection({ embedded = false }: { embedded?: boolean } = 
                     </div>
                   ))}
                 </div>
-                <p className="text-xs leading-5 text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Stability measures the month. Data confidence measures how much PFIS can trust the
                   underlying classifications; it does not improve the stability score.
                 </p>
@@ -178,6 +163,23 @@ export function AnalyticsSection({ embedded = false }: { embedded?: boolean } = 
       />
     </div>
   );
+
+  if (embedded) return content;
+  return (
+    <Section
+      title="Outlook and goals"
+      description="Cash-flow outlook, monthly stability, data confidence, and progress toward your goals."
+      action={
+        health ? (
+          <Badge variant={health.monthly_stability >= 70 ? 'success' : 'warning'}>
+            Stability {health.monthly_stability}
+          </Badge>
+        ) : undefined
+      }
+    >
+      {content}
+    </Section>
+  );
 }
 
 function CommitmentLedger({
@@ -192,12 +194,11 @@ function CommitmentLedger({
     <section aria-labelledby="commitment-rhythm-title" className="mt-6 border-y border-border py-5">
       <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold text-muted-foreground">Commitment rhythm</p>
-          <h3 id="commitment-rhythm-title" className="mt-1 text-xl font-semibold">
+          <h3 id="commitment-rhythm-title" className="text-lg font-semibold">
             Confirmed commitments & early signals
           </h3>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Expected dates appear only when cadence evidence supports them.
         </p>
       </div>
@@ -210,7 +211,7 @@ function CommitmentLedger({
             >
               <div className="min-w-0">
                 <p className="truncate font-semibold">{item.merchant}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {item.cadence || 'Irregular'} · {Math.round(item.confidence * 100)}% confidence ·{' '}
                   {item.occurrences} observations
                 </p>
@@ -219,7 +220,7 @@ function CommitmentLedger({
                 <p className="font-semibold tabular-nums">
                   {formatCurrency(item.monthly_equivalent, currency)} / month
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {item.status === 'mature'
                     ? 'Confirmed'
                     : item.status === 'missed'
@@ -344,7 +345,7 @@ function GoalBoard({
         ) : (
           <div className="grid gap-3 lg:grid-cols-3">
             {goals.map((goal) => (
-              <div key={goal.id} className="rounded-lg border border-border bg-muted/25 p-3">
+              <div key={goal.id} className="rounded-lg border border-border bg-card p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{goal.label}</p>
@@ -370,7 +371,7 @@ function GoalBoard({
                     style={{ width: `${goal.progress_pct}%` }}
                   />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="money-value mt-2 text-sm text-muted-foreground">
                   {formatCurrency(goal.current_amount, currency)} /{' '}
                   {formatCurrency(goal.target_amount, currency)}
                 </p>
@@ -385,9 +386,9 @@ function GoalBoard({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/35 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 font-semibold">{value}</p>
+    <div className="rounded-lg border border-border p-3">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="money-value mt-1 font-semibold">{value}</p>
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
-  Check,
   Eye,
   EyeOff,
   Inbox,
@@ -99,108 +98,48 @@ export function AuthScreen() {
   const message = error ?? expiryMessage;
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-background px-4 py-4 sm:px-6 sm:py-6 lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(420px,0.92fr)] lg:gap-6 lg:p-6">
-      <section className="relative hidden min-h-[calc(100vh-3rem)] overflow-hidden rounded-[var(--radius-lg)] bg-primary text-primary-foreground lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
-        <div className="relative z-10">
-          <div className="flex items-center gap-3">
-            <span className="bg-white/12 grid h-11 w-11 place-items-center rounded-xl ring-1 ring-white/15">
-              <WalletCards aria-hidden="true" className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold tracking-tight">PFIS</p>
-              <p className="text-xs text-primary-foreground">Private financial workspace</p>
-            </div>
-          </div>
-
-          <p className="mt-16 max-w-xl text-sm font-semibold text-primary-foreground">
-            Your money, reconciled
-          </p>
-          <h1 className="mt-5 max-w-2xl text-balance text-5xl font-semibold leading-[1.04] tracking-tight xl:text-6xl">
-            Begin with clarity, not another consent screen.
-          </h1>
-          <p className="mt-6 max-w-xl text-pretty text-base leading-7 text-primary-foreground xl:text-lg">
-            Sign in to your private workspace first. Connect a financial inbox only when you choose
-            to bring transaction evidence into PFIS.
-          </p>
-        </div>
-
-        <div className="relative z-10 max-w-xl rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/15 backdrop-blur-sm">
-          <div className="border-white/12 flex items-center justify-between border-b pb-4">
-            <div>
-              <p className="text-xs font-semibold text-primary-foreground">Permission receipt</p>
-              <p className="mt-1 text-sm font-semibold">You decide what PFIS can access</p>
-            </div>
-            <ShieldCheck aria-hidden="true" className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <div className="grid gap-4 pt-4">
-            <div className="grid grid-cols-[24px_1fr_auto] items-start gap-3">
-              <span className="bg-white/12 grid h-6 w-6 place-items-center rounded-full">
-                <Check aria-hidden="true" className="h-3.5 w-3.5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">Sign in</p>
-                <p className="mt-0.5 text-xs leading-5 text-primary-foreground">
-                  Identity only: your name and verified email.
-                </p>
-              </div>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold">
-                Now
-              </span>
-            </div>
-            <div className="grid grid-cols-[24px_1fr_auto] items-start gap-3">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-white/[0.06]">
-                <Inbox aria-hidden="true" className="h-3.5 w-3.5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">Connect inbox</p>
-                <p className="mt-0.5 text-xs leading-5 text-primary-foreground">
-                  Read-only Gmail access, requested separately inside your workspace.
-                </p>
-              </div>
-              <span className="rounded-full px-2.5 py-1 text-xs font-semibold text-primary-foreground">
-                Later
-              </span>
-            </div>
+    <main className="min-h-dvh overflow-x-hidden bg-background">
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-6">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-primary">
+            <WalletCards aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold" translate="no">
+              PFIS
+            </p>
+            <p className="text-sm text-muted-foreground">Private financial workspace</p>
           </div>
         </div>
-      </section>
+        <ThemeToggle />
+      </div>
 
-      <section className="flex min-h-[calc(100vh-2rem)] items-center justify-center py-8 lg:min-h-[calc(100vh-3rem)] lg:py-0">
-        <div className="w-full max-w-md">
-          <div className="mb-8 flex items-center justify-between lg:justify-end">
-            <div className="flex items-center gap-2 lg:hidden">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-                <WalletCards aria-hidden="true" className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">PFIS</p>
-                <p className="text-xs text-muted-foreground">Private financial workspace</p>
-              </div>
-            </div>
-            <ThemeToggle />
-          </div>
-
+      <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-16">
+        <section
+          aria-labelledby="auth-title"
+          className="w-full max-w-md justify-self-center sm:rounded-xl sm:border sm:border-border sm:bg-card sm:p-8 lg:col-start-2 lg:row-start-1 lg:max-w-none"
+        >
           {view === 'register' ? (
             <button
               type="button"
               onClick={() => changeView('login')}
-              className="focus-ring mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              className="focus-ring -ml-1 mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to sign in
             </button>
           ) : null}
 
-          <div>
-            <p className="text-xs font-semibold text-primary">Secure entry</p>
-            <h2 className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-              {view === 'login' ? 'Open your financial workspace' : 'Create your private workspace'}
-            </h2>
-            <p className="mt-3 text-pretty text-sm leading-6 text-muted-foreground">
-              {view === 'login'
-                ? 'Your session stays in a protected browser cookie and can be revoked from the server.'
-                : 'Start with your identity. Inbox access remains a separate decision after sign-up.'}
-            </p>
-          </div>
+          <h1
+            id="auth-title"
+            className="text-balance text-2xl font-semibold tracking-tight sm:text-[1.75rem]"
+          >
+            {view === 'login' ? 'Open your financial workspace' : 'Create your private workspace'}
+          </h1>
+          <p className="mt-2 text-pretty text-sm text-muted-foreground">
+            {view === 'login'
+              ? 'Your session stays in a protected browser cookie and can be revoked from the server.'
+              : 'Start with your identity. Inbox access remains a separate decision after sign-up.'}
+          </p>
 
           {message ? (
             <div
@@ -208,29 +147,29 @@ export function AuthScreen() {
               tabIndex={-1}
               role="alert"
               aria-live="assertive"
-              className="focus-ring mt-5 flex items-start gap-3 rounded-xl bg-danger/10 p-3.5 text-sm leading-5 text-danger ring-1 ring-danger/25"
+              className="focus-ring mt-5 flex items-start gap-3 rounded-lg border border-l-2 border-border border-l-danger bg-card p-3 text-sm text-foreground"
             >
-              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
               <span>{message}</span>
             </div>
           ) : null}
 
-          <div className="mt-7 grid gap-3">
+          <div className="mt-6 grid gap-4">
             <a
               href="/api/auth/google/login"
-              className="focus-ring inline-flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#747775] bg-white px-4 font-sans text-sm font-semibold text-[#1f1f1f] transition-[background-color,box-shadow] hover:bg-[#f8fafd] active:bg-[#f1f3f4]"
+              className="focus-ring inline-flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#747775] bg-white px-4 font-sans text-sm font-medium text-[#1f1f1f] transition-[background-color,box-shadow] hover:bg-[#f8fafd] active:bg-[#f1f3f4]"
             >
               <GoogleMark /> Continue with Google
             </a>
-            <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <span aria-hidden="true" className="h-px flex-1 bg-border" />
               <span>or use email</span>
-              <span className="h-px flex-1 bg-border" />
+              <span aria-hidden="true" className="h-px flex-1 bg-border" />
             </div>
           </div>
 
           <form
-            className="mt-3 grid gap-4"
+            className="mt-4 grid gap-4"
             aria-busy={busy}
             onSubmit={(event) => {
               event.preventDefault();
@@ -272,7 +211,7 @@ export function AuthScreen() {
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="password">Password</Label>
                 {view === 'register' ? (
-                  <span id="password-hint" className="text-xs text-muted-foreground">
+                  <span id="password-hint" className="text-sm text-muted-foreground">
                     12 characters minimum
                   </span>
                 ) : null}
@@ -293,7 +232,7 @@ export function AuthScreen() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
-                  className="focus-ring absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="focus-ring absolute right-0.5 top-0.5 grid h-10 w-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
                 >
@@ -325,51 +264,79 @@ export function AuthScreen() {
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-border pt-5 text-center">
+          <div className="mt-6 grid gap-2 border-t border-border pt-5 text-center">
             {view === 'login' ? (
-              <p className="text-sm text-muted-foreground">
-                New to PFIS?{' '}
-                <button
+              <>
+                <p className="text-sm text-muted-foreground">
+                  New to PFIS?{' '}
+                  <button
+                    type="button"
+                    onClick={() => changeView('register')}
+                    className="focus-ring min-h-11 rounded-lg px-1 font-medium text-foreground transition-colors hover:text-primary"
+                  >
+                    Create a private workspace
+                  </button>
+                </p>
+                <Button
+                  variant="ghost"
+                  className="min-h-11 w-full text-muted-foreground"
                   type="button"
-                  onClick={() => changeView('register')}
-                  className="focus-ring min-h-11 rounded-md px-1 font-semibold text-foreground hover:text-primary"
+                  disabled={busy}
+                  onClick={() => void run(startDemo)}
                 >
-                  Create a private workspace
-                </button>
-              </p>
+                  Preview with synthetic data
+                </Button>
+              </>
             ) : (
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Creating an account does not connect Gmail or grant inbox access.
               </p>
             )}
-
-            {view === 'login' ? (
-              <Button
-                variant="ghost"
-                className="mt-2 w-full text-muted-foreground"
-                type="button"
-                disabled={busy}
-                onClick={() => void run(startDemo)}
-              >
-                Preview with synthetic data
-              </Button>
-            ) : null}
           </div>
+        </section>
 
-          <div className="mt-6 rounded-xl bg-muted/50 p-4 ring-1 ring-border/70 lg:hidden">
-            <div className="flex items-start gap-3">
-              <ShieldCheck aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-              <div>
-                <p className="text-sm font-semibold">Identity now. Inbox access later.</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Google sign-in shares your verified identity only. Read-only Gmail access is a
-                  separate choice inside PFIS.
+        <section
+          aria-labelledby="auth-access-title"
+          className="w-full max-w-md justify-self-center lg:col-start-1 lg:row-start-1 lg:max-w-lg lg:justify-self-start"
+        >
+          <h2
+            id="auth-access-title"
+            className="text-balance text-xl font-semibold tracking-tight lg:text-3xl"
+          >
+            Identity now. Inbox access later.
+          </h2>
+          <p className="mt-3 text-pretty text-sm text-muted-foreground lg:text-base">
+            PFIS reconciles your accounts, cards and statements into one private ledger. Sign in
+            first, and connect an inbox only when you choose to bring in transaction evidence.
+          </p>
+
+          <ol
+            aria-label="What PFIS can access"
+            className="mt-6 divide-y divide-border rounded-xl border border-border bg-card"
+          >
+            <li className="flex items-start gap-3 p-4">
+              <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">Sign in</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Identity only: your name and verified email.
                 </p>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+              <span className="shrink-0 text-sm font-medium text-primary">Now</span>
+            </li>
+            <li className="flex items-start gap-3 p-4">
+              <Inbox aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">Connect inbox</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Read-only Gmail access, requested separately inside your workspace.
+                </p>
+              </div>
+              <span className="shrink-0 text-sm text-muted-foreground">Later</span>
+            </li>
+          </ol>
+        </section>
+      </div>
     </main>
   );
 }

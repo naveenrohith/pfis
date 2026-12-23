@@ -35,16 +35,16 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
 
   return (
     <section
-      className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
       aria-labelledby="card-payment-scenarios-title"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-intelligence/10 text-intelligence">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground">
             <CreditCard className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">Payment scenarios</p>
+            <p className="text-sm font-medium text-muted-foreground">Payment scenarios</p>
             <h2
               id="card-payment-scenarios-title"
               className="mt-1 text-xl font-semibold tracking-tight"
@@ -57,10 +57,10 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
             </p>
           </div>
         </div>
-        <p className="shrink-0 text-xs font-semibold text-muted-foreground">Read-only comparison</p>
+        <p className="shrink-0 text-sm text-muted-foreground">Read-only comparison</p>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
         <span>
           Due date:{' '}
           <strong className="text-foreground">
@@ -79,30 +79,30 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
         </span>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-border/65 bg-muted/20">
+      <div className="mt-4 overflow-x-auto rounded-lg border border-border">
         <table className="w-full min-w-[68rem] border-collapse text-left text-sm">
           <caption className="sr-only">Card payment scenario comparison</caption>
           <thead>
-            <tr className="border-b border-border/65 text-xs text-muted-foreground">
-              <th scope="col" className="px-3 py-3 font-semibold">
+            <tr className="border-b border-border text-xs text-muted-foreground">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Strategy
               </th>
-              <th scope="col" className="px-3 py-3 font-semibold">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Issuer target
               </th>
-              <th scope="col" className="px-3 py-3 font-semibold">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Additional beyond planned
               </th>
-              <th scope="col" className="px-3 py-3 font-semibold">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Effective cash leaving
               </th>
-              <th scope="col" className="px-3 py-3 font-semibold">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Billed due remaining
               </th>
-              <th scope="col" className="px-3 py-3 font-semibold">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Lower-band funding after
               </th>
-              <th scope="col" className="px-3 py-3 font-semibold">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Coverage
               </th>
             </tr>
@@ -111,9 +111,9 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
             {scenarios.map((scenario) => {
               const status = statusCopy[scenario.status];
               return (
-                <tr key={scenario.scenario} className="border-b border-border/45 last:border-0">
+                <tr key={scenario.scenario} className="border-b border-border last:border-0">
                   <th scope="row" className="px-3 py-3">
-                    <span className="block font-semibold">{scenarioCopy[scenario.scenario]}</span>
+                    <span className="block font-medium">{scenarioCopy[scenario.scenario]}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {money(scenario.planned_payment_applied, runway.currency)} credited from
                       intention
@@ -141,7 +141,7 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
                       </span>
                     ) : null}
                   </td>
-                  <td className={`px-3 py-3 text-xs font-semibold ${status.tone}`}>
+                  <td className={`px-3 py-3 text-sm font-medium ${status.tone}`}>
                     {lowerBandSummary(scenario, runway.currency)}
                   </td>
                 </tr>
@@ -156,15 +156,18 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
           const status = statusCopy[scenario.status];
           const StatusIcon = scenario.status === 'covered' ? ShieldCheck : AlertTriangle;
           return (
-            <div key={`${scenario.scenario}-readout`} className="rounded-lg bg-muted/35 p-3">
-              <p className="text-xs font-semibold text-muted-foreground">
-                {scenarioCopy[scenario.scenario].toUpperCase()} READOUT
+            <div
+              key={`${scenario.scenario}-readout`}
+              className="rounded-lg border border-border p-3"
+            >
+              <p className="text-sm font-medium text-muted-foreground">
+                {scenarioCopy[scenario.scenario]} readout
               </p>
-              <p className={`mt-1 flex items-start gap-2 text-sm font-semibold ${status.tone}`}>
+              <p className={`mt-1 flex items-start gap-2 text-sm font-medium ${status.tone}`}>
                 <StatusIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 {status.label}
               </p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {scenario.lower_band_covered == null
                   ? 'PFIS cannot evaluate the funding path until the selected account has a usable forecast anchor.'
                   : scenario.lower_band_covered
@@ -176,7 +179,7 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
         })}
       </div>
 
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">
+      <p className="mt-4 text-sm text-muted-foreground">
         These are deterministic planning comparisons. PFIS does not schedule, submit, reserve, or
         confirm a payment, and it does not model issuer interest, fees, settlement timing, or
         delinquency policy.

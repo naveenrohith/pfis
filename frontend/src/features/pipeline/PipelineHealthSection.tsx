@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { EmptyState, Skeleton } from '@/components/ui/Skeleton';
-import { SectionTitle } from '@/components/SectionTitle';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useWorkspace } from '@/features/workspace/WorkspaceContext';
@@ -12,7 +11,7 @@ import { queryKeys, usePipelineFailures, usePipelineMetrics } from '@/features/w
 import { api } from '@/lib/api';
 import type { PipelineFailure, PipelineMetrics } from '@/lib/types';
 
-export function PipelineHealthSection({ embedded = false }: { embedded?: boolean } = {}) {
+export function PipelineHealthSection() {
   const { user } = useAuth();
   const { month, year } = useWorkspace();
   const metrics = usePipelineMetrics();
@@ -51,38 +50,23 @@ export function PipelineHealthSection({ embedded = false }: { embedded?: boolean
 
   return (
     <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Pipeline"
-          title="Parser health"
-          description="Operational view of parser quality, failure queue, duplicate detection, and replay readiness."
-          action={
-            <Button
-              variant="secondary"
-              onClick={() => replay.mutate()}
-              disabled={!userId || replay.isPending}
-            >
-              <RotateCcw className="h-4 w-4" /> Dry-run replay
-            </Button>
-          }
-        />
-      ) : (
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">Processing diagnostics</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Parser quality, failures, duplicate protection, and recovery tools.
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            onClick={() => replay.mutate()}
-            disabled={!userId || replay.isPending}
-          >
-            <RotateCcw className="h-4 w-4" /> Dry-run replay
-          </Button>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+            Processing diagnostics
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Parser quality, failures, duplicate protection, and recovery tools.
+          </p>
         </div>
-      )}
+        <Button
+          variant="secondary"
+          onClick={() => replay.mutate()}
+          disabled={!userId || replay.isPending}
+        >
+          <RotateCcw className="h-4 w-4" /> Dry-run replay
+        </Button>
+      </div>
 
       {metrics.isLoading ? (
         <Skeleton className="h-44" />

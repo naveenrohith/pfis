@@ -10,6 +10,7 @@ import { queryKeys } from '@/features/workspace/queries';
 import { api } from '@/lib/api';
 import type { AccountProductType, FinancialAccount } from '@/lib/types';
 import { formatDate } from '@/lib/format';
+import { Disclosure } from '@/components/ui/Disclosure';
 
 const productOptions: Array<{ value: Exclude<AccountProductType, 'unknown'>; label: string }> = [
   { value: 'bank', label: 'Bank account' },
@@ -136,16 +137,13 @@ export function AccountIdentityDialog({
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               No durable identity evidence has been recorded yet.
             </p>
           )}
           {history.data && history.data.length > 1 ? (
-            <details className="mt-3 rounded-md border border-border/70 p-2">
-              <summary className="focus-ring cursor-pointer text-xs font-semibold">
-                View identity changes
-              </summary>
-              <ul className="mt-2 grid gap-2 text-xs text-muted-foreground">
+            <Disclosure summary="View identity changes" className="mt-2">
+              <ul className="grid gap-1.5 text-sm text-muted-foreground">
                 {history.data.slice(-4).map((snapshot) => (
                   <li key={`${snapshot.captured_at}-${snapshot.identity_status}`}>
                     {formatDate(snapshot.effective_date)} · {snapshot.identity_status} ·{' '}
@@ -153,7 +151,7 @@ export function AccountIdentityDialog({
                   </li>
                 ))}
               </ul>
-            </details>
+            </Disclosure>
           ) : null}
         </section>
         <div className="grid gap-1.5">

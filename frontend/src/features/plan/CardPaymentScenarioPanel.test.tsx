@@ -85,6 +85,8 @@ describe('CardPaymentScenarioPanel', () => {
     expect(screen.getAllByText('Covered on lower band')).not.toHaveLength(0);
     expect(screen.getAllByText('Cash path at risk')).not.toHaveLength(0);
     expect(screen.getAllByText(/Gap/)).not.toHaveLength(0);
+    expect(screen.getByText('Minimum due readout')).toBeInTheDocument();
+    expect(screen.getByText('Total due readout')).toBeInTheDocument();
     expect(
       screen.getByText(/does not schedule, submit, reserve, or confirm a payment/i),
     ).toBeInTheDocument();

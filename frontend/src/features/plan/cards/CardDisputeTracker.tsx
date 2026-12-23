@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { CardOverview, CardStatementLine } from '@/lib/types';
@@ -19,26 +20,28 @@ export function CardDisputeTracker({
   resolveDispute,
 }: { card: CardOverview; statementLines: CardStatementLine[] } & CardDisputeControls) {
   return (
-    <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="card-disputes-title">
+    <section
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
+      aria-labelledby="card-disputes-title"
+    >
       <div>
-        <p className="text-xs font-semibold text-muted-foreground">USER-Recorded cases</p>
-        <h2 id="card-disputes-title" className="mt-1 text-lg font-semibold tracking-tight">
+        <h2 id="card-disputes-title" className="text-lg font-semibold tracking-tight">
           Dispute tracker
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Track a case you raised with the issuer. PFIS does not submit disputes.
+          User-recorded cases you raised with the issuer. PFIS does not submit disputes.
         </p>
       </div>
-      <div className="mt-4 divide-y divide-border/65">
+      <div className="mt-4 divide-y divide-border">
         {(disputes.data ?? []).map((dispute) => (
           <div key={dispute.id} className="py-4 first:pt-0">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-semibold">{dispute.label}</p>
+              <p className="font-medium">{dispute.label}</p>
               <span className="money-value text-sm font-semibold">
                 {formatCurrency(dispute.amount, card.currency)}
               </span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {formatDate(dispute.complaint_date)} · {dispute.status}
               {dispute.reference_number ? ` · ${dispute.reference_number}` : ''}
             </p>
@@ -56,12 +59,9 @@ export function CardDisputeTracker({
           </div>
         ))}
       </div>
-      <details className="mt-4 rounded-lg border border-border/70 p-4">
-        <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-          Record an issuer dispute
-        </summary>
+      <Disclosure variant="panel" className="mt-4" summary="Record an issuer dispute">
         <form
-          className="mt-4 grid gap-4 sm:grid-cols-2"
+          className="grid gap-4 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (disputeDraft.label.trim() && Number(disputeDraft.amount) > 0) {
@@ -155,12 +155,12 @@ export function CardDisputeTracker({
             </Button>
           </div>
           {createDispute.error ? (
-            <p role="alert" className="text-sm font-semibold text-danger sm:col-span-2">
+            <p role="alert" className="text-sm font-medium text-danger sm:col-span-2">
               {createDispute.error.message}
             </p>
           ) : null}
         </form>
-      </details>
+      </Disclosure>
     </section>
   );
 }

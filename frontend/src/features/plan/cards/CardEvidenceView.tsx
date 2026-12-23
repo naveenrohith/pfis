@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock3, Landmark } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label } from '@/components/ui/Input';
 import { formatCurrency } from '@/lib/format';
 import type { CardOverview, CardStatementLine } from '@/lib/types';
@@ -71,15 +72,17 @@ export function CardEvidenceView({
           error={utilizationHistory.error}
         />
 
-        <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="statement-anatomy">
+        <section
+          className="rounded-xl border border-border bg-card p-5 sm:p-6"
+          aria-labelledby="statement-anatomy"
+        >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-semibold text-muted-foreground">Issuer calculation</p>
-              <h2 id="statement-anatomy" className="mt-1 text-xl font-semibold tracking-tight">
+              <h2 id="statement-anatomy" className="text-lg font-semibold tracking-tight">
                 How this statement arrived at the due
               </h2>
             </div>
-            <p className="text-xs leading-5 text-muted-foreground">
+            <p className="text-sm leading-5 text-muted-foreground">
               Values retain the statement-date provenance.
             </p>
           </div>
@@ -120,14 +123,16 @@ export function CardEvidenceView({
         </section>
 
         {(card.emi_plans ?? []).length ? (
-          <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="emi-anatomy">
+          <section
+            className="rounded-xl border border-border bg-card p-5 sm:p-6"
+            aria-labelledby="emi-anatomy"
+          >
             <div className="flex items-start gap-3">
-              <span className="bg-intelligence/12 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-intelligence">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                 <Landmark className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">EMI evidence</p>
-                <h2 id="emi-anatomy" className="mt-1 text-xl font-semibold tracking-tight">
+                <h2 id="emi-anatomy" className="text-lg font-semibold tracking-tight">
                   Principal, interest, tax and fees—separated
                 </h2>
                 <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -149,19 +154,21 @@ export function CardEvidenceView({
         ) : null}
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(19rem,0.65fr)]">
-          <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="statement-coverage">
+          <section
+            className="rounded-xl border border-border bg-card p-5 sm:p-6"
+            aria-labelledby="statement-coverage"
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">Reconciliation</p>
-                <h2 id="statement-coverage" className="mt-1 text-lg font-semibold tracking-tight">
+                <h2 id="statement-coverage" className="text-lg font-semibold tracking-tight">
                   {settledCount} of {coverageTotal} lines settled
                 </h2>
               </div>
               <span
                 className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${
                   card.coverage.needs_review
-                    ? 'bg-warning/12 text-warning'
-                    : 'bg-success/12 text-success'
+                    ? 'border border-warning/40 text-warning'
+                    : 'border border-success/40 text-success'
                 }`}
               >
                 {card.coverage.needs_review ? (
@@ -178,21 +185,23 @@ export function CardEvidenceView({
                 ['Needs review', card.coverage.needs_review],
                 ['Ignored', card.coverage.ignored_by_rule],
               ].map(([label, count]) => (
-                <div key={label} className="rounded-lg bg-muted/55 p-3">
+                <div key={label} className="rounded-lg border border-border p-3">
                   <p className="money-value text-lg font-semibold">{count}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
+                  <p className="mt-0.5 text-xs font-medium text-muted-foreground">{label}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-xs leading-5 text-muted-foreground">
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
               Review items do not create duplicate spending. They stay outside the ledger until
               their evidence is resolved.
             </p>
           </section>
 
-          <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="limit-snapshot">
-            <p className="text-xs font-semibold text-muted-foreground">STATEMENT-Date limits</p>
-            <h2 id="limit-snapshot" className="mt-1 text-lg font-semibold tracking-tight">
+          <section
+            className="rounded-xl border border-border bg-card p-5 sm:p-6"
+            aria-labelledby="limit-snapshot"
+          >
+            <h2 id="limit-snapshot" className="text-lg font-semibold tracking-tight">
               {card.statement_utilization_pct == null
                 ? 'Utilisation unavailable'
                 : `${card.statement_utilization_pct.toFixed(1)}% utilised`}
@@ -248,16 +257,16 @@ export function CardEvidenceView({
                 </dd>
               </div>
             </dl>
-            <p className="mt-4 text-xs leading-5 text-muted-foreground">
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
               Limits are not live and remain labelled by the statement date. Estimated utilisation
               uses the settled position and may differ from issuer holds or blocked EMI limit.
             </p>
-            <details className="mt-4 border-t border-border/65 pt-4">
-              <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
-                Set a utilization and reward rule
-              </summary>
+            <Disclosure
+              className="mt-4 border-t border-border pt-2"
+              summary="Set a utilization and reward rule"
+            >
               <form
-                className="mt-4 space-y-3"
+                className="mt-2 space-y-3"
                 onSubmit={(event) => {
                   event.preventDefault();
                   savePreferences.mutate();
@@ -322,7 +331,7 @@ export function CardEvidenceView({
                   Save card guardrails
                 </Button>
               </form>
-            </details>
+            </Disclosure>
           </section>
         </div>
       </div>

@@ -1,107 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-export function PageIntro({
-  eyebrow,
-  title,
-  description,
-  action,
-  className,
-}: {
-  eyebrow?: string;
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  action?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <header
-      className={cn('flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between', className)}
-    >
-      <div className="max-w-4xl">
-        {eyebrow ? (
-          <p className="mb-2 text-xs font-semibold text-muted-foreground">{eyebrow}</p>
-        ) : null}
-        <h1 className="text-balance text-3xl font-semibold leading-[1.08] tracking-tight sm:text-4xl lg:text-[2.8rem]">
-          {title}
-        </h1>
-        {description ? (
-          <div className="mt-3 max-w-2xl text-pretty text-sm leading-6 text-muted-foreground sm:text-base">
-            {description}
-          </div>
-        ) : null}
-      </div>
-      {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
-    </header>
-  );
-}
-
-export function FinancialHero({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={cn('relative overflow-hidden rounded-2xl bg-jade/10 p-5 sm:p-6 lg:p-7', className)}
-    >
-      {children}
-    </section>
-  );
-}
-
-export type InsightTone = 'neutral' | 'positive' | 'attention' | 'intelligence';
-
-const insightToneClasses: Record<InsightTone, string> = {
-  neutral: 'border-border',
-  positive: 'border-success/45',
-  attention: 'border-warning/50',
-  intelligence: 'border-intelligence/45',
-};
-
-export function InsightSurface({
-  icon,
-  eyebrow,
-  title,
-  description,
-  meta,
-  tone = 'neutral',
-  className,
-}: {
-  icon?: React.ReactNode;
-  eyebrow?: string;
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  meta?: React.ReactNode;
-  tone?: InsightTone;
-  className?: string;
-}) {
-  return (
-    <article
-      className={cn('border-l-2 py-2 pl-4 pr-2 sm:pl-5', insightToneClasses[tone], className)}
-    >
-      <div className="flex items-start gap-3">
-        {icon ? (
-          <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
-            {icon}
-          </span>
-        ) : null}
-        <div className="min-w-0">
-          {eyebrow ? (
-            <p className="text-xs font-semibold text-muted-foreground">{eyebrow}</p>
-          ) : null}
-          <h3 className="mt-0.5 text-base font-semibold leading-6 tracking-tight">{title}</h3>
-          {description ? (
-            <div className="mt-1 text-sm leading-6 text-muted-foreground">{description}</div>
-          ) : null}
-          {meta ? <div className="mt-3 text-xs text-muted-foreground">{meta}</div> : null}
-        </div>
-      </div>
-    </article>
-  );
-}
+import { Disclosure } from '@/components/ui/Disclosure';
 
 export function LedgerRow({
   leading,
@@ -191,12 +90,9 @@ export function ChartFrame({
       <p className="sr-only">{summary}</p>
       <div aria-hidden="true">{children}</div>
       {dataTable ? (
-        <details className="mt-4 border-t border-border/65 pt-3 text-sm">
-          <summary className="focus-ring cursor-pointer rounded-md py-2 font-semibold text-muted-foreground hover:text-foreground">
-            View chart data
-          </summary>
-          <div className="mt-3 overflow-x-auto">{dataTable}</div>
-        </details>
+        <Disclosure summary="View chart data" className="mt-4 border-t border-border pt-2">
+          <div className="overflow-x-auto text-sm">{dataTable}</div>
+        </Disclosure>
       ) : null}
     </figure>
   );

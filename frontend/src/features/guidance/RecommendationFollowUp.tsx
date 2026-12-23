@@ -1,10 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, RefreshCw, Scale } from 'lucide-react';
+import {
+  CheckCircle2,
+  CircleDot,
+  ClipboardCheck,
+  RefreshCw,
+  Scale,
+  TriangleAlert,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/features/auth/AuthContext';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import type {
   RecommendationDecision,
   RecommendationOutcome,
@@ -59,7 +68,7 @@ function FollowUpErrorState({
 }) {
   return (
     <section
-      className="border-l-2 border-warning bg-warning/5 px-4 py-4"
+      className="rounded-xl border border-l-2 border-border border-l-warning bg-card p-4"
       role="alert"
       aria-labelledby="action-follow-up-error-title"
     >
@@ -68,7 +77,7 @@ function FollowUpErrorState({
           <h2 id="action-follow-up-error-title" className="text-sm font-semibold">
             {title}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={onRetry}>
           <RefreshCw aria-hidden="true" className="h-4 w-4" /> {retryLabel}
@@ -157,7 +166,7 @@ export function RecommendationFollowUp() {
             Review accepted guidance once. Your answer stays beside its measured baseline.
           </p>
         </div>
-        <Badge variant={pendingCount ? 'warning' : 'info'}>
+        <Badge variant="outline">
           {pendingCount ? `${pendingCount} to review` : 'Evidence log'}
         </Badge>
       </div>
@@ -167,54 +176,70 @@ export function RecommendationFollowUp() {
           const outcome = outcomesByDecision.get(decision.id);
           const automaticChange = outcome ? measuredChange(outcome) : null;
           return (
-            <details key={decision.id} className="group py-1">
-              <summary className="focus-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">
+            <Disclosure
+              key={decision.id}
+              className="py-1"
+              summary={
+                <span className="block min-w-0">
+                  <span className="block break-words text-sm font-medium">
                     {decision.title ?? 'Accepted action'}
                   </span>
                   {decision.expected_impact ? (
-                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                    <span className="mt-0.5 block break-words text-sm font-normal text-muted-foreground">
                       {decision.expected_impact}
                     </span>
                   ) : null}
                 </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <Badge variant={outcome ? 'success' : 'warning'}>
-                    {outcome ? OUTCOME_LABELS[outcome.outcome] : 'Needs review'}
-                  </Badge>
-                  <span
-                    aria-hidden="true"
-                    className="text-muted-foreground transition-transform group-open:rotate-90"
-                  >
-                    ›
-                  </span>
+              }
+              meta={
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 text-sm',
+                    outcome ? 'text-success' : 'text-warning',
+                  )}
+                >
+                  {outcome ? (
+                    <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
+                  ) : (
+                    <CircleDot aria-hidden="true" className="h-4 w-4" />
+                  )}
+                  {outcome ? OUTCOME_LABELS[outcome.outcome] : 'Needs review'}
                 </span>
-              </summary>
-
-              <div className="grid gap-3 pb-4 pl-1 sm:pl-4">
+              }
+            >
+              <div className="grid gap-3 pb-2">
                 {decision.smallest_action ? (
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    <span className="font-semibold text-foreground">Smallest feasible step:</span>{' '}
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-medium text-foreground">Smallest feasible step:</span>{' '}
                     {decision.smallest_action}
                   </p>
                 ) : null}
                 {decision.resolution ? (
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    <span className="font-semibold text-foreground">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-medium text-foreground">
                       {decision.resolution.label}:
                     </span>{' '}
                     {decision.resolution.next_step}
                   </p>
                 ) : null}
                 {(decision.conflicts ?? []).slice(0, 2).map((conflict) => (
-                  <p key={conflict.code} className="text-xs leading-5 text-warning">
-                    <span className="font-semibold">{conflict.title}:</span> {conflict.description}
+                  <p
+                    key={conflict.code}
+                    className="flex items-start gap-2 text-sm text-muted-foreground"
+                  >
+                    <TriangleAlert
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                    />
+                    <span>
+                      <span className="font-medium text-foreground">{conflict.title}:</span>{' '}
+                      {conflict.description}
+                    </span>
                   </p>
                 ))}
                 {decision.baseline_metric_value != null ? (
-                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Scale aria-hidden="true" className="h-3.5 w-3.5" /> Baseline:{' '}
+                  <p className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
+                    <Scale aria-hidden="true" className="h-4 w-4" /> Baseline:{' '}
                     {formatMeasurement(
                       decision.baseline_metric_value,
                       decision.baseline_metric_unit,
@@ -222,16 +247,15 @@ export function RecommendationFollowUp() {
                   </p>
                 ) : null}
                 {outcome ? (
-                  <p className="border-l-2 border-primary/40 pl-3 text-xs leading-5 text-muted-foreground">
+                  <p className="border-l-2 border-primary pl-3 text-sm text-muted-foreground">
                     {automaticChange ??
                       'PFIS recorded your response; no comparable metric was available.'}
                   </p>
                 ) : (
                   <div className="border-t border-border pt-3">
-                    <p className="text-xs font-semibold">
-                      What happened after you used this action?
-                    </p>
+                    <p className="text-sm font-medium">What happened after you used this action?</p>
                     <div
+                      role="group"
                       className="mt-2 flex flex-wrap gap-2"
                       aria-label={`Outcome for ${decision.title ?? 'accepted action'}`}
                     >
@@ -255,7 +279,7 @@ export function RecommendationFollowUp() {
                   </div>
                 )}
               </div>
-            </details>
+            </Disclosure>
           );
         })}
       </div>

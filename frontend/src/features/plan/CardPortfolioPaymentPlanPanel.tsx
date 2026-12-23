@@ -1,4 +1,6 @@
-import { AlertTriangle, Banknote, CheckCircle2, CreditCard, Eye, WalletCards } from 'lucide-react';
+import { AlertTriangle, Banknote, CheckCircle2, Eye, WalletCards } from 'lucide-react';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type {
   CardPortfolioPaymentPlan,
@@ -80,7 +82,7 @@ function strategyAmount(
 
 function StrategyStatus({ strategy }: { strategy: CardPortfolioPaymentPlanStrategy }) {
   return (
-    <span className={`text-xs font-semibold ${statusTone(strategy.status)}`}>
+    <span className={`text-sm font-medium ${statusTone(strategy.status)}`}>
       {strategyStatusCopy[strategy.status]}
     </span>
   );
@@ -100,14 +102,14 @@ export function CardPortfolioPaymentPlanPanel({
   if (isLoading) {
     return (
       <section
-        className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-label="Loading payment plan"
         role="status"
       >
-        <div className="animate-soft-pulse space-y-3">
-          <div className="h-3 w-36 rounded bg-muted" />
-          <div className="h-7 w-80 rounded bg-muted" />
-          <div className="h-28 rounded-lg bg-muted/70" />
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-56" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+          <Skeleton className="h-28" />
         </div>
       </section>
     );
@@ -116,12 +118,11 @@ export function CardPortfolioPaymentPlanPanel({
   if (error) {
     return (
       <section
-        className="rounded-xl border border-warning/35 bg-warning/5 p-5 sm:p-6"
+        className="rounded-xl border border-warning/40 bg-card p-5 sm:p-6"
         aria-labelledby="portfolio-payment-plan-title"
         role="alert"
       >
-        <p className="text-xs font-semibold text-warning">Payment plan compass</p>
-        <h2 id="portfolio-payment-plan-title" className="mt-1 text-lg font-semibold">
+        <h2 id="portfolio-payment-plan-title" className="text-lg font-semibold">
           Payment comparison needs a refresh
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -142,55 +143,51 @@ export function CardPortfolioPaymentPlanPanel({
 
   return (
     <section
-      className="rounded-xl border border-intelligence/20 bg-intelligence/5 p-5 sm:p-6"
+      className="rounded-xl border border-border bg-card p-5 sm:p-6"
       aria-labelledby="portfolio-payment-plan-title"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-card text-intelligence">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
             <WalletCards className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">Payment plan compass</p>
-            <h2
-              id="portfolio-payment-plan-title"
-              className="mt-1 text-xl font-semibold tracking-tight"
-            >
+            <h2 id="portfolio-payment-plan-title" className="text-lg font-semibold tracking-tight">
               Minimum due or total due?
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{copy.detail}</p>
           </div>
         </div>
-        <p className={`shrink-0 text-xs font-semibold ${copy.tone}`}>
+        <p className={`shrink-0 text-sm font-medium ${copy.tone}`}>
           {copy.label} / {Math.round(plan.confidence * 100)}% confidence / {formatDate(plan.as_of)}
         </p>
       </div>
 
-      <dl className="mt-5 grid gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 sm:grid-cols-3">
+      <dl className="mt-5 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">Minimum due target</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Minimum due target</dt>
           <dd className="money-value mt-1 text-lg font-semibold">
             {strategyAmount(minimum, 'issuer_payment_target_total', currency)}
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {minimum.cards_with_target} of {plan.card_count} cards with a target
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">Total due target</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Total due target</dt>
           <dd className="money-value mt-1 text-lg font-semibold">
             {strategyAmount(total, 'issuer_payment_target_total', currency)}
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {total.cards_with_target} of {plan.card_count} cards with a target
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">Funding paths</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Funding paths</dt>
           <dd className="mt-1 text-sm font-semibold">
             {total.cards_with_funding_path} of {plan.card_count} cards mapped
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {total.cards_at_risk
               ? `${total.cards_at_risk} card(s) at lower-band risk`
               : 'No lower-band shortfall flagged'}
@@ -198,13 +195,13 @@ export function CardPortfolioPaymentPlanPanel({
         </div>
       </dl>
 
-      <div className="mt-5 overflow-x-auto rounded-lg border border-border/65 bg-card/65">
+      <div className="mt-5 overflow-x-auto rounded-lg border border-border">
         <table
           className="w-full min-w-[42rem] text-left text-sm"
           aria-label="Payment plan comparison"
         >
           <caption className="sr-only">Minimum due and total due payment scenarios</caption>
-          <thead className="border-b border-border/65 text-xs font-semibold text-muted-foreground">
+          <thead className="border-b border-border text-xs font-medium text-muted-foreground">
             <tr>
               <th scope="col" className="px-4 py-3">
                 Plan
@@ -223,10 +220,10 @@ export function CardPortfolioPaymentPlanPanel({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/65">
+          <tbody className="divide-y divide-border">
             {[minimum, total].map((strategy) => (
               <tr key={strategy.strategy}>
-                <th scope="row" className="px-4 py-3 font-semibold">
+                <th scope="row" className="px-4 py-3 font-medium">
                   {strategy.strategy === 'minimum_due' ? 'Minimum due' : 'Total due'}
                 </th>
                 <td className="money-value px-4 py-3 font-semibold">
@@ -235,7 +232,7 @@ export function CardPortfolioPaymentPlanPanel({
                 <td className="money-value px-4 py-3 font-semibold">
                   {strategyAmount(strategy, 'additional_payment_total', currency)}
                 </td>
-                <td className="px-4 py-3 text-xs font-semibold">
+                <td className="px-4 py-3 text-sm">
                   {strategy.cards_covered_on_lower_band} covered / {strategy.cards_at_risk} at risk
                 </td>
                 <td className="px-4 py-3">
@@ -248,7 +245,7 @@ export function CardPortfolioPaymentPlanPanel({
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-border/65 bg-card/60 p-4">
+        <div className="rounded-lg border border-border p-4">
           <div className="flex items-start gap-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
               {total.status === 'at_risk' ? (
@@ -260,13 +257,13 @@ export function CardPortfolioPaymentPlanPanel({
               )}
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">Total-due decision</p>
+              <h3 className="text-xs font-medium text-muted-foreground">Total-due decision</h3>
               <p className="mt-1 text-sm font-semibold">
                 {total.effective_payment_total == null
                   ? strategyStatusCopy[total.status]
                   : `${formatCurrency(total.effective_payment_total, currency)} planned in total`}
               </p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
                 {total.planned_payment_total > 0
                   ? `${formatCurrency(total.planned_payment_total, currency)} already exists in recorded intentions; the comparison adds only the remainder.`
                   : 'No existing payment intention is credited toward this comparison.'}
@@ -274,19 +271,19 @@ export function CardPortfolioPaymentPlanPanel({
             </div>
           </div>
         </div>
-        <div className="rounded-lg border border-border/65 bg-card/60 p-4">
+        <div className="rounded-lg border border-border p-4">
           <div className="flex items-start gap-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
               <Banknote className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">Funding evidence</p>
+              <h3 className="text-xs font-medium text-muted-foreground">Funding evidence</h3>
               <p className="mt-1 text-sm font-semibold">
                 {paths.length
                   ? `${paths.length} shared funding path${paths.length === 1 ? '' : 's'}`
                   : 'No mapped funding path'}
               </p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
                 {paths.length
                   ? 'Each path replays obligations in due-date order against one conservative forecast.'
                   : 'Select a paying bank account and provide a verified or estimated balance anchor before relying on coverage.'}
@@ -297,7 +294,7 @@ export function CardPortfolioPaymentPlanPanel({
       </div>
 
       {paths.length ? (
-        <div className="mt-4 divide-y divide-border/65 rounded-lg border border-border/65 bg-card/55">
+        <div className="mt-4 divide-y divide-border rounded-lg border border-border">
           {paths.map((path) => (
             <article
               key={path.funding_account_id}
@@ -310,7 +307,7 @@ export function CardPortfolioPaymentPlanPanel({
                 />
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold">{path.funding_account_label}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {pathStatusLabel(path)} / {path.cards_covered_on_lower_band} covered /{' '}
                     {path.cards_at_risk} at risk
                   </p>
@@ -318,22 +315,22 @@ export function CardPortfolioPaymentPlanPanel({
               </div>
               <div className="grid shrink-0 grid-cols-2 gap-x-5 gap-y-2 text-right sm:grid-cols-3">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Lowest lower band</p>
-                  <p className="money-value mt-0.5 text-xs font-semibold">
+                  <p className="text-xs font-medium text-muted-foreground">Lowest lower band</p>
+                  <p className="money-value mt-0.5 text-sm font-semibold">
                     {amount(path.lowest_lower_band_balance_after, currency)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Cash gap</p>
-                  <p className="money-value mt-0.5 text-xs font-semibold">
+                  <p className="text-xs font-medium text-muted-foreground">Cash gap</p>
+                  <p className="money-value mt-0.5 text-sm font-semibold">
                     {path.lower_band_cash_gap
                       ? formatCurrency(path.lower_band_cash_gap, currency)
                       : 'None'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Shortfall date</p>
-                  <p className="mt-0.5 text-xs font-semibold">
+                  <p className="text-xs font-medium text-muted-foreground">Shortfall date</p>
+                  <p className="mt-0.5 text-sm font-medium">
                     {path.first_lower_band_shortfall_date
                       ? formatDate(path.first_lower_band_shortfall_date)
                       : 'None'}
@@ -345,21 +342,19 @@ export function CardPortfolioPaymentPlanPanel({
         </div>
       ) : null}
 
-      <details className="group mt-4 rounded-lg border border-border/65 bg-card/55">
-        <summary className="focus-ring flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-2">
-            <CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            Review per-card payment evidence
-          </span>
-          <span className="text-xs text-muted-foreground">{cards.length} cards</span>
-        </summary>
-        <div className="overflow-x-auto border-t border-border/65">
+      <Disclosure
+        variant="panel"
+        className="mt-4"
+        summary="Review per-card payment evidence"
+        meta={`${cards.length} cards`}
+      >
+        <div className="overflow-x-auto">
           <table
             className="w-full min-w-[44rem] text-left text-sm"
             aria-label="Per-card payment evidence"
           >
             <caption className="sr-only">Per-card dues, funding account, and runway status</caption>
-            <thead className="border-b border-border/65 text-xs font-semibold text-muted-foreground">
+            <thead className="border-b border-border text-xs font-medium text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3">
                   Card
@@ -378,33 +373,31 @@ export function CardPortfolioPaymentPlanPanel({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/65">
+            <tbody className="divide-y divide-border">
               {cards.map((card) => (
                 <tr key={card.financial_account_id}>
-                  <th scope="row" className="px-4 py-3 font-semibold">
+                  <th scope="row" className="px-4 py-3 font-medium">
                     {card.label}
                   </th>
-                  <td className="px-4 py-3 text-xs font-semibold">
+                  <td className="px-4 py-3 text-sm">
                     {card.due_date ? formatDate(card.due_date) : 'Not available'}
                   </td>
-                  <td className="money-value px-4 py-3 text-xs font-semibold">
+                  <td className="money-value px-4 py-3 text-sm font-semibold">
                     {amount(card.minimum_due, card.currency)} /{' '}
                     {amount(card.total_due, card.currency)}
                   </td>
-                  <td className="px-4 py-3 text-xs font-semibold">
+                  <td className="px-4 py-3 text-sm">
                     {card.funding_account_label ?? 'Not selected'}
                   </td>
-                  <td className="px-4 py-3 text-xs font-semibold">
-                    {runwayStatusCopy[card.runway_status]}
-                  </td>
+                  <td className="px-4 py-3 text-sm">{runwayStatusCopy[card.runway_status]}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
 
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">
+      <p className="mt-4 text-sm leading-6 text-muted-foreground">
         This is a read-only planning comparison. It does not schedule, submit, reserve, or confirm a
         payment. Lower-band coverage is a conservative forecast signal, not a bank guarantee.
       </p>

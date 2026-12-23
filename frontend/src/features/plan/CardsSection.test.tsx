@@ -602,7 +602,9 @@ describe('CardsSection activity centre', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Daily path to statement close')).not.toBeInTheDocument();
     expect(screen.queryByText('Utilization history')).not.toBeInTheDocument();
-    expect(screen.queryByText('Payment runway')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Fund the issuer due from a known bank path' }),
+    ).not.toBeInTheDocument();
     expect(screen.getAllByText('16.8%')).not.toHaveLength(0);
     expect(screen.getAllByText('78%')).not.toHaveLength(0);
     expect(screen.getByText('Keep monitoring this billing cycle.')).toBeInTheDocument();
@@ -661,7 +663,9 @@ describe('CardsSection activity centre', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Pay' }));
-    expect(screen.getByText('Payment runway')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Fund the issuer due from a known bank path' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Payment scenarios')).toBeInTheDocument();
     expect(screen.getByText('Minimum due vs total due')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Record manual transfer' })).toBeEnabled();

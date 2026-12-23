@@ -8,6 +8,7 @@ import { queryKeys, useDepositStatementReviewItems } from '@/features/workspace/
 import { api } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { DepositStatementReviewItem } from '@/lib/types';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const railOptions: Array<{
   value: NonNullable<DepositStatementReviewItem['payment_rail']>;
@@ -67,14 +68,14 @@ export function DepositStatementReviewPanel() {
   if (review.isLoading) {
     return (
       <section
-        className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-label="Loading deposit statement review queue…"
         role="status"
       >
-        <div className="animate-soft-pulse space-y-3">
-          <div className="h-3 w-40 rounded bg-muted" />
-          <div className="h-6 w-72 rounded bg-muted" />
-          <div className="h-16 rounded-lg bg-muted/70" />
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-6 w-72" />
+          <Skeleton className="h-16" />
         </div>
       </section>
     );
