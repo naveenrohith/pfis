@@ -421,3 +421,54 @@ async def test_demo_sync_failure_rolls_back_emails_and_redacts_exception(
     assert run.status == SyncStatus.FAILED
     assert run.errors == '[{"error": "demo_sync_runtimeerror"}]'
     assert secret not in run.errors
+
+
+class _ExpiredHistory:
+    def list(self, **_kwargs):
+        response = type("Resp", (dict,), {"status": 404, "reason": "Not Found"})({"status": "404"})
+        return FakeRequest(error=HttpError(response, b'{"error": {"code": 404}}'))
+
+
+class _ProfileUsers(FakeUsers):
+    def getProfile(self, **_kwargs):  # noqa: N802 - Gmail SDK method name
+        return FakeRequest({"historyId": "history-new"})
+
+
+async def test_expired_cursor_fallback_covers_gap_since_last_completed_sync():
+    last_completed = datetime(2026, 7, 1, 10, 0, tzinfo=UTC)
+    account = GmailAccount(
+        user_id="user",
+        google_account_id="google",
+        last_history_id="history-expired",
+        last_synced_at=last_completed,
+        # The coordinator stamps the current attempt before fetching; the
+        # fallback window must not be derived from it.
+        last_sync_started_at=datetime(2026, 7, 20, 10, 0, tzinfo=UTC),
+    )
+    first_page = [{"id": f"m{i}"} for i in range(500)]
+    messages = FakeMessages(
+        pages=[
+            {"messages": first_page, "nextPageToken": "page-2", "resultSizeEstimate": 501},
+            {"messages": [{"id": "m500"}], "resultSizeEstimate": 501},
+        ]
+    )
+    service = FakeService(messages)
+    service._users = _ProfileUsers(messages, _ExpiredHistory())
+
+    async def all_known(ids: list[str]) -> set[str]:
+        return set(ids)
+
+    connector = GmailConnector(account, known_message_ids=all_known)
+    connector._service = service
+
+    batch = await connector.fetch_incremental(
+        "user", gmail_module.ConnectorCursor(history_id="history-expired")
+    )
+
+    assert "after:2026/06/30" in messages.list_calls[0]["q"]
+    assert len(messages.list_calls) == 2
+    assert batch.cursor.fallback_used is True
+    assert batch.cursor.history_id == "history-new"
+    assert batch.metrics["fetched"] == 501
+    assert batch.metrics["coverage_complete"] is True
+    assert batch.metrics["coverage_truncated"] is False

@@ -141,6 +141,9 @@ class GmailConnector:
             "coverage_pages": 0,
         }
 
+        # The fallback window starts at the last *completed* sync (with overlap) and
+        # is listed exhaustively: the date bound keeps it finite, and truncating it
+        # would let the promoted cursor skip the remaining messages permanently.
         if cursor.history_id:
             try:
                 refs, latest_history_id = await self._list_message_refs_by_history(
@@ -152,15 +155,15 @@ class GmailConnector:
                 fallback_used = True
                 refs, coverage_metrics = await self._list_message_refs_by_query_with_metadata(
                     service,
-                    self._build_incremental_query(self.account.last_sync_started_at),
-                    500,
+                    self._build_incremental_query(self.account.last_synced_at),
+                    None,
                 )
         else:
             fallback_used = True
             refs, coverage_metrics = await self._list_message_refs_by_query_with_metadata(
                 service,
-                self._build_incremental_query(self.account.last_sync_started_at),
-                500,
+                self._build_incremental_query(self.account.last_synced_at),
+                None,
             )
 
         records, errors = await self._message_refs_to_records(service, user_id, refs)
@@ -236,13 +239,13 @@ class GmailConnector:
         return f"(from:({sender_list}) OR {keyword_query})"
 
     @classmethod
-    def _build_incremental_query(cls, last_sync_started_at: datetime | None) -> str:
+    def _build_incremental_query(cls, last_completed_sync_at: datetime | None) -> str:
         base_query = cls._build_sender_query()
-        if last_sync_started_at is None:
+        if last_completed_sync_at is None:
             return f"({base_query}) newer_than:7d"
-        if last_sync_started_at.tzinfo is None:
-            last_sync_started_at = last_sync_started_at.replace(tzinfo=UTC)
-        after = (last_sync_started_at - timedelta(days=1)).strftime("%Y/%m/%d")
+        if last_completed_sync_at.tzinfo is None:
+            last_completed_sync_at = last_completed_sync_at.replace(tzinfo=UTC)
+        after = (last_completed_sync_at - timedelta(days=1)).strftime("%Y/%m/%d")
         return f"({base_query}) after:{after}"
 
     @staticmethod
