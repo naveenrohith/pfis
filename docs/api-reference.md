@@ -545,7 +545,7 @@ Operations router (`/api/gmail`):
 
 | Method | Path | Query | Success | Errors | Returns |
 | --- | --- | --- | --- | --- | --- |
-| `POST` | `/api/gmail/sync` | `user_id`, `max_results` (1–5000, def 500) | `200` | `404,409,500` | `{status, stats}` |
+| `POST` | `/api/gmail/sync` | `user_id`, `max_results` (1–5000, def 500) | `200` | `404,409,500,503` | `{status, stats}`. `409` = disconnect in progress, revoked/invalid Gmail authorization (reconnect required), or user unavailable; `503` = Gmail temporarily unavailable or rate limited (retry later) |
 | `GET` | `/api/gmail/status` | `user_id` | `200` | — | `{latest_status, runs[]}` (latest 5 runs; each run includes provider-coverage completeness and truncation metadata) |
 | `GET` | `/api/gmail/emails` | `user_id`, `processed?` (bool), `limit` (1–100, def 20), `offset` (≥0) | `200` | — | `{total, all_total, processed_total, unprocessed_total, applied_filter, emails[]}` |
 | `DELETE` | `/api/gmail/connection` | `user_id` | `200` | `404` | Removes the connector and returns provider-revocation status plus retained-evidence counts |

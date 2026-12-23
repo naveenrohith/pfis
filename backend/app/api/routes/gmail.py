@@ -35,6 +35,8 @@ from app.security import (
     resolve_user_scope,
 )
 from app.services.auto_sync_service import stop_auto_sync_for_account
+from app.services.connectors.base import ConnectorErrorType
+from app.services.connectors.errors import classify_connector_exception
 from app.services.gmail.oauth_service import (
     GMAIL_SCOPES,
     exchange_code_for_tokens,
@@ -44,7 +46,7 @@ from app.services.gmail.oauth_service import (
     verify_google_identity,
 )
 from app.services.gmail.sync_service import demo_sync_gmail_emails, sync_gmail_emails
-from app.services.ingestion.activity import stop_user_ingestions
+from app.services.ingestion.activity import UserUnavailableError, stop_user_ingestions
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -422,8 +424,24 @@ async def trigger_sync(
             "status": "completed",
             "stats": stats,
         }
+    except UserUnavailableError as exc:
+        raise HTTPException(
+            status_code=409, detail="This account is no longer available for sync."
+        ) from exc
     except Exception as exc:
-        logger.error("Gmail sync route failed exception=%s", type(exc).__name__)
+        error_type = classify_connector_exception(exc)
+        logger.error(
+            "Gmail sync route failed exception=%s error_type=%s",
+            type(exc).__name__,
+            error_type.value,
+        )
+        if error_type == ConnectorErrorType.PERMANENT:
+            raise HTTPException(
+                status_code=409,
+                detail="Gmail authorization is invalid or revoked. Reconnect Gmail to continue.",
+            ) from exc
+        if error_type == ConnectorErrorType.TRANSIENT:
+            raise HTTPException(status_code=503, detail="Gmail is temporarily unavailable") from exc
         raise HTTPException(status_code=500, detail="Gmail synchronization failed") from exc
 
 
