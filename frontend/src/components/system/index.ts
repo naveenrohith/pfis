@@ -1,7 +1,5 @@
 export {
-  ActionSurface,
   ChartFrame,
-  DecisionStrip,
   FinancialHero,
   InsightSurface,
   LedgerRow,

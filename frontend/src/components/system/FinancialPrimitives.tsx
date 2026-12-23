@@ -1,6 +1,5 @@
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/Button';
 
 export function PageIntro({
   eyebrow,
@@ -90,44 +89,6 @@ export function WorkspaceContextBar({
   );
 }
 
-export function DecisionStrip({
-  items,
-  className,
-}: {
-  items: Array<{
-    label: string;
-    value: React.ReactNode;
-    tone?: 'neutral' | 'positive' | 'attention';
-  }>;
-  className?: string;
-}) {
-  return (
-    <dl
-      className={cn(
-        'decision-strip grid gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 sm:grid-cols-3',
-        className,
-      )}
-    >
-      {items.map((item) => (
-        <div key={item.label} className="min-w-0 bg-card px-4 py-3.5 sm:px-5">
-          <dt className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
-            {item.label}
-          </dt>
-          <dd
-            className={cn(
-              'mt-1 break-words text-sm font-extrabold tracking-[-0.02em]',
-              item.tone === 'positive' && 'text-success',
-              item.tone === 'attention' && 'text-warning',
-            )}
-          >
-            {item.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export type InsightTone = 'neutral' | 'positive' | 'attention' | 'intelligence';
 
 const insightToneClasses: Record<InsightTone, string> = {
@@ -174,62 +135,6 @@ export function InsightSurface({
         </div>
       </div>
     </article>
-  );
-}
-
-export function ActionSurface({
-  icon,
-  eyebrow = 'Recommended next',
-  title,
-  description,
-  actionLabel,
-  onAction,
-  secondary,
-  footer,
-  className,
-}: {
-  icon?: React.ReactNode;
-  eyebrow?: string;
-  title: React.ReactNode;
-  description: React.ReactNode;
-  actionLabel: string;
-  onAction: () => void;
-  secondary?: React.ReactNode;
-  footer?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <aside
-      className={cn(
-        'flex min-h-0 flex-col rounded-2xl bg-surface-strong p-5 text-background shadow-lift sm:p-6',
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-extrabold tracking-wide text-background/65">{eyebrow}</span>
-        {icon ? (
-          <span className="grid h-10 w-10 place-items-center rounded-lg bg-background/10 text-intelligence">
-            {icon}
-          </span>
-        ) : null}
-      </div>
-      <h2 className="mt-6 text-balance text-2xl font-extrabold leading-tight tracking-[-0.035em]">
-        {title}
-      </h2>
-      <div className="text-background/72 mt-3 text-pretty text-sm leading-6">{description}</div>
-      <div className="mt-6 pt-1">
-        <Button
-          variant="secondary"
-          className="w-full justify-between bg-background text-foreground hover:bg-background/90"
-          onClick={onAction}
-        >
-          {actionLabel}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        {secondary ? <div className="text-background/58 mt-3 text-xs">{secondary}</div> : null}
-        {footer ? <div className="mt-4 border-t border-background/15 pt-4">{footer}</div> : null}
-      </div>
-    </aside>
   );
 }
 
