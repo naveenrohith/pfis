@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatementImportSection } from './StatementImportSection';
 
 const apiMocks = vi.hoisted(() => ({
+  depositReviewKey: vi.fn((userId: string) => ['depositStatementReview', userId]),
   createAccountLinkRule: vi.fn(),
   deactivateAccountLinkRule: vi.fn(),
   detectStatement: vi.fn(),
   importStatement: vi.fn(),
   reviewStatementPdf: vi.fn(),
 }));
+
+vi.mock('./GmailStatementPicker', () => ({ GmailStatementPicker: () => null }));
 
 vi.mock('@/features/auth/AuthContext', () => ({
   useAuth: () => ({
@@ -28,7 +31,7 @@ vi.mock('@/features/workspace/queries', () => ({
     accountLinkRules: (userId: string) => ['accountLinkRules', userId],
     statementReview: (userId: string) => ['statementReview', userId],
     statementAnalysisReviews: (userId: string) => ['statementAnalysisReviews', userId],
-    depositStatementReview: (userId: string) => ['depositStatementReview', userId],
+    depositStatementReview: apiMocks.depositReviewKey,
   },
   useAccounts: () => ({
     isLoading: false,
@@ -138,7 +141,19 @@ describe('StatementImportSection', () => {
       expect(apiMocks.importStatement).toHaveBeenCalledWith('user-1', 'card-1', file),
     );
     expect(await screen.findByText('Import reconciled')).toBeInTheDocument();
-    expect(screen.getByText('1 lines need evidence review')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Review statement lines' })).toHaveAttribute(
+      'href',
+      '#review',
+    );
+    expect(screen.getByRole('link', { name: 'View transactions' })).toHaveAttribute(
+      'href',
+      '#transactions',
+    );
+    expect(screen.getByText('1 line needs evidence review')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'From Gmail' }));
+    expect(screen.queryByText('Import reconciled')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Upload PDF' }));
+    expect(screen.getByText('Import reconciled')).toBeInTheDocument();
   });
 
   it('routes a recognized deposit statement to the owned bank account', async () => {
@@ -185,6 +200,8 @@ describe('StatementImportSection', () => {
     );
     expect(await screen.findByText(/31,510/)).toBeInTheDocument();
     expect(screen.getByText('Closing balance')).toBeInTheDocument();
+    expect(apiMocks.depositReviewKey).toHaveBeenCalledWith('user-1');
+    expect(screen.queryByRole('link', { name: 'Review statement lines' })).not.toBeInTheDocument();
   });
 
   it('keeps recognized but unreviewed layouts read-only', async () => {

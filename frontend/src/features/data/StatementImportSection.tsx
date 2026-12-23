@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   CheckCircle2,
-  FileCheck2,
   FileSearch,
   FileUp,
   Landmark,
@@ -12,7 +11,6 @@ import {
   ShieldCheck,
   Unlink,
 } from 'lucide-react';
-import { FinancialHero } from '@/components/system';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Label, Select } from '@/components/ui/Input';
@@ -90,6 +88,10 @@ export function StatementImportSection() {
         queryClient.invalidateQueries({ queryKey: ['cardOverview', user.id, targetAccountId] }),
         queryClient.invalidateQueries({ queryKey: ['cardDueRunway', user.id, targetAccountId] }),
       );
+    } else if (imported.deposit_account_statement) {
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: queryKeys.depositStatementReview(user.id) }),
+      );
     }
     await Promise.all(invalidations);
   }
@@ -113,7 +115,7 @@ export function StatementImportSection() {
       await invalidateImportQueries(imported, variables.targetAccountId);
     },
   });
-  const result = gmailResult ?? importStatement.data;
+  const result = source === 'gmail' ? gmailResult : importStatement.data;
   const cardStatement = result?.credit_card_statement ?? null;
   const depositStatement = result?.deposit_account_statement ?? null;
   const resultLines = cardStatement?.lines ?? depositStatement?.lines ?? [];
@@ -155,35 +157,36 @@ export function StatementImportSection() {
 
   return (
     <div className="space-y-6">
-      <FinancialHero className="bg-intelligence/10">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)] lg:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-intelligence" aria-hidden="true" />
-              STATEMENT EVIDENCE INTAKE
-            </div>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em]">
-              Let the document identify itself.
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              PFIS reads a digital statement in memory, identifies whether it belongs to a card or
-              bank account, then asks for the matching owned account before adding ledger evidence.
-            </p>
-          </div>
-          <div className="rounded-lg bg-card/70 p-4">
-            <div className="flex items-start gap-3">
-              <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-extrabold">Extract, then delete</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  PDF bytes, passwords, full account numbers, addresses, and contact details are not
-                  retained.
-                </p>
-              </div>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">Import a statement</h2>
+          <p role="status" className="mt-1 text-sm text-muted-foreground">
+            {result
+              ? 'Import receipt'
+              : source === 'gmail'
+                ? 'Choose a Gmail attachment'
+                : detectionBlocked
+                  ? 'Check the statement format'
+                  : detection
+                    ? 'Confirm the matching account'
+                    : file
+                      ? 'Check document details'
+                      : 'Choose a source and statement'}
+          </p>
+        </div>
+        <div className="max-w-md rounded-lg bg-muted/40 p-3">
+          <div className="flex items-start gap-3">
+            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-extrabold">Extract, then delete</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                PDF bytes, passwords, full account numbers, addresses, and contact details are not
+                retained.
+              </p>
             </div>
           </div>
         </div>
-      </FinancialHero>
+      </header>
 
       <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Statement source">
         <Button
@@ -192,7 +195,6 @@ export function StatementImportSection() {
           aria-pressed={source === 'gmail'}
           onClick={() => {
             setSource('gmail');
-            setGmailResult(null);
           }}
         >
           From Gmail
@@ -203,7 +205,6 @@ export function StatementImportSection() {
           aria-pressed={source === 'upload'}
           onClick={() => {
             setSource('upload');
-            setGmailResult(null);
           }}
         >
           Upload PDF
@@ -222,7 +223,13 @@ export function StatementImportSection() {
           />
         </div>
       ) : null}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div
+        className={
+          result && source === 'upload'
+            ? 'grid gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]'
+            : 'max-w-3xl'
+        }
+      >
         <section
           className={`rounded-xl bg-card p-5 sm:p-6 ${source === 'gmail' ? 'hidden' : ''}`}
           aria-labelledby="statement-upload-title"
@@ -338,102 +345,93 @@ export function StatementImportSection() {
           </div>
         </section>
 
-        <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="statement-result-title">
-          <div className="flex items-start gap-3">
-            <span className="bg-success/12 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-success">
-              {result ? (
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-              )}
-            </span>
-            <div>
-              <h2
-                id="statement-result-title"
-                className="text-lg font-extrabold tracking-[-0.025em]"
+        {result && (
+          <section
+            className="rounded-xl bg-card p-5 sm:p-6"
+            aria-labelledby="statement-result-title"
+          >
+            <h2 id="statement-result-title" className="flex items-center gap-2 text-lg font-bold">
+              <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
+              Import reconciled
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Uncertain lines stay outside the ledger until reviewed.
+            </p>
+            <dl className="mt-5 grid grid-cols-2 gap-4 rounded-lg bg-muted/55 p-4 sm:grid-cols-3">
+              <div>
+                <dt className="text-xs font-bold text-muted-foreground">
+                  {cardStatement ? 'Statement date' : 'Period end'}
+                </dt>
+                <dd className="mt-1 text-sm font-extrabold">
+                  {formatDate(cardStatement?.statement_date ?? depositStatement!.period_end)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-bold text-muted-foreground">
+                  {cardStatement ? 'Total due' : 'Closing balance'}
+                </dt>
+                <dd className="money-value mt-1 text-sm font-extrabold">
+                  {cardStatement
+                    ? cardStatement.total_due == null
+                      ? '—'
+                      : formatCurrency(cardStatement.total_due, cardStatement.currency)
+                    : formatCurrency(depositStatement!.closing_balance, depositStatement!.currency)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-bold text-muted-foreground">
+                  {cardStatement ? 'Due date' : 'Opening balance'}
+                </dt>
+                <dd className="mt-1 text-sm font-extrabold">
+                  {cardStatement
+                    ? cardStatement.due_date
+                      ? formatDate(cardStatement.due_date)
+                      : '—'
+                    : formatCurrency(depositStatement!.opening_balance, depositStatement!.currency)}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ['Matched', outcomes.matched ?? 0],
+                ['Imported', outcomes.newly_imported ?? 0],
+                ['Review', outcomes.needs_review ?? 0],
+                ['Held', outcomes.ignored_by_rule ?? 0],
+              ].map(([label, count]) => (
+                <div key={label} className="rounded-lg border border-border/65 p-3">
+                  <p className="money-value text-lg font-extrabold">{count}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4">
+              <Badge variant={(outcomes.needs_review ?? 0) ? 'warning' : 'success'}>
+                {(outcomes.needs_review ?? 0)
+                  ? outcomes.needs_review === 1
+                    ? '1 line needs evidence review'
+                    : `${outcomes.needs_review} lines need evidence review`
+                  : 'All lines settled'}
+              </Badge>
+            </div>
+            {cardStatement && (outcomes.needs_review ?? 0) > 0 && (
+              <a
+                className="focus-ring mr-5 mt-3 inline-block py-3 font-bold text-primary"
+                href="#review"
               >
-                {result ? 'Import reconciled' : 'Waiting for a supported statement'}
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                {result
-                  ? 'Every source line has an outcome; uncertain rows remain outside the ledger for review.'
-                  : 'The receipt will distinguish observed statement facts, imported activity, and review evidence.'}
-              </p>
-            </div>
-          </div>
-          {result ? (
-            <>
-              <dl className="mt-5 grid grid-cols-2 gap-4 rounded-lg bg-muted/55 p-4 sm:grid-cols-3">
-                <div>
-                  <dt className="text-xs font-bold text-muted-foreground">
-                    {cardStatement ? 'Statement date' : 'Period end'}
-                  </dt>
-                  <dd className="mt-1 text-sm font-extrabold">
-                    {formatDate(cardStatement?.statement_date ?? depositStatement!.period_end)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-bold text-muted-foreground">
-                    {cardStatement ? 'Total due' : 'Closing balance'}
-                  </dt>
-                  <dd className="money-value mt-1 text-sm font-extrabold">
-                    {cardStatement
-                      ? cardStatement.total_due == null
-                        ? '—'
-                        : formatCurrency(cardStatement.total_due, cardStatement.currency)
-                      : formatCurrency(
-                          depositStatement!.closing_balance,
-                          depositStatement!.currency,
-                        )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-bold text-muted-foreground">
-                    {cardStatement ? 'Due date' : 'Opening balance'}
-                  </dt>
-                  <dd className="mt-1 text-sm font-extrabold">
-                    {cardStatement
-                      ? cardStatement.due_date
-                        ? formatDate(cardStatement.due_date)
-                        : '—'
-                      : formatCurrency(
-                          depositStatement!.opening_balance,
-                          depositStatement!.currency,
-                        )}
-                  </dd>
-                </div>
-              </dl>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  ['Matched', outcomes.matched ?? 0],
-                  ['Imported', outcomes.newly_imported ?? 0],
-                  ['Review', outcomes.needs_review ?? 0],
-                  ['Held', outcomes.ignored_by_rule ?? 0],
-                ].map(([label, count]) => (
-                  <div key={label} className="rounded-lg border border-border/65 p-3">
-                    <p className="money-value text-lg font-extrabold">{count}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4">
-                <Badge variant={(outcomes.needs_review ?? 0) ? 'warning' : 'success'}>
-                  {(outcomes.needs_review ?? 0)
-                    ? `${outcomes.needs_review} lines need evidence review`
-                    : 'All lines settled'}
-                </Badge>
-              </div>
-            </>
-          ) : (
-            <div className="mt-5 rounded-lg border border-dashed border-border p-6 text-sm leading-6 text-muted-foreground">
-              Recognition does not write money. Import stays locked until the document profile and
-              selected account identity both pass their evidence checks.
-            </div>
-          )}
-        </section>
+                Review statement lines
+              </a>
+            )}
+            <a
+              className="focus-ring mt-3 inline-block py-3 font-bold text-primary"
+              href="#transactions"
+            >
+              View transactions
+            </a>
+          </section>
+        )}
       </div>
-      <StatementAnalysisReviewPanel file={file} detection={detection} />
       <DepositStatementReviewPanel />
+      {source === 'upload' && <StatementAnalysisReviewPanel file={file} detection={detection} />}
       {!statementAccounts.length && !accounts.isLoading ? (
         <EmptyState
           icon={<Landmark className="h-5 w-5" aria-hidden="true" />}
