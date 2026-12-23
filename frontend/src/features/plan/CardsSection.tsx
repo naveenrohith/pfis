@@ -85,7 +85,7 @@ const projectionStatusCopy: Record<
     detail: 'Import the latest statement before PFIS projects the next closing balance.',
   },
   needs_current_position: {
-    title: 'A current balance anchor is needed',
+    title: 'Confirm the current balance',
     detail: 'Record an observed balance or use a fresh provider observation before forecasting.',
   },
   needs_credit_limit: {
@@ -192,9 +192,7 @@ function calendarPayloadFromDraft(draft: CardCalendarDraft) {
     event_date: draft.event_date,
     source_label: draft.source_label.trim() || 'User-entered',
     annual_fee_amount: isAnnualFee ? optionalAmount(draft.annual_fee_amount) : null,
-    fee_reversal_condition: isFeeReversal
-      ? draft.fee_reversal_condition.trim() || null
-      : null,
+    fee_reversal_condition: isFeeReversal ? draft.fee_reversal_condition.trim() || null : null,
     fee_reversal_status: isFeeReversal ? draft.fee_reversal_status : null,
     milestone_spend_target: isMilestone ? optionalAmount(draft.milestone_spend_target) : null,
     milestone_period_start: isMilestone ? draft.milestone_period_start || null : null,
@@ -246,7 +244,7 @@ function CalendarEventRow({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={`focus-ring w-full border-b border-border/65 px-2 py-3 text-left last:border-b-0 transition-colors ${
+      className={`focus-ring w-full border-b border-border/65 px-2 py-3 text-left transition-colors last:border-b-0 ${
         selected ? 'bg-primary/10' : 'hover:bg-muted/40'
       }`}
     >
@@ -365,15 +363,15 @@ function balanceStatusLabel(card: CardOverview): string {
     case 'estimated':
       return 'Estimated from settled activity';
     case 'observed':
-      return 'Observed anchor';
+      return 'Confirmed balance';
     case 'needs_review':
       return 'Estimate needs review';
     case 'stale':
-      return 'Observed anchor is stale';
+      return 'Balance needs updating';
     case 'incomplete':
       return 'History is incomplete';
     default:
-      return 'Needs an observed anchor';
+      return 'Confirm the balance';
   }
 }
 
@@ -789,7 +787,7 @@ function dueRunwayStatusLabel(status: CardDueRunway['status']): string {
     case 'needs_payment_account':
       return 'Choose a funding account';
     case 'needs_funding_anchor':
-      return 'Funding account needs an anchor';
+      return 'Confirm the funding account balance';
     case 'due_passed':
       return 'Due date has passed';
     default:
@@ -1475,7 +1473,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
       </Dialog>
 
       <FinancialHero className="bg-intelligence/10">
-        <div className="grid gap-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] lg:items-end">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] lg:items-end">
           <div>
             <div className="flex items-center gap-2 text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
               <ShieldCheck className="h-4 w-4 text-intelligence" aria-hidden="true" />
@@ -1488,7 +1486,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
             </p>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               {card.due_date
-                ? `Total due by ${formatDate(card.due_date)}. This is statement evidence, not a current card balance.`
+                ? `Due by ${formatDate(card.due_date)} · Statement amount`
                 : 'Import a supported statement to see due dates, limits, and reconciled coverage.'}
             </p>
             <div
@@ -1507,7 +1505,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 </div>
                 <p className="money-value text-2xl font-extrabold tracking-[-0.04em]">
                   {providerOutstanding == null && card.estimated_current_balance == null
-                    ? 'Needs anchor'
+                    ? 'Balance unavailable'
                     : formatCurrency(
                         providerOutstanding ?? card.estimated_current_balance!,
                         card.currency,
@@ -1520,9 +1518,9 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                   ? ` Pending activity of ${formatCurrency((card.pending_increase ?? 0) + (card.pending_decrease ?? 0), card.currency)} is shown separately.`
                   : ''}
                 {card.coverage_status === 'overdue'
-                  ? ' Provider refresh is overdue; PFIS keeps this amount reviewable rather than presenting it as current.'
+                  ? ' Provider refresh overdue. This balance may be out of date.'
                   : card.coverage_complete === false
-                    ? ' Provider history is incomplete; PFIS keeps this amount reviewable rather than treating it as safe current truth.'
+                    ? ' Incomplete provider history. Verify this balance before relying on it.'
                     : ''}
               </p>
               {card.billed_total_due != null || card.provider_current_outstanding != null ? (
@@ -1702,10 +1700,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
 
       {cardView === 'evidence' ? (
         <div className="space-y-6">
-          <BalancePathPanel
-            forecast={balanceForecast.data}
-            isLoading={balanceForecast.isLoading}
-          />
+          <BalancePathPanel forecast={balanceForecast.data} isLoading={balanceForecast.isLoading} />
 
           <CardStatementProjectionPanel
             projection={card.next_statement_projection}
