@@ -162,17 +162,6 @@ class PortableExportArtifact:
     manifest: dict[str, Any]
 
 
-def portable_export_inventory() -> dict[str, str]:
-    inventory = dict.fromkeys(PORTABLE_EXPORT_TABLES, "included")
-    inventory.update(
-        {
-            table_name: f"excluded: {reason}"
-            for table_name, reason in PORTABLE_EXPORT_EXCLUDED_TABLES.items()
-        }
-    )
-    return inventory
-
-
 async def build_portable_export(
     db: AsyncSession,
     user_id: str,

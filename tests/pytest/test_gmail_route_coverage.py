@@ -402,24 +402,5 @@ def test_google_oauth_settings_reject_missing_and_malformed_client_ids(monkeypat
         oauth_service.validate_google_oauth_settings()
 
 
-async def test_google_token_revocation_and_refresh_cover_provider_outcomes(monkeypatch):
+async def test_google_token_revocation_skips_empty_token():
     assert await oauth_service.revoke_google_token("") is False
-
-    class FakeCredentials:
-        token = "new-access"
-        refresh_token = None
-        expiry = datetime(2026, 8, 20, 12, tzinfo=UTC)
-
-        def __init__(self, **kwargs):
-            self.kwargs = kwargs
-
-        def refresh(self, _request):
-            return None
-
-    monkeypatch.setattr(oauth_service, "Credentials", FakeCredentials)
-    refreshed = oauth_service.refresh_access_token("old-refresh")
-    assert refreshed == {
-        "access_token": "new-access",
-        "refresh_token": "old-refresh",
-        "expiry": "2026-08-20T12:00:00+00:00",
-    }

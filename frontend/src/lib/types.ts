@@ -1269,32 +1269,6 @@ export interface AccountPosition {
   }>;
 }
 
-export interface BalanceReconciliation {
-  id: string;
-  financial_account_id: string;
-  opening_snapshot_id: string;
-  closing_snapshot_id: string;
-  currency: string;
-  balance_kind: 'asset' | 'liability';
-  opening_as_of: string;
-  closing_as_of: string;
-  opening_balance: number;
-  known_movement: number;
-  expected_closing_balance: number;
-  observed_closing_balance: number;
-  residual: number;
-  absolute_residual: number;
-  transaction_count: number;
-  eligible_transaction_count: number;
-  excluded_transaction_count: number;
-  eligible_transaction_ids: string[];
-  excluded_transaction_ids: string[];
-  reason_codes: string[];
-  reconciliation_status: 'reconciled' | 'needs_review';
-  ruleset_version: string;
-  created_at: string;
-}
-
 export interface AccountBalanceForecastPoint {
   date: string;
   expected_balance: number | null;
@@ -2697,35 +2671,6 @@ export interface ReconciliationReadiness {
   unresolved_items: number;
   duplicate_candidate_groups: number;
   unexplained_movements: number;
-}
-
-export interface ReconciliationQualityResponse {
-  schema_version: string;
-  as_of: string;
-  status: IntelligenceReadinessStatus;
-  evidence_score: number;
-  transaction_total: number;
-  transaction_reviewed: number;
-  transaction_needs_review: number;
-  transaction_ignored: number;
-  transaction_review_coverage_pct: number;
-  account_total: number;
-  accounts_with_history: number;
-  accounts_reconciled: number;
-  accounts_needs_review: number;
-  accounts_not_ready: number;
-  account_reconciliation_coverage_pct: number;
-  statement_line_total: number;
-  statement_lines_matched: number;
-  statement_lines_newly_imported: number;
-  statement_lines_ignored: number;
-  statement_lines_needs_review: number;
-  statement_resolution_coverage_pct: number;
-  duplicate_candidate_groups: number;
-  unexplained_movements: number;
-  unresolved_items: number;
-  evidence: string[];
-  limitations: string[];
 }
 
 export interface IntelligenceReadinessResponse {

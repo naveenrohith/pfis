@@ -19,6 +19,7 @@ from app.schemas.operational import ReconciliationQualityResponse
 from app.services.balance_observation_service import BalanceObservationService
 from app.services.balance_provider_status_service import BalanceProviderStatusService
 from app.services.financial_position_service import FinancialPositionService
+from app.services.guidance.query_planner import GuidanceIntent
 from app.services.guidance_service import GuidanceService
 from app.services.intelligence_service import IntelligenceService
 from app.services.reconciliation_quality_service import ReconciliationQualityService
@@ -272,8 +273,14 @@ def test_guidance_query_plan_covers_supported_auditable_intents(query: str, inte
 
 def test_guidance_policy_helpers_fail_closed_and_render_results():
     assert GuidanceService._query_plan("predict the stock market") is None
-    assert not GuidanceService._asks_card_due_affordability("show bank balance")
-    assert not GuidanceService._asks_card_upcoming_state("show bank balance")
+    assert (
+        getattr(GuidanceService._query_plan("show bank balance"), "intent", None)
+        != GuidanceIntent.CARD_DUE_AFFORDABILITY
+    )
+    assert (
+        getattr(GuidanceService._query_plan("show bank balance"), "intent", None)
+        != GuidanceIntent.CARD_UPCOMING_STATE
+    )
     assert GuidanceService._unsupported_query_result(8, 2026).supported is False
     assert GuidanceService._money(1234.4, "INR") == "₹1,234"
     assert GuidanceService._money(1234.4, "USD") == "USD 1,234"

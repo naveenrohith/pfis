@@ -69,12 +69,6 @@ export const queryKeys = {
   netWorth: (u: string) => ['netWorth', u] as const,
   balanceForecast: (u: string, accountId: string, horizonDays = 30) =>
     ['balanceForecast', u, accountId, horizonDays] as const,
-  balanceForecastSnapshots: (u: string, accountId: string) =>
-    ['balanceForecastSnapshots', u, accountId] as const,
-  balanceForecastOutcomes: (u: string, accountId: string) =>
-    ['balanceForecastOutcomes', u, accountId] as const,
-  balanceReconciliations: (u: string, accountId: string) =>
-    ['balanceReconciliations', u, accountId] as const,
   cardDueRunway: (u: string, accountId: string) => ['cardDueRunway', u, accountId] as const,
   cardUtilizationHistory: (u: string, accountId: string) =>
     ['cardUtilizationHistory', u, accountId] as const,
@@ -84,7 +78,6 @@ export const queryKeys = {
   temporalEvents: (u: string) => ['temporalEvents', u] as const,
   sourceCoverage: (u: string) => ['sourceCoverage', u] as const,
   intelligenceReadiness: (u: string) => ['intelligenceReadiness', u] as const,
-  reconciliationQuality: (u: string) => ['reconciliationQuality', u] as const,
   commitments: (u: string) => ['commitments', u] as const,
   reserves: (u: string) => ['reserves', u] as const,
   liabilities: (u: string) => ['liabilities', u] as const,
@@ -237,17 +230,6 @@ export function useIntelligenceReadiness() {
   return useQuery({
     queryKey: queryKeys.intelligenceReadiness(userId),
     queryFn: () => api.intelligenceReadiness(userId),
-    enabled: !!userId,
-    staleTime: FINANCIAL_STALE_TIME_MS,
-    refetchOnWindowFocus: true,
-  });
-}
-
-export function useReconciliationQuality() {
-  const userId = useUserId();
-  return useQuery({
-    queryKey: queryKeys.reconciliationQuality(userId),
-    queryFn: () => api.reconciliationQuality(userId),
     enabled: !!userId,
     staleTime: FINANCIAL_STALE_TIME_MS,
     refetchOnWindowFocus: true,
@@ -473,26 +455,6 @@ export function useBalanceProviderStatus() {
   });
 }
 
-export function useBalanceProviderConnections() {
-  const userId = useUserId();
-  return useQuery({
-    queryKey: queryKeys.balanceProviderConnections(userId),
-    queryFn: () => api.balanceProviderConnections(userId),
-    enabled: !!userId,
-    ...operationalQueryPolicy,
-  });
-}
-
-export function useBalanceProviderMappings(providerType?: string) {
-  const userId = useUserId();
-  return useQuery({
-    queryKey: queryKeys.balanceProviderMappings(userId, providerType),
-    queryFn: () => api.balanceProviderMappings(userId, providerType),
-    enabled: !!userId,
-    ...operationalQueryPolicy,
-  });
-}
-
 export function useBalanceProviderDiscoveredAccounts(providerType?: string) {
   const userId = useUserId();
   return useQuery({
@@ -531,15 +493,6 @@ export function useRequestBalanceProviderConsent() {
   });
 }
 
-export function useRevokeBalanceProviderConsent() {
-  const userId = useUserId();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (providerType: string) => api.revokeBalanceProviderConsent(userId, providerType),
-    onSuccess: () => invalidateBalanceProviderDependents(queryClient, userId),
-  });
-}
-
 export function useMapBalanceProviderAccount() {
   const userId = useUserId();
   const queryClient = useQueryClient();
@@ -549,16 +502,6 @@ export function useMapBalanceProviderAccount() {
         provider_type: payload.providerType,
         provider_account_id: payload.providerAccountId,
       }),
-    onSuccess: () => invalidateBalanceProviderDependents(queryClient, userId),
-  });
-}
-
-export function useUnmapBalanceProviderAccount() {
-  const userId = useUserId();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: { accountId: string; providerType: string }) =>
-      api.unmapBalanceProviderAccount(userId, payload.accountId, payload.providerType),
     onSuccess: () => invalidateBalanceProviderDependents(queryClient, userId),
   });
 }
@@ -634,16 +577,6 @@ export function useAccountBalanceForecast(accountId?: string, horizonDays = 30, 
   });
 }
 
-export function useAccountBalanceReconciliations(accountId?: string) {
-  const userId = useUserId();
-  return useQuery({
-    queryKey: queryKeys.balanceReconciliations(userId, accountId ?? ''),
-    queryFn: () => api.accountBalanceReconciliations(userId, accountId!),
-    enabled: !!userId && !!accountId,
-    ...financialQueryPolicy,
-  });
-}
-
 export function useCardDueRunway(accountId?: string) {
   const userId = useUserId();
   return useQuery({
@@ -680,26 +613,6 @@ export function useCardPortfolioPaymentPlan(enabled = true) {
     queryKey: queryKeys.cardPortfolioPaymentPlan(userId),
     queryFn: () => api.cardPortfolioPaymentPlan(userId),
     enabled: !!userId && enabled,
-    ...financialQueryPolicy,
-  });
-}
-
-export function useAccountBalanceForecastSnapshots(accountId?: string) {
-  const userId = useUserId();
-  return useQuery({
-    queryKey: queryKeys.balanceForecastSnapshots(userId, accountId ?? ''),
-    queryFn: () => api.accountBalanceForecastSnapshots(userId, accountId!),
-    enabled: !!userId && !!accountId,
-    ...financialQueryPolicy,
-  });
-}
-
-export function useAccountBalanceForecastOutcomes(accountId?: string) {
-  const userId = useUserId();
-  return useQuery({
-    queryKey: queryKeys.balanceForecastOutcomes(userId, accountId ?? ''),
-    queryFn: () => api.accountBalanceForecastOutcomes(userId, accountId!),
-    enabled: !!userId && !!accountId,
     ...financialQueryPolicy,
   });
 }

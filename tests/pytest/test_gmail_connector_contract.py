@@ -99,7 +99,9 @@ async def test_query_pagination_respects_limit_and_page_tokens():
         ]
     )
 
-    refs = await GmailConnector._list_message_refs_by_query(FakeService(messages), "query", 3)
+    refs, _ = await GmailConnector._list_message_refs_by_query_with_metadata(
+        FakeService(messages), "query", 3
+    )
 
     assert [ref["id"] for ref in refs] == ["1", "2", "3"]
     assert [call["maxResults"] for call in messages.list_calls] == [3, 1]
@@ -115,7 +117,9 @@ async def test_query_pagination_rejects_repeated_page_token():
     )
 
     with pytest.raises(RuntimeError, match="repeated a page token"):
-        await GmailConnector._list_message_refs_by_query(FakeService(messages), "query", None)
+        await GmailConnector._list_message_refs_by_query_with_metadata(
+            FakeService(messages), "query", None
+        )
 
 
 async def test_message_conversion_isolates_unknown_per_message_failures():

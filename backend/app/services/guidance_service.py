@@ -57,7 +57,6 @@ from app.services.transaction_aggregates import (
 )
 
 RULESET_VERSION = "pfis-guidance-3"
-QUERY_PLAN_VERSION = "pfis-guidance-query-plan-1"
 SUPPORTED_EXAMPLES = [
     "How much did I spend this month?",
     "What is my current bank balance?",
@@ -667,34 +666,6 @@ class GuidanceService:
             ruleset_version=RULESET_VERSION,
         )
 
-    @staticmethod
-    def _asks_card_portfolio_payment_plan(query: str) -> bool:
-        """Recognize explicit comparisons of minimum- and total-due plans."""
-
-        plan = GuidanceService._query_plan(query)
-        return plan is not None and plan.intent == GuidanceIntent.CARD_PORTFOLIO_PAYMENT_PLAN
-
-    @staticmethod
-    def _asks_card_due_affordability(query: str) -> bool:
-        """Recognize card-payment questions that require a due-date runway."""
-
-        plan = GuidanceService._query_plan(query)
-        return plan is not None and plan.intent == GuidanceIntent.CARD_DUE_AFFORDABILITY
-
-    @staticmethod
-    def _asks_card_portfolio_upcoming(query: str) -> bool:
-        """Recognize explicit cross-card upcoming-state questions."""
-
-        plan = GuidanceService._query_plan(query)
-        return plan is not None and plan.intent == GuidanceIntent.CARD_PORTFOLIO_UPCOMING
-
-    @staticmethod
-    def _asks_card_upcoming_state(query: str) -> bool:
-        """Recognize dated card-next-state questions without broad generation."""
-
-        plan = GuidanceService._query_plan(query)
-        return plan is not None and plan.intent == GuidanceIntent.CARD_UPCOMING_STATE
-
     async def _card_portfolio_upcoming_query(
         self,
         user_id: str,
@@ -990,19 +961,6 @@ class GuidanceService:
             temporal_scope="current_card_cycle",
             evidence_cutoff=upcoming.as_of,
         )
-
-    @staticmethod
-    def _asks_current_position(query: str) -> bool:
-        """Recognize questions that must use position evidence, not spend totals."""
-
-        plan = GuidanceService._query_plan(query)
-        return plan is not None and plan.intent in {
-            GuidanceIntent.BANK_POSITION,
-            GuidanceIntent.CARD_POSITION,
-            GuidanceIntent.CARD_POSITIONS,
-            GuidanceIntent.SAFE_TO_SPEND,
-            GuidanceIntent.CURRENT_NET_WORTH,
-        }
 
     async def _card_due_affordability_query(
         self,

@@ -13,6 +13,7 @@ from app.schemas.guidance import RecommendationOutcomeCreate, RecommendationStat
 from app.services import guidance_service as guidance_module
 from app.services.card_due_runway_service import CardDueRunwayService
 from app.services.financial_position_service import FinancialPositionService
+from app.services.guidance.query_planner import GuidanceIntent
 from app.services.guidance_service import GuidanceService
 
 
@@ -110,10 +111,22 @@ def test_query_plan_uses_specific_card_and_merchant_intents(query, intent, merch
 
 
 def test_query_classifier_rejects_ambiguous_card_phrases_without_card_terms():
-    assert GuidanceService._asks_card_due_affordability("pay my bill") is False
-    assert GuidanceService._asks_card_portfolio_payment_plan("compare payment plans") is False
-    assert GuidanceService._asks_card_portfolio_upcoming("what is due across accounts") is False
-    assert GuidanceService._asks_card_upcoming_state("what happens next") is False
+    assert (
+        getattr(GuidanceService._query_plan("pay my bill"), "intent", None)
+        != GuidanceIntent.CARD_DUE_AFFORDABILITY
+    )
+    assert (
+        getattr(GuidanceService._query_plan("compare payment plans"), "intent", None)
+        != GuidanceIntent.CARD_PORTFOLIO_PAYMENT_PLAN
+    )
+    assert (
+        getattr(GuidanceService._query_plan("what is due across accounts"), "intent", None)
+        != GuidanceIntent.CARD_PORTFOLIO_UPCOMING
+    )
+    assert (
+        getattr(GuidanceService._query_plan("what happens next"), "intent", None)
+        != GuidanceIntent.CARD_UPCOMING_STATE
+    )
     assert GuidanceService._query_plan("tell me a joke") is None
 
 

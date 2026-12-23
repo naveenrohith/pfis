@@ -32,10 +32,6 @@ _running_stale_seconds = 3600
 CredentialSnapshot = tuple[str | None, str | None]
 
 
-def get_running_auto_sync_count() -> int:
-    return len(_running_account_ids)
-
-
 async def stop_auto_sync_for_account(
     gmail_account_id: str,
 ) -> bool:

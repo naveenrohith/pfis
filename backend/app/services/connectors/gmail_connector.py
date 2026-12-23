@@ -256,17 +256,6 @@ class GmailConnector:
         return str(history_id) if history_id else None
 
     @staticmethod
-    async def _list_message_refs_by_query(
-        service, query: str, max_results: int | None
-    ) -> list[dict]:
-        """Return message refs while preserving the legacy list-only helper contract."""
-
-        messages, _ = await GmailConnector._list_message_refs_by_query_with_metadata(
-            service, query, max_results
-        )
-        return messages
-
-    @staticmethod
     async def _list_message_refs_by_query_with_metadata(
         service, query: str, max_results: int | None
     ) -> tuple[list[dict], dict[str, int | float | bool]]:
