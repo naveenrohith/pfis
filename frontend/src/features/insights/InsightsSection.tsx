@@ -19,6 +19,7 @@ import {
 import { useDashboardUi } from '@/app/DashboardUiContext';
 import { ChartFrame } from '@/components/system';
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { EmptyState, Skeleton } from '@/components/ui/Skeleton';
 import { ExplainAction } from '@/features/ai/ExplainAction';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -39,6 +40,7 @@ import {
   formatChartDate,
   formatCurrency,
   formatDate,
+  humanizeCode,
 } from '@/lib/format';
 import type { ExplainPayload, MonthlySnapshotResponse } from '@/lib/types';
 
@@ -99,49 +101,37 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
         userId={user?.id}
       />
 
-      <header className="grid gap-4 border-b border-border/70 pb-5 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold text-intelligence">Spending comparison</p>
-          <h2 className="mt-2 text-pretty text-lg font-semibold">{conclusion}</h2>
+      <header className="flex flex-col gap-1 border-b border-border pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground">Spending comparison</p>
+          <h2 className="mt-1 text-pretty text-lg font-semibold tracking-tight">{conclusion}</h2>
         </div>
-        <div className="text-sm leading-6 text-muted-foreground lg:max-w-xs">
+        <p className="text-sm text-muted-foreground">
           {spend == null || income == null ? (
-            <p role="status">Monthly totals unavailable.</p>
+            <span role="status">Monthly totals unavailable.</span>
           ) : (
-            <p>
-              <span className="font-semibold text-foreground">
-                {formatCurrency(spend, currency)} observed spend
+            <>
+              <span className="money-value font-medium text-foreground">
+                {formatCurrency(spend, currency)}
               </span>{' '}
-              against {formatCurrency(income, currency)} observed income.
-            </p>
+              spent of {formatCurrency(income, currency)} income
+            </>
           )}
-          <p className="mt-2 text-xs">
-            {spendChange == null
-              ? 'There is no prior-month baseline yet.'
-              : `${formatChange(spendChange)} versus the prior month.`}
-          </p>
-        </div>
+          {' · '}
+          {spendChange == null ? 'no prior month' : `${formatChange(spendChange)} vs last month`}
+        </p>
       </header>
 
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,0.75fr)]">
         <section className="min-w-0 py-6 lg:pr-8">
-          <SectionHeading
-            title="Where the movement happened"
-            description="Daily observed debit spend. Peaks are investigation points, not balance changes."
-          />
           {hasDailySpendEvidence ? (
-            <div className="mt-6">
+            <div>
               <ChartFrame
                 title="Observed spend by day"
                 description={
                   <>
-                    <span>
-                      Daily debit spend · {currency} · {formatDate(trend[0].date)} to{' '}
-                      {formatDate(trend[trend.length - 1].date)}
-                    </span>
-                    <span className="mt-1 block font-semibold text-foreground">
-                      Takeaway: higher plotted days are investigation points, not balance changes.
-                    </span>
+                    Daily debit spend · {currency} · {formatDate(trend[0].date)} to{' '}
+                    {formatDate(trend[trend.length - 1].date)}
                   </>
                 }
                 summary={`Daily observed debit spend from ${formatDate(trend[0].date)} to ${formatDate(trend[trend.length - 1].date)}. Peaks are investigation points, not balance changes.`}
@@ -228,7 +218,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
             <EmptyState
               icon={<CalendarRange />}
               title="No debit activity this month"
-              description="There is nothing to plot for this period yet. Add or sync debit activity to build a traceable daily timeline."
+              description="Add or sync debit activity to see daily spend."
               action={
                 <Button variant="outline" onClick={() => scrollTo('transactions', 'push')}>
                   Open activity <ArrowRight className="h-4 w-4" />
@@ -244,7 +234,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
         >
           <SectionHeading
             title="Largest measured drivers"
-            description="Select a category to inspect its ledger records and confirm what shaped the month."
+            description="Select one to open its transactions."
             id="drivers-title"
           />
           {categories.length ? (
@@ -263,12 +253,12 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                           {String(index + 1).padStart(2, '0')}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold">{category.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {category.count} entries
+                          <span className="block truncate font-medium">{category.name}</span>
+                          <span className="block truncate text-sm text-muted-foreground">
+                            {category.count} {category.count === 1 ? 'entry' : 'entries'}
                             {delta?.change_pct == null
-                              ? ' · no prior baseline'
-                              : ` · ${formatChange(delta.change_pct)} vs prior month`}
+                              ? ''
+                              : ` · ${formatChange(delta.change_pct)} vs last month`}
                           </span>
                         </span>
                         <span className="money-value pl-1 text-right text-sm font-semibold">
@@ -298,7 +288,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
             </ol>
           ) : (
             <p className="mt-4 text-sm text-muted-foreground">
-              Drivers will appear after PFIS has observed classified activity.
+              Drivers appear once activity is categorized.
             </p>
           )}
         </aside>
@@ -308,23 +298,24 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
         <section className="border-t border-border/70 py-7">
           <SectionHeading
             title="Departures from your rhythm"
-            description="Material category and merchant changes against your own 24-month history, with seasonal context when repeated same-month evidence exists. These are review signals, not fraud claims."
+            description="Compared with your own history. Review signals, not fraud claims."
           />
           <div className="mt-6 grid gap-4 xl:grid-cols-2">
             {anomalies.map((anomaly) => (
               <article
                 key={anomaly.id}
-                className="rounded-2xl border border-warning/25 bg-warning/5 p-4 sm:p-5"
+                className="rounded-xl border border-border bg-card p-4 sm:p-5"
               >
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 rounded-xl bg-warning/15 p-2 text-warning">
-                    <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  </span>
+                  <AlertTriangle
+                    className="mt-1 h-4 w-4 shrink-0 text-warning"
+                    aria-hidden="true"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate font-semibold">{anomaly.label}</h3>
-                      <span className="rounded-full border border-warning/30 px-2 py-0.5 text-[0.65rem] font-semibold text-warning">
-                        {anomaly.kind}
+                      <span className="text-sm text-muted-foreground">
+                        {humanizeCode(anomaly.kind)}
                       </span>
                     </div>
                     <p className="mt-1 text-sm leading-5 text-muted-foreground">
@@ -334,34 +325,34 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                     </p>
                   </div>
                 </div>
-                <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-warning/20 pt-4 text-xs">
+                <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-sm">
                   <div>
-                    <dt className="font-semibold text-muted-foreground">Change</dt>
+                    <dt className="text-muted-foreground">Change</dt>
                     <dd className="money-value mt-1 text-sm font-semibold">
                       {formatCurrency(anomaly.delta_amount, currency)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold text-muted-foreground">History</dt>
+                    <dt className="text-muted-foreground">History</dt>
                     <dd className="mt-1 text-sm font-semibold">{anomaly.history_periods} months</dd>
                   </div>
                   <div>
-                    <dt className="font-semibold text-muted-foreground">Confidence</dt>
+                    <dt className="text-muted-foreground">Confidence</dt>
                     <dd className="mt-1 text-sm font-semibold">
                       {Math.round(anomaly.confidence * 100)}%
                     </dd>
                   </div>
                 </dl>
-                <details className="mt-4 border-t border-warning/20 pt-2 text-xs text-muted-foreground">
-                  <summary className="focus-ring cursor-pointer rounded py-2 font-semibold text-foreground">
-                    Show evidence and assumptions
-                  </summary>
-                  <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                <Disclosure
+                  summary="Evidence and assumptions"
+                  className="mt-3 border-t border-border pt-1 text-sm text-muted-foreground"
+                >
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <ul className="space-y-1.5">
                       {anomaly.evidence.map((item) => (
                         <li key={item.label} className="flex justify-between gap-3">
                           <span>{item.label}</span>
-                          <span className="font-semibold text-foreground">{item.value}</span>
+                          <span className="font-medium text-foreground">{item.value}</span>
                         </li>
                       ))}
                     </ul>
@@ -371,8 +362,8 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                       ))}
                     </ul>
                   </div>
-                </details>
-                <div className="mt-4 flex flex-wrap justify-end border-t border-warning/20 pt-4">
+                </Disclosure>
+                <div className="mt-4 flex flex-wrap justify-end border-t border-border pt-4">
                   <ExplainAction
                     userId={user?.id}
                     payload={{
@@ -391,10 +382,8 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                     }}
                   />
                 </div>
-                <div className="mt-4 border-t border-warning/20 pt-4">
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    Was this departure useful to flag?
-                  </p>
+                <div className="mt-4 border-t border-border pt-4">
+                  <p className="text-sm text-muted-foreground">Was this useful to flag?</p>
                   <div
                     className="mt-2 flex flex-wrap gap-2"
                     role="group"
@@ -434,26 +423,25 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
       ) : null}
 
       {samples.length ? (
-        <section className="border-t border-border/70 py-7">
-          <SectionHeading
-            title="Calibration sample"
-            description="PFIS also asks about ordinary activity that did not trigger an alert. These balanced labels help measure recall and false-positive rate without treating the answer as a fraud claim."
-          />
-          <div className="mt-6 grid gap-4 xl:grid-cols-2">
+        <Disclosure
+          variant="panel"
+          className="mb-6"
+          summary="Help tune alerts"
+          meta={`${samples.length} ordinary ${samples.length === 1 ? 'item' : 'items'}`}
+        >
+          <p className="text-sm text-muted-foreground">
+            Labelling activity that didn’t trigger an alert helps PFIS measure missed and false
+            alerts.
+          </p>
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
             {samples.map((sample) => (
-              <article
-                key={sample.id}
-                className="rounded-2xl border border-border/70 bg-muted/20 p-4 sm:p-5"
-              >
+              <article key={sample.id} className="rounded-lg border border-border p-4">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 rounded-xl bg-muted p-2 text-muted-foreground">
-                    <CircleAlert className="h-4 w-4" aria-hidden="true" />
-                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate font-semibold">{sample.label}</h3>
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[0.65rem] font-semibold text-muted-foreground">
-                        {sample.kind} · no alert
+                      <span className="text-sm text-muted-foreground">
+                        {humanizeCode(sample.kind)} · no alert
                       </span>
                     </div>
                     <p className="mt-1 text-sm leading-5 text-muted-foreground">
@@ -463,9 +451,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                   </div>
                 </div>
                 <div className="mt-4 border-t border-border/70 pt-4">
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    Was this ordinary activity actually material?
-                  </p>
+                  <p className="text-sm text-muted-foreground">Was this actually material?</p>
                   <div
                     className="mt-2 flex flex-wrap gap-2"
                     role="group"
@@ -501,72 +487,76 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
               </article>
             ))}
           </div>
-        </section>
+        </Disclosure>
       ) : null}
 
-      <div className="grid border-t border-border/70 lg:grid-cols-2">
-        <EvidenceList
-          icon={<Store className="h-4 w-4" />}
-          title="Merchant concentration"
-          description="Canonical merchant identities, not raw statement descriptors."
-          empty="No resolved merchant evidence yet."
-          rows={merchants.slice(0, 6).map((merchant) => ({
-            key: merchant.merchant_key,
-            label: merchant.name,
-            meta: `${merchant.transaction_count} entries · ${merchant.data_sufficiency} evidence`,
-            value: formatCurrency(merchant.total_spend, currency),
-            explainPayload: {
-              month,
-              year,
-              subject_id: merchant.merchant_key,
-              surface: 'insights_merchant',
-              title: merchant.name,
-              description: 'Merchant concentration in the selected month.',
-              metrics: {
-                total_spend: merchant.total_spend,
-                transaction_count: merchant.transaction_count,
-                avg_spend: merchant.avg_spend,
+      <Disclosure variant="panel" summary="Merchants and recurring candidates">
+        <div className="grid lg:grid-cols-2">
+          <EvidenceList
+            icon={<Store className="h-4 w-4" />}
+            title="Merchant concentration"
+            description="Canonical merchant identities, not raw statement descriptors."
+            empty="No resolved merchant evidence yet."
+            rows={merchants.slice(0, 6).map((merchant) => ({
+              key: merchant.merchant_key,
+              label: merchant.name,
+              meta: `${merchant.transaction_count} entries · ${merchant.data_sufficiency} evidence`,
+              value: formatCurrency(merchant.total_spend, currency),
+              explainPayload: {
+                month,
+                year,
+                subject_id: merchant.merchant_key,
+                surface: 'insights_merchant',
+                title: merchant.name,
+                description: 'Merchant concentration in the selected month.',
+                metrics: {
+                  total_spend: merchant.total_spend,
+                  transaction_count: merchant.transaction_count,
+                  avg_spend: merchant.avg_spend,
+                },
               },
-            },
-          }))}
-          userId={user?.id}
-        />
-        <EvidenceList
-          icon={<Repeat2 className="h-4 w-4" />}
-          title="Recurring candidates"
-          description="History-based patterns remain candidates until the evidence matures."
-          empty="No recurring pattern has enough evidence."
-          className="border-t border-border/70 lg:border-l lg:border-t-0"
-          rows={recurring.slice(0, 6).map((item) => ({
-            key: item.merchant,
-            label: item.merchant,
-            meta: `${item.status} · ${Math.round(item.confidence * 100)}% confidence`,
-            value: `${formatCurrency(item.monthly_equivalent, currency)}/mo`,
-            explainPayload: {
-              month,
-              year,
-              subject_id: item.merchant,
-              surface: 'insights_recurring',
-              title: item.merchant,
-              description: 'History-based recurring candidate in the selected month.',
-              metrics: {
-                monthly_equivalent: item.monthly_equivalent,
-                occurrences: item.occurrences,
-                confidence: item.confidence,
+            }))}
+            userId={user?.id}
+          />
+          <EvidenceList
+            icon={<Repeat2 className="h-4 w-4" />}
+            title="Recurring candidates"
+            description="History-based patterns remain candidates until the evidence matures."
+            empty="No recurring pattern has enough evidence."
+            className="border-t border-border lg:border-l lg:border-t-0 lg:pl-6"
+            rows={recurring.slice(0, 6).map((item) => ({
+              key: item.merchant,
+              label: item.merchant,
+              meta: `${item.status} · ${Math.round(item.confidence * 100)}% confidence`,
+              value: `${formatCurrency(item.monthly_equivalent, currency)}/mo`,
+              explainPayload: {
+                month,
+                year,
+                subject_id: item.merchant,
+                surface: 'insights_recurring',
+                title: item.merchant,
+                description: 'History-based recurring candidate in the selected month.',
+                metrics: {
+                  monthly_equivalent: item.monthly_equivalent,
+                  occurrences: item.occurrences,
+                  confidence: item.confidence,
+                },
               },
-            },
-          }))}
-          userId={user?.id}
-        />
-      </div>
+            }))}
+            userId={user?.id}
+          />
+        </div>
+      </Disclosure>
 
       {(workspace.data?.review_summary?.pending_count ?? 0) > 0 ? (
-        <footer className="bg-warning/7 flex flex-col gap-3 border-t border-warning/25 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-6 flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-sm leading-6">
             <CircleAlert className="mt-1 h-4 w-4 shrink-0 text-warning" />
             <span>
-              <strong>{workspace.data?.review_summary?.pending_count} unresolved records</strong>{' '}
-              can still change merchant and category conclusions.
+              <strong className="font-semibold">
+                {workspace.data?.review_summary?.pending_count} unresolved records
+              </strong>{' '}
+              could still change these conclusions.
             </span>
           </p>
           <Button variant="outline" onClick={() => scrollTo('review', 'push')}>
@@ -612,10 +602,8 @@ function MonthlySnapshotBrief({
 }) {
   if (!snapshot) {
     return (
-      <section className="mb-6 rounded-xl border border-border/70 bg-muted/25 p-5">
-        <p className="text-sm text-muted-foreground">
-          This month in brief is unavailable. The driver evidence below remains visible.
-        </p>
+      <section className="mb-6 rounded-xl border border-border p-4">
+        <p className="text-sm text-muted-foreground">Monthly brief unavailable.</p>
       </section>
     );
   }
@@ -634,113 +622,20 @@ function MonthlySnapshotBrief({
   return (
     <section
       aria-labelledby="monthly-snapshot-title"
-      className="mb-6 rounded-xl border border-intelligence/20 bg-intelligence/5 p-5 sm:p-6"
+      className="mb-6 rounded-xl border border-border bg-card p-5 sm:p-6"
     >
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.55fr)]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-intelligence">This month in brief</p>
+          <p className="text-sm text-muted-foreground">
+            This month in brief · {snapshot.transaction_count} ledger records
+          </p>
           <h2
             id="monthly-snapshot-title"
-            className="mt-2 text-pretty text-2xl font-semibold tracking-tight"
+            className="mt-1 text-pretty text-xl font-semibold tracking-tight"
           >
             {buildSnapshotHeadline(snapshot, currency)}
           </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            {snapshot.transaction_count} ledger records · {snapshot.month_label}
-          </p>
-
-          {snapshot.transaction_count > 0 && (
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <SnapshotMetric label="Income" value={formatCurrency(snapshot.income, currency)} />
-              <SnapshotMetric label="Spend" value={formatCurrency(snapshot.spend, currency)} />
-              <SnapshotMetric label="Net" value={formatCurrency(snapshot.net, currency)} />
-            </div>
-          )}
         </div>
-
-        <aside className="rounded-2xl border border-border/70 bg-card/65 p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Coverage</p>
-          <p className="mt-2 font-semibold">{coverageLabel}</p>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{coverageDetail}</p>
-        </aside>
-      </div>
-
-      <details className="mt-4">
-        <summary className="focus-ring cursor-pointer py-3 text-sm font-semibold">
-          Category, merchant and budget details
-        </summary>
-        <div className="mt-5 grid gap-3 lg:grid-cols-2">
-          <NarrativeEvidence
-            title="Top categories"
-            empty="No categorized spend is available yet."
-            rows={snapshot.top_categories.slice(0, 3).map((category) => ({
-              key: category.category_id ?? category.name,
-              label: category.name,
-              value: formatCurrency(category.total, currency),
-              detail: `${category.count} entries`,
-            }))}
-          />
-          <NarrativeEvidence
-            title="Top merchants"
-            empty="No merchant concentration is available yet."
-            rows={snapshot.top_merchants.slice(0, 3).map((merchant) => ({
-              key: merchant.name,
-              label: merchant.name,
-              value: formatCurrency(merchant.total, currency),
-              detail: `${merchant.count} entries`,
-            }))}
-          />
-        </div>
-
-        <div className="mt-4 grid gap-3 lg:grid-cols-3">
-          <SnapshotSignal
-            title="Budget status"
-            value={
-              attentionBudget
-                ? `${attentionBudget.category ?? 'A budget'} is ${attentionBudget.status.replaceAll('_', ' ')}`
-                : snapshot.budget_status.length
-                  ? 'No budget is flagged'
-                  : 'No budget evidence'
-            }
-            detail={
-              attentionBudget
-                ? `${formatCurrency(attentionBudget.actual, currency)} of ${formatCurrency(
-                    attentionBudget.limit,
-                    currency,
-                  )} observed.`
-                : 'Budget rows come directly from the monthly snapshot.'
-            }
-          />
-          <SnapshotSignal
-            title="Recurring changes"
-            value={
-              primaryRecurring?.merchant
-                ? `${primaryRecurring.merchant} is ${primaryRecurring.status ?? 'tracked'}`
-                : 'No recurring change flagged'
-            }
-            detail={
-              primaryRecurring?.monthly_equivalent == null
-                ? 'Recurring candidates remain estimates until evidence matures.'
-                : `${formatCurrency(primaryRecurring.monthly_equivalent, currency)} monthly equivalent · ${primaryRecurring.data_sufficiency ?? 'unknown'} evidence.`
-            }
-          />
-          <SnapshotSignal
-            title="Anomalies"
-            value={
-              primaryAnomaly?.label ? `${primaryAnomaly.label} needs review` : 'No anomaly flagged'
-            }
-            detail={
-              primaryAnomaly?.current_amount == null
-                ? 'PFIS found no material departure in the snapshot.'
-                : `${formatCurrency(primaryAnomaly.current_amount, currency)} observed; not a fraud claim.`
-            }
-          />
-        </div>
-      </details>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-intelligence/20 pt-4">
-        <p className="text-sm leading-6 text-muted-foreground">
-          Takeaway: {buildSnapshotTakeaway(leadCategory?.name, leadMerchant?.name, snapshot)}
-        </p>
         <ExplainAction
           userId={userId}
           payload={{
@@ -759,15 +654,103 @@ function MonthlySnapshotBrief({
           }}
         />
       </div>
+
+      {snapshot.transaction_count > 0 && (
+        <dl className="mt-5 grid grid-cols-3 divide-x divide-border border-y border-border py-3">
+          <SnapshotMetric label="Income" value={formatCurrency(snapshot.income, currency)} />
+          <SnapshotMetric label="Spend" value={formatCurrency(snapshot.spend, currency)} />
+          <SnapshotMetric label="Net" value={formatCurrency(snapshot.net, currency)} />
+        </dl>
+      )}
+
+      <p className="mt-4 text-sm text-muted-foreground">
+        {buildSnapshotTakeaway(leadCategory?.name, leadMerchant?.name, snapshot)}
+      </p>
+
+      <Disclosure
+        className="mt-2"
+        summary="Coverage, budgets and recurring changes"
+        meta={coverageLabel}
+      >
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{coverageLabel}</span> · {coverageDetail}
+        </p>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          <NarrativeEvidence
+            title="Top categories"
+            empty="No categorized spend yet."
+            rows={snapshot.top_categories.slice(0, 3).map((category) => ({
+              key: category.category_id ?? category.name,
+              label: category.name,
+              value: formatCurrency(category.total, currency),
+              detail: `${category.count} entries`,
+            }))}
+          />
+          <NarrativeEvidence
+            title="Top merchants"
+            empty="No merchant concentration yet."
+            rows={snapshot.top_merchants.slice(0, 3).map((merchant) => ({
+              key: merchant.name,
+              label: merchant.name,
+              value: formatCurrency(merchant.total, currency),
+              detail: `${merchant.count} entries`,
+            }))}
+          />
+        </div>
+        <dl className="mt-4 grid gap-3 text-sm lg:grid-cols-3">
+          <SnapshotSignal
+            title="Budget status"
+            value={
+              attentionBudget
+                ? `${attentionBudget.category ?? 'A budget'} is ${attentionBudget.status.replaceAll('_', ' ')}`
+                : snapshot.budget_status.length
+                  ? 'No budget is flagged'
+                  : 'No budget evidence'
+            }
+            detail={
+              attentionBudget
+                ? `${formatCurrency(attentionBudget.actual, currency)} of ${formatCurrency(
+                    attentionBudget.limit,
+                    currency,
+                  )} observed.`
+                : undefined
+            }
+          />
+          <SnapshotSignal
+            title="Recurring changes"
+            value={
+              primaryRecurring?.merchant
+                ? `${primaryRecurring.merchant} is ${primaryRecurring.status ?? 'tracked'}`
+                : 'No recurring change flagged'
+            }
+            detail={
+              primaryRecurring?.monthly_equivalent == null
+                ? undefined
+                : `${formatCurrency(primaryRecurring.monthly_equivalent, currency)}/mo · ${primaryRecurring.data_sufficiency ?? 'unknown'} evidence`
+            }
+          />
+          <SnapshotSignal
+            title="Anomalies"
+            value={
+              primaryAnomaly?.label ? `${primaryAnomaly.label} needs review` : 'No anomaly flagged'
+            }
+            detail={
+              primaryAnomaly?.current_amount == null
+                ? undefined
+                : `${formatCurrency(primaryAnomaly.current_amount, currency)} observed`
+            }
+          />
+        </dl>
+      </Disclosure>
     </section>
   );
 }
 
 function SnapshotMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border/70 bg-card/70 p-3">
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className="money-value mt-1 text-lg font-semibold">{value}</p>
+    <div className="min-w-0 px-3 first:pl-0">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="money-value mt-0.5 truncate text-lg font-semibold">{value}</dd>
     </div>
   );
 }
@@ -782,15 +765,15 @@ function NarrativeEvidence({
   rows: Array<{ key: string; label: string; value: string; detail: string }>;
 }) {
   return (
-    <section className="rounded-2xl border border-border/70 bg-card/55 p-4">
+    <section className="rounded-lg border border-border p-4">
       <h3 className="text-sm font-semibold">{title}</h3>
       {rows.length ? (
         <ul className="mt-3 grid gap-2">
           {rows.map((row) => (
             <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 text-sm">
               <span className="min-w-0">
-                <span className="block truncate font-semibold">{row.label}</span>
-                <span className="block truncate text-xs text-muted-foreground">{row.detail}</span>
+                <span className="block truncate font-medium">{row.label}</span>
+                <span className="block truncate text-muted-foreground">{row.detail}</span>
               </span>
               <span className="money-value font-semibold">{row.value}</span>
             </li>
@@ -810,14 +793,14 @@ function SnapshotSignal({
 }: {
   title: string;
   value: string;
-  detail: string;
+  detail?: string;
 }) {
   return (
-    <section className="rounded-2xl border border-border/70 bg-card/55 p-4">
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="mt-2 text-sm font-semibold">{value}</p>
-      <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
-    </section>
+    <div className="rounded-lg border border-border p-4">
+      <dt className="text-muted-foreground">{title}</dt>
+      <dd className="mt-1 font-medium">{value}</dd>
+      {detail ? <dd className="mt-0.5 text-muted-foreground">{detail}</dd> : null}
+    </div>
   );
 }
 
@@ -845,21 +828,21 @@ function EvidenceList({
   className?: string;
 }) {
   return (
-    <section className={`py-7 ${className}`}>
-      <h3 className="flex items-center gap-2 text-lg font-semibold">
-        <span className="text-intelligence">{icon}</span> {title}
+    <section className={`py-4 ${className}`}>
+      <h3 className="flex items-center gap-2 font-semibold">
+        <span className="text-muted-foreground">{icon}</span> {title}
       </h3>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       {rows.length ? (
-        <div className="mt-5 divide-y divide-border/65">
+        <div className="mt-3 divide-y divide-border">
           {rows.map((row) => (
             <div
               key={row.key}
               className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-2"
             >
               <span className="min-w-0">
-                <span className="block truncate font-semibold">{row.label}</span>
-                <span className="block truncate text-xs text-muted-foreground">{row.meta}</span>
+                <span className="block truncate font-medium">{row.label}</span>
+                <span className="block truncate text-sm text-muted-foreground">{row.meta}</span>
               </span>
               <span className="flex flex-wrap items-center justify-end gap-2">
                 <span className="money-value whitespace-nowrap text-sm font-semibold">
@@ -897,12 +880,11 @@ function buildSnapshotTakeaway(
   merchant: string | undefined,
   snapshot: MonthlySnapshotResponse,
 ): string {
-  if (snapshot.transaction_count === 0)
-    return 'connect or import activity before reading patterns.';
-  if (category && merchant) return `${category} and ${merchant} are the first places to inspect.`;
-  if (category) return `${category} is the first category to inspect.`;
-  if (merchant) return `${merchant} is the first merchant to inspect.`;
-  return 'PFIS has totals but not enough ranked evidence yet.';
+  if (snapshot.transaction_count === 0) return 'Connect or import activity to see patterns.';
+  if (category && merchant) return `Start with ${category} and ${merchant}.`;
+  if (category) return `Start with ${category}.`;
+  if (merchant) return `Start with ${merchant}.`;
+  return 'Totals are in; rankings need more activity.';
 }
 
 function buildCoverageDetail(coverage: MonthlySnapshotResponse['coverage']): string {

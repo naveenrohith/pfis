@@ -54,11 +54,11 @@ vi.mock('@/features/workspace/queries', () => ({
 
 describe('Merchant intelligence evidence', () => {
   it('shows recurrence maturity and private learned mappings', () => {
-    render(<MerchantIntelligenceSection embedded />);
+    render(<MerchantIntelligenceSection />);
 
-    expect(screen.getByText('Confirmed Rhythm')).toBeInTheDocument();
-    expect(screen.getByText('94%')).toBeInTheDocument();
-    expect(screen.getByText('Learned From Your Corrections')).toBeInTheDocument();
+    expect(screen.getByText('Recurring')).toBeInTheDocument();
+    expect(screen.getByText('Cadence confidence 94%')).toBeInTheDocument();
+    expect(screen.getByText('Learned from your corrections')).toBeInTheDocument();
     expect(screen.getByText(/STRM HOUSE BLR 4921/)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Forget learned mapping for STRM HOUSE BLR 4921' }),

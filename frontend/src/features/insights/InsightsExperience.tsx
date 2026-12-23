@@ -39,8 +39,8 @@ export function InsightsExperience() {
       <div className="animate-fade-in">
         <Suspense fallback={<SectionSkeleton label={view} />}>
           {view === 'insights' ? <InsightsSection embedded /> : null}
-          {view === 'categories' ? <CategoryIntelligenceSection embedded /> : null}
-          {view === 'merchants' ? <MerchantIntelligenceSection embedded /> : null}
+          {view === 'categories' ? <CategoryIntelligenceSection /> : null}
+          {view === 'merchants' ? <MerchantIntelligenceSection /> : null}
         </Suspense>
       </div>
     </div>

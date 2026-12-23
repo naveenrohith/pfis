@@ -163,7 +163,10 @@ describe('Insights investigation layout', () => {
     render(<InsightsSection embedded />);
 
     expect(screen.getByRole('heading', { name: /negative net movement/i })).toBeInTheDocument();
-    expect(screen.getByText('Incomplete month')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Coverage, budgets and recurring changes/ }),
+    );
+    expect(screen.getAllByText('Incomplete month').length).toBeGreaterThan(0);
     expect(screen.getByText(/latest ledger activity/)).toBeInTheDocument();
     expect(screen.getByText(/Top categories/)).toBeInTheDocument();
     expect(screen.getByText(/Budget status/)).toBeInTheDocument();
@@ -180,7 +183,7 @@ describe('Insights investigation layout', () => {
       'category-food',
     );
     expect(leadingDriver).toHaveTextContent('4 entries');
-    expect(leadingDriver).toHaveTextContent('+65.8% vs prior month');
+    expect(leadingDriver).toHaveTextContent('+65.8% vs last month');
     expect(screen.queryByRole('heading', { name: 'Ranked drivers' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Observed spend by day' })).toBeInTheDocument();
     expect(
@@ -190,6 +193,7 @@ describe('Insights investigation layout', () => {
     expect(
       screen.getByRole('table', { name: 'Daily observed debit spend and entry count' }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Merchants and recurring candidates' }));
     expect(screen.getByText('Merchant concentration')).toBeInTheDocument();
     expect(
       screen.getAllByText(longMerchant).some((node) => node.classList.contains('truncate')),
