@@ -22,7 +22,9 @@ closed. Backend API changes need to support only the typed React client.
   labelled controls, and visible focus states.
 - `npm run build`, `npm run test`, and `npm run lint` must pass; CI enforces all
   three (`.github/workflows/ci.yml`, `frontend` job).
-- Group product features through the workspace model in `docs/ui-ux-masterplan.md`.
+- Group product features through the workspace model in `docs/ui-ux-masterplan.md`;
+  `src/app/workspaceNavigation.ts` is the single source of truth for destinations, views and aliases.
+- Follow `docs/design-system.md` for tokens, typography, spacing, shared components and content rules.
 - Preserve existing section hashes when reorganizing navigation or cross-feature actions.
 - Use the official shadcn MCP server for component research, but retain existing PFIS primitives
   when they already meet accessibility and interaction requirements.
@@ -34,7 +36,7 @@ closed. Backend API changes need to support only the typed React client.
 
 The canonical UI retains React, Vite, Tailwind 3, React Query, Recharts, Lucide,
 PFIS theme/toast providers, and the existing primitives. Approved additions are
-Inter variable font, Motion, cmdk, React Hook Form, Zod/resolvers, TanStack
+Manrope variable font, Motion, cmdk, React Hook Form, Zod/resolvers, TanStack
 Table, and dnd-kit. Feature-heavy dialogs and workspaces are lazy loaded.
 
 Run `npm run test:e2e` for Playwright and axe checks after the full app is

@@ -3,6 +3,26 @@
 PFIS is evolving from a long dashboard into a financial decision workspace. The canonical React UI groups
 features by the decisions users are trying to make while preserving existing section hashes and API contracts.
 
+Visual and component standards live in [design-system.md](design-system.md). Superseded UI/UX plans and
+reports are kept for history in [archive/](archive/).
+
+## Passbook revamp record (December 2026)
+
+The third UI revamp (branch `ui/revamp-v3`) addressed the root causes behind the earlier efforts drifting:
+no content budget, no single owner for page structure, and provenance caveats rendered as prose. It put
+navigation governance and shared primitives before screens. No API, schema or financial-calculation change
+was made, and every existing section hash still resolves.
+
+| Part | Scope |
+|---|---|
+| 1 · Foundation | Cool "Passbook" tokens, weight/size discipline, `Section`, `Panel`, `Money`, `SettlementLine`, `Stat`, `Disclosure`, `Callout`, `Menu`, skeleton/empty/error states; single navigation model in `workspaceNavigation.ts`; Today rebuilt as one page |
+| 2 · App shell | Sidebar with nested views, one 64px top bar (title, period, search, attention bell, account menu), mobile tab bar; second header bar and demo strip removed |
+| 3 · Activity | Ledger and Review only; Timeline folded into "group by day"; review form reordered with Split collapsed |
+| 4 · Plan | Eight tabs reduced to five views; Cards split from one 2.9k-line component into `features/plan/cards/*` modules |
+| 5 · Insights | Ranked category and merchant lists; anomalies, calibration and recurring candidates behind disclosures |
+| 6 · Settings | Connections, Statements (stepped upload), Preferences, Privacy & data, Advanced; diagnostics moved to Advanced |
+| 7 · Cross-cutting | Remaining tinted heroes, raw `<details>`, bespoke pulse loaders and legacy title components replaced by shared primitives; Auth restyled |
+
 ## Quiet-ledger overhaul record
 
 The September 2026 overhaul is implemented on `codex/pfis-uiux-overhaul`, branched from
@@ -64,18 +84,24 @@ authorized action.
 
 ## Workspace Model
 
-| Workspace | Sections | User outcome |
-|---|---|---|
-| Today | Brief, “Why it changed,” and Actions follow-up views; one priority action and two supporting signals on the brief | Understand the month, inspect its evidence, then review outcomes separately |
-| Activity | Transactions, Review, Timeline | Inspect the ledger and resolve uncertainty |
-| Plan | Safe to spend, Position, Commitments, Outlook; Cards lives within Commitments and Budgets within Outlook | Move from current position to deliberate financial choices without six competing first-level tabs |
-| Insights | Drivers, Categories, Merchants | Explain what changed and rank the evidence behind it |
-| Data & settings | Connections, Statements, Preferences & privacy, Diagnostics | Control sources, privacy, recovery, and technical health |
+`frontend/src/app/workspaceNavigation.ts` is the single source of truth for destinations, views, labels,
+period scope and legacy aliases. The sidebar, mobile tabs, top bar and command palette all read from it.
 
-Desktop navigation uses a persistent workspace sidebar. Mobile navigation uses five persistent bottom tabs plus
-a global quick-add action.
-Existing hashes such as `#review` and `#transactions` activate the owning workspace before scrolling to the
-requested section.
+| Destination | Question | Views (hash) | Period |
+|---|---|---|---|
+| Today | Am I okay this month? | Single page (`#overview`) | Month |
+| Activity | What happened to my money? | Transactions (`#transactions`), Review (`#review`) | Month |
+| Plan | What can I safely do next? | Safe to spend (`#cash-plan`), Budgets (`#budgets`), Accounts (`#networth`), Cards (`#cards`), Commitments (`#obligations`) | As of / month for Budgets |
+| Insights | Why did it change? | Drivers (`#insights`), Categories (`#categories`), Merchants (`#merchants`) | Month |
+| Settings | Are my sources right, and how is my data handled? | Connections (`#inbox`), Statements (`#statements`), Preferences (`#settings`), Privacy & data (`#privacy`), Advanced (`#pipeline`) | None |
+
+Retired views resolve through `SECTION_ALIASES`: `#recommendations` → Today, `#guidance` → Insights › Drivers,
+`#timeline` → Transactions (grouped by day), `#analytics` → Safe to spend › Forecast, `#liabilities` →
+Accounts, `#household` → Commitments. Workspace aliases `home`, `understand`, `act` and `system` are unchanged.
+Card deep links (`#cards?card=…&view=…`) are preserved.
+
+Desktop (≥1024px) shows the sidebar with nested views; tablet shows an icon rail; mobile (<768px) shows five
+bottom tabs plus Quick add, with view tabs at the top of the page.
 
 ## MCP Workflow
 
@@ -185,7 +211,7 @@ performance, privacy, and maintenance review before adoption. Never copy a block
 - [ ] Phase 13 gate: complete privacy, provider, consent, and cost review before connected accounts or analytics.
 
 The locked scope, research evidence, exit criteria, and phase sequencing are documented in
-[ui-ux-next-level-roadmap.md](ui-ux-next-level-roadmap.md).
+[archive/ui-ux-next-level-roadmap.md](archive/ui-ux-next-level-roadmap.md).
 
 ## Release Gates
 
