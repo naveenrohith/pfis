@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.intelligence import EvidenceItem
+from app.schemas.validation import reject_explicit_null
 
 SourceKind = Literal["manual", "email", "statement", "connector"]
 ReviewOutcome = Literal["matched", "newly_imported", "ignored_by_rule", "needs_review"]
@@ -40,6 +41,10 @@ class CommitmentUpdate(BaseModel):
     cadence: Literal["weekly", "monthly", "quarterly", "annual"] | None = None
     confirmed: bool | None = None
     is_active: bool | None = None
+
+    reject_null_fields = reject_explicit_null(
+        "label", "amount", "due_date", "confirmed", "is_active"
+    )
 
 
 class CommitmentResponse(CommitmentCreate):
@@ -124,6 +129,10 @@ class ReservePlanUpdate(BaseModel):
     monthly_allocation: Decimal | None = Field(None, gt=0, max_digits=18, decimal_places=2)
     approved: bool | None = None
     is_active: bool | None = None
+
+    reject_null_fields = reject_explicit_null(
+        "label", "target_amount", "due_date", "monthly_allocation", "approved", "is_active"
+    )
 
 
 class ReservePlanResponse(ReservePlanCreate):

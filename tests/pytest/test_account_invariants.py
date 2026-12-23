@@ -885,3 +885,42 @@ async def test_user_approved_account_link_rule_repairs_only_uncorrected_history(
     denied = await client.get(f"/api/account-link-rules?user_id={other['id']}")
     denied.raise_for_status()
     assert denied.json() == []
+
+
+@pytest.mark.asyncio
+async def test_account_patch_rejects_null_required_fields(client: AsyncClient):
+    user = await create_user(client, "account-null-patch")
+    account = await _create_account(client, user["id"], "3131")
+    for field in ("institution_name", "account_type", "masked_number", "currency", "is_active"):
+        response = await client.patch(
+            f"/api/accounts/{account['id']}?user_id={user['id']}", json={field: None}
+        )
+        assert response.status_code == 422, field
+
+
+@pytest.mark.asyncio
+async def test_cash_pocket_balance_subtracts_cash_moved_back_to_bank(client: AsyncClient):
+    user = await create_user(client, "cash-pocket-out")
+    bank = await _create_account(client, user["id"], "4141")
+    cash = await _create_account(client, user["id"], "pocket", account_type="cash")
+    today = date.today().isoformat()
+    for source, target, amount in ((bank, cash, 1000), (cash, bank, 600)):
+        response = await client.post(
+            f"/api/transfers?user_id={user['id']}",
+            json={
+                "from_account_id": source["id"],
+                "to_account_id": target["id"],
+                "amount": amount,
+                "currency": "INR",
+                "transaction_date": today,
+                "payment_rail": "atm" if source is bank else "transfer",
+            },
+        )
+        assert response.status_code == 201, response.text
+
+    pocket = await client.get(f"/api/accounts/{cash['id']}/cash-pocket?user_id={user['id']}")
+    pocket.raise_for_status()
+    assert pocket.json()["transfers_in"] == 1000
+    assert pocket.json()["transfers_out"] == 600
+    assert pocket.json()["cash_spend"] == 0
+    assert pocket.json()["balance"] == 400

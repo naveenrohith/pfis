@@ -329,3 +329,22 @@ async def test_net_worth_and_transfer_exclusion(client):
     listed = await client.get(f"/api/transactions/?user_id={user['id']}")
     assert len(listed.json()) == 2
     assert all(item["is_transfer"] for item in listed.json())
+
+
+@pytest.mark.asyncio
+async def test_dashboard_preferences_reject_future_layout_and_null_required_fields(client):
+    user = await create_user(client, "preferences-validation")
+    path = f"/api/preferences/dashboard?user_id={user['id']}"
+    saved = await client.patch(
+        path, json={"widgets": [{"id": "spent", "visible": True, "size": "large"}]}
+    )
+    saved.raise_for_status()
+
+    future = await client.patch(path, json={"layout_version": 99})
+    assert future.status_code == 422
+    for field in ("theme", "density", "briefing_cadence", "layout_version"):
+        response = await client.patch(path, json={field: None})
+        assert response.status_code == 422, field
+
+    current = await client.get(path)
+    assert current.json()["widgets"] == [{"id": "spent", "visible": True, "size": "large"}]

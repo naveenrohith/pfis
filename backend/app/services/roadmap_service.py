@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal, cast
 
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -289,22 +290,30 @@ class RoadmapService:
         return True
 
     def _validate_card_calendar_event(self, event: CardCalendarEvent) -> None:
-        CardCalendarItemCreate.model_validate(
-            {
-                "event_type": event.event_type,
-                "label": event.label,
-                "event_date": event.event_date,
-                "source_kind": event.source_kind,
-                "source_label": event.source_label,
-                "source_identifier": event.source_identifier,
-                "annual_fee_amount": event.annual_fee_amount,
-                "fee_reversal_condition": event.fee_reversal_condition,
-                "fee_reversal_status": event.fee_reversal_status,
-                "milestone_spend_target": event.milestone_spend_target,
-                "milestone_period_start": event.milestone_period_start,
-                "milestone_period_end": event.milestone_period_end,
-            }
-        )
+        try:
+            CardCalendarItemCreate.model_validate(
+                {
+                    "event_type": event.event_type,
+                    "label": event.label,
+                    "event_date": event.event_date,
+                    "source_kind": event.source_kind,
+                    "source_label": event.source_label,
+                    "source_identifier": event.source_identifier,
+                    "annual_fee_amount": event.annual_fee_amount,
+                    "fee_reversal_condition": event.fee_reversal_condition,
+                    "fee_reversal_status": event.fee_reversal_status,
+                    "milestone_spend_target": event.milestone_spend_target,
+                    "milestone_period_start": event.milestone_period_start,
+                    "milestone_period_end": event.milestone_period_end,
+                }
+            )
+        except ValidationError as exc:
+            messages = []
+            for error in exc.errors(include_url=False, include_input=False):
+                message = str(error["msg"]).removeprefix("Value error, ")
+                location = ".".join(str(part) for part in error["loc"])
+                messages.append(f"{location}: {message}" if location else message)
+            raise ValueError("; ".join(messages)) from None
 
     async def _card_calendar_response(self, event: CardCalendarEvent) -> CardCalendarItemResponse:
         progress = None
@@ -704,7 +713,8 @@ class RoadmapService:
         if settlement is None:
             return None
         settlement.status = data.status
-        settlement.note = data.note
+        if "note" in data.model_fields_set:
+            settlement.note = data.note
         await self.db.commit()
         await self.db.refresh(settlement)
         return HouseholdSettlementResponse.model_validate(settlement)

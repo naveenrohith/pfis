@@ -58,7 +58,7 @@ async def test_preferences_service_covers_create_update_fallback_and_reset():
     created = await PreferencesService(created_db).update(
         "user-1",
         DashboardPreferenceUpdate(
-            layout_version=2,
+            layout_version=1,
             widgets=[DashboardWidget(id="custom", visible=True, size="large")],
             theme="dark",
             density="compact",
@@ -68,9 +68,24 @@ async def test_preferences_service_covers_create_update_fallback_and_reset():
         ),
     )
     assert created.theme == "dark"
-    assert created.widgets[0].id == "spent"
+    assert created.widgets[0].id == "custom"
     assert created.favorites == ["merchant:Amazon"]
     assert created_db.commit_count == 1
+
+    stale = DashboardPreference(
+        user_id="user-1",
+        layout_version=0,
+        widgets_json=json.dumps([{"id": "custom", "visible": True, "size": "large"}]),
+        favorites_json="[]",
+        theme="system",
+        density="comfortable",
+        briefing_cadence="daily",
+        onboarding_goal="budgeting",
+        updated_at=None,
+    )
+    stale_response = PreferencesService(_PreferencesDb())._response("user-1", stale)
+    assert stale_response.widgets[0].id == "spent"
+    assert stale_response.layout_version == 1
 
     existing = DashboardPreference(
         user_id="user-1",

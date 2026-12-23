@@ -722,6 +722,23 @@ class TransactionService:
             fields = ", ".join(sorted(attempted_transfer_fields))
             raise ValueError(f"Transfer ledger fields cannot be edited individually: {fields}")
 
+        new_amount = update_data.get("amount")
+        stale_split_count = 0
+        if new_amount is not None and Decimal(new_amount).quantize(
+            MONEY_QUANTUM
+        ) != txn.amount.quantize(MONEY_QUANTUM):
+            # Splits must always total the ledger amount, and the split API only accepts
+            # 2-20 allocations, so an amount correction invalidates the allocation set.
+            stale_split_count = int(
+                await self.db.scalar(
+                    select(func.count(TransactionSplit.id)).where(
+                        TransactionSplit.user_id == txn.user_id,
+                        TransactionSplit.transaction_id == txn.id,
+                    )
+                )
+                or 0
+            )
+
         category_id = update_data.get("category_id")
         if category_id is not None:
             category = await self.db.scalar(select(Category.id).where(Category.id == category_id))
@@ -793,6 +810,21 @@ class TransactionService:
                 txn.fingerprint = new_fingerprint
 
         await self._record_corrections(txn.id, changed_fields)
+        if stale_split_count:
+            await self.db.execute(
+                delete(TransactionSplit).where(
+                    TransactionSplit.user_id == txn.user_id,
+                    TransactionSplit.transaction_id == txn.id,
+                )
+            )
+            self.db.add(
+                UserCorrection(
+                    transaction_id=txn.id,
+                    field_corrected="splits",
+                    old_value=f"{stale_split_count} allocations",
+                    new_value="cleared after amount correction",
+                )
+            )
         learned_rule = await self._learn_from_correction(txn, set(changed_fields))
         if learned_rule is not None:
             txn.merchant_resolution_source = "user_rule"

@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.validation import reject_explicit_null
+
 
 class TransactionTypeEnum(str, Enum):
     DEBIT = "debit"
@@ -108,6 +110,16 @@ class TransactionUpdate(BaseModel):
     note: str | None = Field(None, max_length=1000)
     tags: list[str] | None = Field(None, max_length=20)
 
+    reject_null_fields = reject_explicit_null(
+        "transaction_type",
+        "payment_method",
+        "payment_rail",
+        "card_event",
+        "transaction_status",
+        "amount",
+        "reviewed_flag",
+    )
+
     @field_validator("tags")
     @classmethod
     def normalize_tags(cls, value: list[str] | None) -> list[str] | None:
@@ -139,6 +151,10 @@ class BulkTransactionUpdate(BaseModel):
     payment_method: PaymentMethodEnum | None = None
     payment_rail: PaymentRailEnum | None = None
     reviewed_flag: bool | None = None
+
+    reject_null_fields = reject_explicit_null(
+        "transaction_type", "payment_method", "payment_rail", "reviewed_flag"
+    )
 
 
 class BulkTransactionUpdateResponse(BaseModel):

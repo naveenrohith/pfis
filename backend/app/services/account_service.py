@@ -42,6 +42,16 @@ from app.services.temporal_source_history import (
 from app.services.transaction_aggregates import balance_transaction_eligible
 from app.services.transaction_service import TransactionService
 
+_ACCOUNT_IDENTITY_CONSTRAINT = "uq_financial_accounts_user_identity"
+
+
+def _is_account_identity_conflict(exc: IntegrityError) -> bool:
+    diag = getattr(exc.orig, "diag", None)
+    constraint = getattr(diag, "constraint_name", None)
+    if constraint is not None:
+        return constraint == _ACCOUNT_IDENTITY_CONSTRAINT
+    return _ACCOUNT_IDENTITY_CONSTRAINT in str(exc.orig)
+
 
 def _expected_balance_kind(account_type: str) -> BalanceKind | None:
     if account_type in {"bank", "cash", "investment"}:
@@ -404,6 +414,8 @@ class AccountService:
             await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
+            if not _is_account_identity_conflict(exc):
+                raise
             raise ValueError("This institution account already exists") from exc
         await self.db.refresh(account)
         return await self._account_response(account)
@@ -500,6 +512,8 @@ class AccountService:
             await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
+            if not _is_account_identity_conflict(exc):
+                raise
             raise ValueError("This institution account already exists") from exc
         await self.db.refresh(account)
         return await self._account_response(account)
@@ -931,6 +945,7 @@ class AccountService:
             ).all()
         )
         transfers_in = Decimal("0")
+        transfers_out = Decimal("0")
         cash_spend = Decimal("0")
         as_of: date | None = None
         for transaction in rows:
@@ -943,6 +958,9 @@ class AccountService:
             )
             if transaction.is_transfer and transaction.transaction_type == TransactionType.CREDIT:
                 transfers_in += transaction.amount
+            elif transaction.is_transfer and transaction.transaction_type == TransactionType.DEBIT:
+                # Cash deposited back into a bank leaves the pocket without being spend.
+                transfers_out += transaction.amount
             elif (
                 not transaction.is_transfer
                 and transaction.transaction_type == TransactionType.DEBIT
@@ -954,12 +972,13 @@ class AccountService:
             ):
                 cash_spend -= transaction.amount
 
-        balance = transfers_in - cash_spend
+        balance = transfers_in - transfers_out - cash_spend
         return CashPocketBalanceResponse(
             account_id=account.id,
             user_id=user_id,
             currency=account.currency,
             transfers_in=float(round(transfers_in, 2)),
+            transfers_out=float(round(transfers_out, 2)),
             cash_spend=float(round(cash_spend, 2)),
             balance=float(round(balance, 2)),
             as_of=as_of,

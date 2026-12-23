@@ -264,7 +264,10 @@ is printable and must escape or control server-rendered content.
 2. A non-transfer transaction may be allocated across 2–20 labels/categories.
 3. The API atomically replaces the allocation set only when its rounded total
    exactly equals the original transaction amount.
-4. Allocations never become new transactions. Spending, income, reports, and cash
+4. Correcting the transaction amount clears an existing allocation set (it can no
+   longer total the ledger amount) and records the clearing in correction history;
+   the user re-splits against the corrected amount.
+5. Allocations never become new transactions. Spending, income, reports, and cash
    flow continue to count the original ledger event once.
 
 ## Statement import and reconciliation

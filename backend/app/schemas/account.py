@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.validation import reject_explicit_null
+
 BalanceKind = Literal["asset", "liability"]
 AccountProductType = Literal[
     "bank", "credit_card", "loan", "pay_later", "cash", "investment", "unknown"
@@ -62,6 +64,15 @@ class FinancialAccountUpdate(BaseModel):
     masked_number: str | None = Field(None, min_length=2, max_length=32)
     currency: str | None = Field(None, pattern=r"^[A-Z]{3}$")
     is_active: bool | None = None
+
+    reject_null_fields = reject_explicit_null(
+        "institution_name",
+        "account_type",
+        "balance_kind",
+        "masked_number",
+        "currency",
+        "is_active",
+    )
 
     @field_validator("account_type", mode="before")
     @classmethod
@@ -529,6 +540,7 @@ class CashPocketBalanceResponse(BaseModel):
     user_id: str
     currency: str
     transfers_in: float = 0.0
+    transfers_out: float = 0.0
     cash_spend: float = 0.0
     balance: float = 0.0
     as_of: date | None = None
