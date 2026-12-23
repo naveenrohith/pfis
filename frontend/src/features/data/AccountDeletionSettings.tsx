@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Panel, Section } from '@/components/system/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Label } from '@/components/ui/Input';
@@ -29,24 +28,14 @@ export function AccountDeletionSettings() {
 
   return (
     <>
-      <Card className="border border-danger/30">
-        <CardHeader className="border-b border-danger/20">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 rounded-lg bg-danger/10 p-2 text-danger">
-              <Trash2 aria-hidden="true" className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <CardTitle className="text-pretty">Permanently delete your PFIS account</CardTitle>
-              <CardDescription className="mt-1 max-w-2xl text-pretty">
-                Remove your private financial workspace, source evidence, settings, login
-                identities, sessions, and connector grants. This action cannot be undone.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-5 sm:pt-6">
+      <Section
+        id="delete-account"
+        title="Delete account"
+        description="Removes your workspace, evidence, settings, sessions and Gmail access. This can’t be undone."
+      >
+        <Panel className="border-danger/30">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+            <p className="max-w-2xl text-sm text-muted-foreground">
               Shared household annotations remain auditable to other members under a non-login
               “Deleted participant” label. PFIS transfers an owned shared household before closing
               your membership.
@@ -59,8 +48,8 @@ export function AccountDeletionSettings() {
               Delete my account
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </Panel>
+      </Section>
 
       <Dialog
         open={open}
@@ -69,7 +58,7 @@ export function AccountDeletionSettings() {
         description="You must have signed in within the last 15 minutes. Sign in again first if PFIS asks you to reauthenticate."
       >
         <div className="space-y-4">
-          <div className="rounded-lg bg-danger/10 p-4 text-sm leading-6 text-foreground">
+          <div className="rounded-lg border border-danger/30 p-4 text-sm text-foreground">
             PFIS will ask Google to revoke Gmail access, end every PFIS session, and remove all
             private records. Cleared data cannot be restored from PFIS.
           </div>
@@ -86,7 +75,7 @@ export function AccountDeletionSettings() {
               spellCheck={false}
               aria-describedby="account-deletion-help account-deletion-error"
             />
-            <p id="account-deletion-help" className="text-xs text-muted-foreground">
+            <p id="account-deletion-help" className="text-sm text-muted-foreground">
               Capitalization and your full sign-in email must match exactly.
             </p>
           </div>
@@ -112,7 +101,7 @@ export function AccountDeletionSettings() {
           <p
             id="account-deletion-error"
             role="alert"
-            className="mt-3 text-sm font-semibold text-danger"
+            className="mt-3 text-sm font-medium text-danger"
           >
             {deletion.error.message}
           </p>

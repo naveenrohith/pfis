@@ -30,7 +30,7 @@ export function ProductBoundaryCard() {
       <CardContent className="grid gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 rounded-lg bg-intelligence/10 p-2 text-intelligence">
+            <span className="mt-0.5 rounded-lg border border-border p-2 text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             </span>
             <div>
@@ -57,8 +57,8 @@ export function ProductBoundaryCard() {
               <div>
                 <Badge variant={statusVariants[source.status]}>{statusLabels[source.status]}</Badge>
               </div>
-              <p className="text-xs leading-5 text-muted-foreground">{source.scope}</p>
-              <div className="text-xs leading-5 text-muted-foreground">
+              <p className="text-sm text-muted-foreground">{source.scope}</p>
+              <div className="text-sm text-muted-foreground">
                 <p>{source.freshness}</p>
                 {source.limitations.length ? (
                   <p className="mt-1 border-l-2 border-warning/40 pl-2">{source.limitations[0]}</p>
@@ -68,7 +68,7 @@ export function ProductBoundaryCard() {
           ))}
         </div>
 
-        <div className="flex items-start gap-2 border-t border-border/70 pt-4 text-xs leading-5 text-muted-foreground">
+        <div className="flex items-start gap-2 border-t border-border/70 pt-4 text-sm text-muted-foreground">
           <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <p>{data.incident_message}</p>
         </div>

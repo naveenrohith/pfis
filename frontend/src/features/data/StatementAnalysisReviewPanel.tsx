@@ -74,11 +74,11 @@ export function StatementAnalysisReviewPanel({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-intelligence/10 text-intelligence">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground">
             <FileSearch className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">Statement analysis review</p>
+            <p className="text-sm text-muted-foreground">Statement analysis review</p>
             <h2
               id="statement-analysis-review-title"
               className="mt-1 text-xl font-semibold tracking-tight"
@@ -95,13 +95,13 @@ export function StatementAnalysisReviewPanel({
       </div>
 
       {file ? (
-        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-intelligence/20 bg-intelligence/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <FileCheck2 className="h-4 w-4 shrink-0 text-intelligence" aria-hidden="true" />
               {file.name}
             </p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {detection
                 ? `${productLabel(detection)} / ${supportCopy[detection.support_status]}`
                 : 'Recognition is still running; the bounded review can be saved explicitly.'}
@@ -149,8 +149,8 @@ export function StatementAnalysisReviewPanel({
       {items.length ? (
         <div className="mt-5 space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-xs font-semibold text-muted-foreground">Saved analysis artifacts</p>
-            <p className="text-xs text-muted-foreground">{items.length} retained</p>
+            <p className="text-sm text-muted-foreground">Saved analysis artifacts</p>
+            <p className="text-sm text-muted-foreground">{items.length} retained</p>
           </div>
           <ul className="space-y-3">
             {items.slice(0, 50).map((item) => (
@@ -158,7 +158,7 @@ export function StatementAnalysisReviewPanel({
             ))}
           </ul>
           {items.length > 50 ? (
-            <p className="text-xs leading-5 text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Showing the newest 50 artifacts. Older artifacts remain owned but are not loaded here.
             </p>
           ) : null}
@@ -182,11 +182,11 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{productLabel(item)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {reviewStatusCopy[item.status]} / {supportCopy[item.support_status]}
               </p>
             </div>
-            <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+            <span className="shrink-0 text-sm text-muted-foreground">
               {formatDate(item.created_at)} / {Math.round(item.confidence * 100)}% confidence
             </span>
           </div>
@@ -194,11 +194,11 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
         <div className="mt-4 border-t border-border/65 pt-4">
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Analysis</dt>
+              <dt className="text-sm text-muted-foreground">Analysis</dt>
               <dd className="mt-1 text-sm font-semibold">{analysisStatusCopy[analysis.status]}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Period</dt>
+              <dt className="text-sm text-muted-foreground">Period</dt>
               <dd className="mt-1 text-sm font-semibold">
                 {analysis.period_start && analysis.period_end
                   ? `${formatDate(analysis.period_start)} - ${formatDate(analysis.period_end)}`
@@ -206,21 +206,21 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Debit / credit</dt>
+              <dt className="text-sm text-muted-foreground">Debit / credit</dt>
               <dd className="money-value mt-1 text-sm font-semibold">
                 {formatCurrency(analysis.debit_total, currency)} /{' '}
                 {formatCurrency(analysis.credit_total, currency)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">Balance evidence</dt>
+              <dt className="text-sm text-muted-foreground">Balance evidence</dt>
               <dd className="mt-1 text-sm font-semibold">
                 {reconciliationLabel(analysis.reconciled)}
               </dd>
             </div>
           </dl>
 
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
             <span>{analysis.row_count} rows observed</span>
             <span>{analysis.preview_count} previewed</span>
             {analysis.omitted_line_count ? (
@@ -284,7 +284,7 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
             </p>
           )}
 
-          <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+          <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
             <ShieldCheck
               className="mt-0.5 h-3.5 w-3.5 shrink-0 text-intelligence"
               aria-hidden="true"

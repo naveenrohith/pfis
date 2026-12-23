@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { CalendarClock } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Panel, Section } from '@/components/system/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Input, Label } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
@@ -57,24 +56,14 @@ export function FinancialDaySettings() {
   const unchanged = timezone.trim() === user?.timezone;
 
   return (
-    <Card className="border border-border">
-      <CardHeader className="border-b border-border/70">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 rounded-lg bg-intelligence/10 p-2 text-intelligence">
-            <CalendarClock aria-hidden="true" className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <CardTitle className="text-pretty">Choose when your financial day changes</CardTitle>
-            <CardDescription className="mt-1 max-w-2xl text-pretty">
-              PFIS uses this boundary for Today, balance freshness, recurring expectations, and
-              forecasts. Source transaction dates remain unchanged.
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-5 sm:pt-6">
+    <Section
+      id="financial-day"
+      title="Financial day"
+      description="When Today, freshness and forecasts roll over. Transaction dates don’t change."
+    >
+      <Panel>
         <form
-          className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.7fr)] lg:items-end"
+          className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (boundary && !unchanged && !save.isPending) save.mutate();
@@ -97,31 +86,33 @@ export function FinancialDaySettings() {
                 <option key={value} value={value} />
               ))}
             </datalist>
-            <p id="financial-timezone-help" className="text-xs text-muted-foreground">
-              Use a city-based timezone so daylight-saving changes remain correct.
+            <p id="financial-timezone-help" className="text-sm text-muted-foreground">
+              Use a city-based timezone so daylight saving stays correct.
             </p>
             {boundary ? null : (
-              <p id="financial-timezone-error" role="alert" className="text-xs text-danger">
+              <p id="financial-timezone-error" role="alert" className="text-sm text-danger">
                 Enter a valid timezone such as Asia/Kolkata or America/New_York.
               </p>
             )}
           </div>
 
-          <div className="rounded-lg bg-muted/55 p-4">
-            <p className="text-xs font-semibold text-muted-foreground">Current boundary</p>
-            <p className="mt-1 text-sm font-semibold text-foreground">
-              {boundary ?? 'Waiting for a valid timezone'}
+          <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm">
+              <span className="text-muted-foreground">Now </span>
+              <span className="font-medium text-foreground">
+                {boundary ?? 'Waiting for a valid timezone'}
+              </span>
             </p>
             <Button
               type="submit"
-              className="mt-4 w-full sm:w-auto"
+              className="w-full shrink-0 sm:w-auto"
               disabled={!user || !boundary || unchanged || save.isPending}
             >
               {save.isPending ? 'Saving…' : 'Save financial day'}
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </Panel>
+    </Section>
   );
 }

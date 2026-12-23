@@ -33,12 +33,7 @@ export function NeedsAttentionCenter({
     >
       {items.length ? (
         <div className="rounded-xl border border-border bg-card px-4">
-          <AttentionList
-            items={items}
-            running={running}
-            onSync={runSync}
-            onNavigate={onNavigate}
-          />
+          <AttentionList items={items} running={running} onSync={runSync} onNavigate={onNavigate} />
         </div>
       ) : (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { History, RotateCcw, ShieldCheck, SlidersHorizontal } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
+import { RotateCcw } from 'lucide-react';
+import { Panel, Section } from '@/components/system/PageHeader';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -120,7 +120,11 @@ export function PreferencePolicySettings() {
     },
   });
 
-  const policyPreview = useMemo(() => fromDraft(draft).policy, [draft]);
+  const mutedKinds = useMemo(
+    () =>
+      new Set([...draft.dismissedRecommendationKinds, ...draft.excludedRecommendationTypes]).size,
+    [draft.dismissedRecommendationKinds, draft.excludedRecommendationTypes],
+  );
   const versionLabel =
     current.data && current.data.version > 0 ? `Version ${current.data.version}` : 'Default policy';
 
@@ -159,38 +163,25 @@ export function PreferencePolicySettings() {
   if (!user) return null;
 
   return (
-    <Card className="border border-border/70 shadow-sm" aria-labelledby="preference-policy-title">
-      <CardHeader>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold text-intelligence">Preference policy</p>
-            <CardTitle id="preference-policy-title" className="mt-2 text-xl tracking-tight">
-              Set explicit rules PFIS must follow.
-            </CardTitle>
-            <CardDescription className="mt-2 max-w-3xl leading-6">
-              These controls are rules you choose, not learned behaviour. Saving appends a new
-              version so you can inspect history or roll back without changing old records.
-            </CardDescription>
-          </div>
-          <Badge variant="info">
-            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
-            {versionLabel}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <Section
+      id="preference-policy"
+      title="Recommendation rules"
+      description="Rules you choose, not learned behaviour. Each save adds a version you can roll back."
+      action={<span className="text-sm text-muted-foreground">{versionLabel}</span>}
+    >
+      <Panel className="space-y-5">
         {current.isLoading ? (
           <div role="status" aria-label="Loading preference policy…" className="space-y-3">
             <div className="h-4 w-48 animate-soft-pulse rounded bg-muted" />
             <div className="h-40 animate-soft-pulse rounded-xl bg-muted/70" />
           </div>
         ) : current.isError ? (
-          <p role="alert" className="rounded-xl border border-warning/35 bg-warning/5 p-4 text-sm">
-            Preference rules could not be loaded. Refresh Data & settings and try again.
+          <p role="alert" className="text-sm text-danger">
+            Recommendation rules could not be loaded. Refresh the page and try again.
           </p>
         ) : (
-          <form ref={formRef} className="space-y-6" onSubmit={onSubmit} noValidate>
-            <div className="grid gap-4 lg:grid-cols-3">
+          <form ref={formRef} className="space-y-5" onSubmit={onSubmit} noValidate>
+            <div className="grid gap-4 md:grid-cols-3">
               <NumberField
                 id="policy-alert-threshold"
                 label="Alert threshold"
@@ -198,7 +189,7 @@ export function PreferencePolicySettings() {
                 value={draft.alertThresholdPct}
                 min={ALERT_MIN}
                 max={ALERT_MAX}
-                description="PFIS flags changes once they meet this percentage threshold."
+                description="Flag changes at or above this."
                 error={errors.alertThresholdPct}
                 onChange={(value) => updateDraft('alertThresholdPct', value)}
               />
@@ -222,8 +213,8 @@ export function PreferencePolicySettings() {
                     </option>
                   ))}
                 </Select>
-                <p id="policy-briefing-cadence-help" className="mt-1 text-xs text-muted-foreground">
-                  Sets how often Today prepares a guidance brief.
+                <p id="policy-briefing-cadence-help" className="mt-1 text-sm text-muted-foreground">
+                  How often Today prepares a brief.
                 </p>
               </div>
               <NumberField
@@ -233,33 +224,13 @@ export function PreferencePolicySettings() {
                 value={draft.reserveFloor}
                 min={RESERVE_MIN}
                 max={RESERVE_MAX}
-                description={`Keep recommendations aware of a minimum ${formatCurrency(
-                  Number(draft.reserveFloor) || 0,
-                  user.currency,
-                )} reserve.`}
+                description="Minimum cash recommendations protect."
                 error={errors.reserveFloor}
                 onChange={(value) => updateDraft('reserveFloor', value)}
               />
             </div>
 
-            <div className="grid gap-4 xl:grid-cols-2">
-              <KindPicker
-                title="Dismissed recommendation kinds"
-                description="Kinds you have already dismissed stay quiet unless you remove them here."
-                name="dismissed_recommendation_kinds"
-                values={draft.dismissedRecommendationKinds}
-                onToggle={(value) => toggleKind('dismissedRecommendationKinds', value)}
-              />
-              <KindPicker
-                title="Excluded recommendation kinds"
-                description="PFIS will not rank these kinds while they remain excluded."
-                name="excluded_recommendation_types"
-                values={draft.excludedRecommendationTypes}
-                onToggle={(value) => toggleKind('excludedRecommendationTypes', value)}
-              />
-            </div>
-
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               <ListField
                 id="policy-excluded-merchants"
                 label="Excluded merchants"
@@ -278,74 +249,76 @@ export function PreferencePolicySettings() {
               />
             </div>
 
-            <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Current policy preview</p>
-              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                <PolicyFact label="Threshold" value={`${policyPreview.alert_threshold_pct}%`} />
-                <PolicyFact label="Cadence" value={cadenceLabels[policyPreview.briefing_cadence]} />
-                <PolicyFact
-                  label="Reserve"
-                  value={formatCurrency(policyPreview.reserve_floor, user.currency)}
+            <Disclosure
+              variant="panel"
+              summary="Recommendation kinds"
+              meta={mutedKinds ? `${mutedKinds} muted` : 'All on'}
+            >
+              <div className="grid gap-4 xl:grid-cols-2">
+                <KindPicker
+                  title="Dismissed recommendation kinds"
+                  description="Kinds you have already dismissed stay quiet unless you remove them here."
+                  name="dismissed_recommendation_kinds"
+                  values={draft.dismissedRecommendationKinds}
+                  onToggle={(value) => toggleKind('dismissedRecommendationKinds', value)}
                 />
-                <PolicyFact
-                  label="Excluded"
-                  value={`${
-                    policyPreview.excluded_merchants.length +
-                    policyPreview.excluded_categories.length +
-                    policyPreview.excluded_recommendation_types.length
-                  } rules`}
+                <KindPicker
+                  title="Excluded recommendation kinds"
+                  description="PFIS will not rank these kinds while they remain excluded."
+                  name="excluded_recommendation_types"
+                  values={draft.excludedRecommendationTypes}
+                  onToggle={(value) => toggleKind('excludedRecommendationTypes', value)}
                 />
-              </dl>
-            </div>
+              </div>
+            </Disclosure>
 
             {save.error ? (
-              <p role="alert" className="text-sm font-semibold text-danger">
-                Preference rules were not saved. Check the highlighted fields and try again.
+              <p role="alert" className="text-sm font-medium text-danger">
+                Rules were not saved. Check the highlighted fields and try again.
               </p>
             ) : null}
             {save.isSuccess ? (
-              <p role="status" aria-live="polite" className="text-sm font-semibold text-success">
-                Preference rules saved as a new version. Today and recommendations will refresh.
+              <p role="status" aria-live="polite" className="text-sm font-medium text-success">
+                Saved as a new version. Today and recommendations will refresh.
               </p>
             ) : null}
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-5 text-muted-foreground">
-                Bounds come from the backend schema: threshold {ALERT_MIN}–{ALERT_MAX}%, reserve{' '}
-                {formatCurrency(RESERVE_MIN, user.currency)}–
-                {formatCurrency(RESERVE_MAX, user.currency)}.
+            <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                Threshold {ALERT_MIN}–{ALERT_MAX}% · reserve up to{' '}
+                {formatCurrency(RESERVE_MAX, user.currency)}
               </p>
               <Button type="submit" disabled={save.isPending}>
-                <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
                 {save.isPending ? 'Saving…' : 'Save rules'}
               </Button>
             </div>
           </form>
         )}
+      </Panel>
 
-        <section aria-labelledby="preference-history-title" className="space-y-3">
-          <div className="flex items-center gap-2">
-            <History aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
-            <h3 id="preference-history-title" className="font-semibold">
-              Version history
-            </h3>
-          </div>
+      <Disclosure
+        variant="panel"
+        id="preference-history"
+        summary="Version history"
+        meta={history.data?.length ? `${history.data.length} saved` : undefined}
+      >
+        <div className="space-y-3">
           {history.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading history…</p>
           ) : history.isError ? (
-            <p role="alert" className="text-sm font-semibold text-danger">
+            <p role="alert" className="text-sm font-medium text-danger">
               Version history could not be loaded.
             </p>
           ) : history.data?.length ? (
-            <ul className="divide-y divide-border/65 rounded-xl border border-border/70">
+            <ul className="divide-y divide-border rounded-lg border border-border">
               {history.data.slice(0, 10).map((version) => (
                 <li
                   key={version.id}
                   className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold">Version {version.version}</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    <p className="font-medium">Version {version.version}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
                       {version.created_at ? formatDate(version.created_at) : 'Saved date unknown'}
                       {version.based_on_version
                         ? ` · copied from version ${version.based_on_version}`
@@ -368,17 +341,17 @@ export function PreferencePolicySettings() {
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-              No saved versions yet. Saving rules creates version 1; defaults remain unchanged.
+            <p className="text-sm text-muted-foreground">
+              No saved versions yet. Saving creates version 1.
             </p>
           )}
           {rollback.error ? (
-            <p role="alert" className="text-sm font-semibold text-danger">
+            <p role="alert" className="text-sm font-medium text-danger">
               Rollback could not be saved. Refresh version history and try again.
             </p>
           ) : null}
-        </section>
-      </CardContent>
+        </div>
+      </Disclosure>
 
       <Dialog
         open={Boolean(rollbackTarget)}
@@ -391,7 +364,7 @@ export function PreferencePolicySettings() {
         }
       >
         <div className="space-y-4">
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             This only changes explicit recommendation rules. It does not erase transactions,
             statement evidence, or earlier policy versions.
           </p>
@@ -412,7 +385,7 @@ export function PreferencePolicySettings() {
           </div>
         </div>
       </Dialog>
-    </Card>
+    </Section>
   );
 }
 
@@ -446,7 +419,7 @@ function NumberField({
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         {prefix ? (
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
             {prefix}
           </span>
         ) : null}
@@ -466,16 +439,16 @@ function NumberField({
           onChange={(event) => onChange(event.target.value)}
         />
         {suffix ? (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
             {suffix}
           </span>
         ) : null}
       </div>
-      <p id={helpId} className="mt-1 text-xs leading-5 text-muted-foreground">
+      <p id={helpId} className="mt-1 text-sm text-muted-foreground">
         {description}
       </p>
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs font-semibold text-danger">
+        <p id={errorId} role="alert" className="mt-1 text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}
@@ -513,11 +486,11 @@ function ListField({
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
       />
-      <p id={helpId} className="mt-1 text-xs leading-5 text-muted-foreground">
+      <p id={helpId} className="mt-1 text-sm text-muted-foreground">
         {description}
       </p>
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs font-semibold text-danger">
+        <p id={errorId} role="alert" className="mt-1 text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}
@@ -540,14 +513,14 @@ function KindPicker({
 }) {
   const selected = new Set(values);
   return (
-    <fieldset className="rounded-xl border border-border/70 p-4">
-      <legend className="px-1 text-sm font-semibold">{title}</legend>
-      <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
+    <fieldset>
+      <legend className="text-sm font-medium">{title}</legend>
+      <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {recommendationKindOptions.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm hover:bg-muted/45"
+            className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm hover:bg-muted/45"
           >
             <input
               type="checkbox"
@@ -562,15 +535,6 @@ function KindPicker({
         ))}
       </div>
     </fieldset>
-  );
-}
-
-function PolicyFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
-    </div>
   );
 }
 

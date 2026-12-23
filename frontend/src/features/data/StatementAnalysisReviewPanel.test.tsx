@@ -110,7 +110,9 @@ describe('StatementAnalysisReviewPanel', () => {
     renderPanel(file);
 
     expect(screen.getByText('Keep unfamiliar layouts reviewable')).toBeInTheDocument();
-    expect(screen.getByText('HDFC bank account / Recognized layout needs review')).toBeInTheDocument();
+    expect(
+      screen.getByText('HDFC bank account / Recognized layout needs review'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Saved analysis artifacts')).toBeInTheDocument();
     expect(screen.getByText('UPI merchant redacted')).toBeInTheDocument();
     expect(screen.getByText(/does not import a transaction or balance/i)).toBeInTheDocument();
@@ -124,6 +126,8 @@ describe('StatementAnalysisReviewPanel', () => {
     renderPanel(null);
 
     expect(screen.getByText('Saved analysis artifacts')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save redacted analysis' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Save redacted analysis' }),
+    ).not.toBeInTheDocument();
   });
 });

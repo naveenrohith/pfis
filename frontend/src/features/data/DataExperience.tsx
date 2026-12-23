@@ -67,7 +67,7 @@ export function DataExperience() {
 
       <div className="animate-fade-in">
         <Suspense fallback={<SectionSkeleton label={view} />}>
-          {view === 'inbox' ? <InboxSection embedded /> : null}
+          {view === 'inbox' ? <InboxSection /> : null}
           {view === 'statements' ? <StatementImportSection /> : null}
           {view === 'settings' ? (
             <div className="space-y-8">

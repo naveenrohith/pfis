@@ -1,22 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Link2,
-  Mail,
-  RefreshCw,
-  ShieldCheck,
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/Card';
+import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2, Mail } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Skeleton, EmptyState } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
-import { SectionTitle } from '@/components/SectionTitle';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   queryKeys,
@@ -50,14 +39,14 @@ const GMAIL_ERROR_MESSAGES: Record<string, string> = {
 
 type GmailNotice = { kind: 'success' | 'error'; message: string };
 
-export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) {
+export function InboxSection() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { notify } = useToast();
   const emails = useEmails();
   const syncStatus = useSyncStatus();
   const autoSync = useAutoSyncStatus();
-  const { running, updateChannelLabel, updateChannelVariant, runSync, gmailConnectUrl } = useSync();
+  const { gmailConnectUrl } = useSync();
   const { scrollTo } = useDashboardUi();
   const [notice, setNotice] = useState<GmailNotice | null>(null);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
@@ -88,40 +77,11 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
     }
   }, []);
 
-  const latest = syncStatus.data?.latest_status;
   const disconnected =
     autoSync.data === null || (autoSync.error instanceof ApiError && autoSync.error.status === 404);
   const needsReauthorization =
     autoSync.data?.connection_status === 'reauthorization_required' ||
     (autoSync.data?.status === 'paused' && Boolean(autoSync.data.error));
-  const connectionDescription = autoSync.isLoading
-    ? 'Checking the connection for this workspace…'
-    : autoSync.isError
-      ? 'PFIS could not confirm the Gmail connection. Try again shortly.'
-      : needsReauthorization
-        ? 'Gmail needs permission again before automatic sync can resume.'
-        : disconnected
-          ? 'Connect a Gmail account to import financial emails. PFIS requests read-only access separately from sign-in.'
-          : 'Gmail is connected to this workspace. PFIS stores provider tokens encrypted and keeps mailbox data owner-scoped.';
-  const connectionLabel = autoSync.isLoading
-    ? 'Checking'
-    : autoSync.isError
-      ? 'Unavailable'
-      : needsReauthorization
-        ? 'Reconnect needed'
-        : disconnected
-          ? 'Not connected'
-          : 'Connected';
-  const connectionActionLabel =
-    needsReauthorization || autoSync.data ? 'Reconnect Gmail' : 'Connect Gmail';
-  const statusVariant =
-    latest === 'completed'
-      ? 'success'
-      : latest === 'failed'
-        ? 'danger'
-        : latest === 'running'
-          ? 'info'
-          : 'default';
 
   const disconnect = useMutation({
     mutationFn: () => api.disconnectGmail(user!.id),
@@ -140,49 +100,25 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
     onError: (error) => notify((error as Error).message, 'error'),
   });
 
-  return (
-    <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Inbox"
-          title="Email sync"
-          description="Financial emails ingested and processed into transactions."
-          action={
-            <div className="flex items-center gap-2">
-              <Badge variant={statusVariant}>{latest ? `Latest: ${latest}` : 'No sync yet'}</Badge>
-              <Badge variant={updateChannelVariant}>{updateChannelLabel}</Badge>
-              {(needsReauthorization || disconnected) && gmailConnectUrl ? (
-                <ButtonLink variant="outline" size="sm" href={gmailConnectUrl}>
-                  <Link2 aria-hidden="true" className="mr-1 h-3.5 w-3.5" />
-                  {needsReauthorization ? 'Reconnect Gmail' : 'Connect Gmail'}
-                </ButtonLink>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={runSync}
-                  disabled={running || autoSync.isLoading}
-                >
-                  <RefreshCw
-                    aria-hidden="true"
-                    className={`mr-1 h-3.5 w-3.5 ${running ? 'animate-spin' : ''}`}
-                  />
-                  {running ? 'Syncing' : 'Sync now'}
-                </Button>
-              )}
-            </div>
-          }
-        />
-      ) : null}
+  const intervalMinutes = Math.round((autoSync.data?.interval_seconds ?? 300) / 60);
+  const syncLine = needsReauthorization
+    ? `Gmail access needs renewing. After reconnecting, auto-sync resumes every ${intervalMinutes} minutes.`
+    : disconnected
+      ? 'Gmail isn’t connected, so nothing syncs automatically.'
+      : autoSync.data?.enabled
+        ? `Auto-sync ${autoSync.data.status} · every ${intervalMinutes} min`
+        : 'Auto-sync is off.';
 
+  return (
+    <section aria-labelledby="synced-emails-title" className="space-y-4">
       {notice ? (
         <div
           role={notice.kind === 'error' ? 'alert' : 'status'}
           aria-live="polite"
-          className={`mb-4 flex items-start gap-3 rounded-xl p-3.5 text-sm leading-5 ring-1 ${
+          className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
             notice.kind === 'error'
-              ? 'bg-danger/10 text-danger ring-danger/25'
-              : 'bg-success/10 text-success ring-success/25'
+              ? 'border-danger/30 text-danger'
+              : 'border-success/30 text-success'
           }`}
         >
           {notice.kind === 'error' ? (
@@ -194,174 +130,83 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
         </div>
       ) : null}
 
-      <Card className="mb-4">
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-              <ShieldCheck aria-hidden="true" className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">Gmail connection</h3>
-                <Badge
-                  variant={
-                    needsReauthorization
-                      ? 'warning'
-                      : disconnected || autoSync.isError
-                        ? 'default'
-                        : 'success'
-                  }
-                >
-                  {connectionLabel}
-                </Badge>
-              </div>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                {connectionDescription}
-              </p>
-            </div>
-          </div>
-          {user ? (
-            <a
-              href={api.gmailConnectUrl(user.id)}
-              className="focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lift transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary/90 active:translate-y-px"
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 id="synced-emails-title" className="text-lg font-semibold tracking-tight">
+            Synced emails
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {emails.data
+              ? `${emails.data.all_total} synced · ${emails.data.processed_total} processed · ${emails.data.unprocessed_total} waiting · ${syncStatus.data?.runs.length ?? 0} runs`
+              : 'Loading…'}
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => scrollTo('transactions')}>
+          Open transactions <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {emails.isLoading ? (
+        <div className="grid gap-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-14" />
+          ))}
+        </div>
+      ) : !emails.data?.emails.length ? (
+        <EmptyState
+          icon={<Mail aria-hidden="true" />}
+          title={disconnected ? 'Connect Gmail to start syncing' : 'No emails yet'}
+          description={
+            disconnected
+              ? 'Financial emails appear here once Gmail is connected.'
+              : 'Run a sync to bring in financial emails.'
+          }
+        />
+      ) : (
+        <ul className="max-h-[32rem] divide-y divide-border overflow-y-auto rounded-xl border border-border bg-card">
+          {emails.data.emails.map((email, i) => (
+            <li
+              key={email.id ?? i}
+              className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-4"
             >
-              {needsReauthorization ? (
-                <RefreshCw aria-hidden="true" className="h-4 w-4" />
-              ) : (
-                <Mail aria-hidden="true" className="h-4 w-4" />
-              )}
-              {connectionActionLabel}
-            </a>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{email.subject || '(no subject)'}</p>
+                <p className="truncate text-sm text-muted-foreground">
+                  {email.sender} · {formatTime(email.received_at)}
+                </p>
+              </div>
+              <Badge variant={email.processed ? 'outline' : 'warning'} className="self-start">
+                {email.processed ? 'Processed' : 'Waiting'}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p
+          className="flex items-start gap-2 text-sm text-muted-foreground"
+          role={needsReauthorization ? 'alert' : undefined}
+        >
+          {needsReauthorization ? (
+            <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           ) : null}
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardContent className="p-4 sm:p-5">
-            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-muted-foreground">
-                {emails.data
-                  ? `${emails.data.all_total} synced · ${emails.data.processed_total} processed · ${emails.data.unprocessed_total} waiting`
-                  : 'Loading…'}
-              </p>
-              <Button variant="link" size="sm" onClick={() => scrollTo('transactions')}>
-                Open transactions <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
-              </Button>
-            </div>
-
-            {emails.isLoading ? (
-              <div className="grid gap-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-16" />
-                ))}
-              </div>
-            ) : !emails.data?.emails.length ? (
-              <EmptyState
-                icon={<Mail aria-hidden="true" />}
-                title={disconnected ? 'Connect Gmail to start syncing' : 'No emails yet'}
-                description={
-                  disconnected
-                    ? 'Connect your Gmail account to bring financial emails into this workspace.'
-                    : 'Run a sync to ingest your financial emails.'
-                }
-                action={
-                  disconnected && user ? (
-                    <a
-                      href={api.gmailConnectUrl(user.id)}
-                      className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lift hover:bg-primary/90"
-                    >
-                      <Mail aria-hidden="true" className="h-4 w-4" />
-                      Connect Gmail
-                    </a>
-                  ) : undefined
-                }
-              />
-            ) : (
-              <div className="grid max-h-[28rem] gap-2 overflow-y-auto pr-1">
-                {emails.data.emails.map((email, i) => (
-                  <div
-                    key={email.id ?? i}
-                    className={`rounded-lg border border-l-4 border-border bg-card p-3 transition-colors hover:bg-muted/30 ${
-                      email.processed ? 'border-l-success' : 'border-l-warning'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="line-clamp-1 text-sm font-semibold">
-                        {email.subject || '(no subject)'}
-                      </p>
-                      <Badge variant={email.processed ? 'success' : 'warning'}>
-                        {email.processed ? 'Processed' : 'Waiting'}
-                      </Badge>
-                    </div>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                      {email.sender} · {formatTime(email.received_at)}
-                    </p>
-                    {email.body_preview && (
-                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground/80">
-                        {email.body_preview}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="grid gap-3 p-4 sm:p-5">
-            <h3 className="font-semibold">Sync overview</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <Tile label="Synced" value={emails.data?.all_total ?? 0} />
-              <Tile label="Processed" value={emails.data?.processed_total ?? 0} />
-              <Tile label="Waiting" value={emails.data?.unprocessed_total ?? 0} />
-              <Tile label="Runs" value={syncStatus.data?.runs.length ?? 0} />
-            </div>
-            <div
-              className={`rounded-lg border p-3 text-sm ${
-                needsReauthorization
-                  ? 'border-warning/30 bg-warning/10 text-foreground'
-                  : 'border-border bg-muted/40 text-muted-foreground'
-              }`}
-              role={needsReauthorization ? 'alert' : undefined}
-            >
-              {needsReauthorization ? (
-                <span className="flex items-start gap-2">
-                  <AlertTriangle
-                    aria-hidden="true"
-                    className="mt-0.5 h-4 w-4 shrink-0 text-warning"
-                  />
-                  <span>
-                    Gmail access needs to be renewed once. After reconnecting, PFIS resumes
-                    automatic sync every {Math.round((autoSync.data?.interval_seconds ?? 300) / 60)}{' '}
-                    minutes.
-                  </span>
-                </span>
-              ) : disconnected ? (
-                'Connect Gmail to enable inbox sync and automatic processing.'
-              ) : autoSync.data?.enabled ? (
-                `Auto-sync is ${autoSync.data.status} every ${Math.round(autoSync.data.interval_seconds / 60)} minute(s).`
-              ) : emails.data?.unprocessed_total ? (
-                `${emails.data.unprocessed_total} email(s) are waiting to be processed into transactions.`
-              ) : (
-                'All synced emails have been processed.'
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {autoSync.data ? (
-                <Button variant="danger" size="sm" onClick={() => setDisconnectOpen(true)}>
-                  Disconnect Gmail
-                </Button>
-              ) : disconnected && gmailConnectUrl ? (
-                <ButtonLink variant="outline" size="sm" href={gmailConnectUrl}>
-                  <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
-                  Connect Gmail
-                </ButtonLink>
-              ) : null}
-            </div>
-          </CardContent>
-        </Card>
+          {syncLine}
+        </p>
+        {needsReauthorization && gmailConnectUrl ? (
+          <ButtonLink variant="outline" size="sm" href={gmailConnectUrl}>
+            Reconnect Gmail
+          </ButtonLink>
+        ) : autoSync.data ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger"
+            onClick={() => setDisconnectOpen(true)}
+          >
+            Disconnect Gmail
+          </Button>
+        ) : null}
       </div>
 
       <Dialog
@@ -399,15 +244,6 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
           </p>
         ) : null}
       </Dialog>
-    </div>
-  );
-}
-
-function Tile({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/35 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-xl font-semibold">{value}</p>
-    </div>
+    </section>
   );
 }

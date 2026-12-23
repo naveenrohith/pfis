@@ -164,6 +164,7 @@ describe('PreferencePolicySettings', () => {
     const user = userEvent.setup();
     renderPolicy();
 
+    await user.click(screen.getByRole('button', { name: /Version history/ }));
     await screen.findByText('Version 1');
     await user.click(screen.getAllByRole('button', { name: /roll back/i })[1]);
     expect(screen.getByRole('dialog', { name: 'Roll back preference rules?' })).toBeVisible();

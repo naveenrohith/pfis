@@ -83,7 +83,7 @@ export function DepositStatementReviewPanel() {
   if (review.error) {
     return (
       <section
-        className="rounded-xl border border-warning/35 bg-warning/5 p-5 sm:p-6"
+        className="rounded-xl border border-warning/35 bg-card p-5 sm:p-6"
         aria-labelledby="deposit-review-title"
         role="alert"
       >
@@ -104,11 +104,11 @@ export function DepositStatementReviewPanel() {
   return (
     <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="deposit-review-title">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-warning/10 text-warning">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-warning/35 text-warning">
           <ShieldAlert className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-semibold text-muted-foreground">Bank statement review</p>
+          <p className="text-sm text-muted-foreground">Bank statement review</p>
           <h2 id="deposit-review-title" className="mt-1 text-xl font-semibold tracking-tight">
             {items.length} row{items.length === 1 ? '' : 's'} need a payment rail
           </h2>
@@ -142,29 +142,25 @@ export function DepositStatementReviewPanel() {
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div>
-                      <dt className="text-xs font-semibold text-muted-foreground">
-                        Transaction date
-                      </dt>
+                      <dt className="text-sm text-muted-foreground">Transaction date</dt>
                       <dd className="mt-0.5 text-xs font-semibold">
                         {formatDate(item.transaction_date)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-semibold text-muted-foreground">Amount</dt>
+                      <dt className="text-sm text-muted-foreground">Amount</dt>
                       <dd className="money-value mt-0.5 text-xs font-semibold">
                         {formatCurrency(item.amount, user?.currency ?? 'INR')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-semibold text-muted-foreground">Direction</dt>
+                      <dt className="text-sm text-muted-foreground">Direction</dt>
                       <dd className="mt-0.5 text-xs font-semibold">
                         {item.transaction_type === 'credit' ? 'Money in' : 'Money out'}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-semibold text-muted-foreground">
-                        Statement period
-                      </dt>
+                      <dt className="text-sm text-muted-foreground">Statement period</dt>
                       <dd className="mt-0.5 text-xs font-semibold">
                         {formatDate(item.period_start)} – {formatDate(item.period_end)}
                       </dd>
@@ -229,7 +225,7 @@ export function DepositStatementReviewPanel() {
         })}
       </ul>
       {(review.data?.length ?? 0) > items.length ? (
-        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+        <p className="mt-3 text-sm text-muted-foreground">
           Showing the first 50 unresolved rows. Resolve these before continuing with the rest.
         </p>
       ) : null}

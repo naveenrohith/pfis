@@ -62,6 +62,7 @@ describe('DataExportSettings', () => {
     renderExportSettings();
 
     expect(screen.getByText('Schema version 6')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /What’s included/ }));
     expect(screen.getByText('Included record groups')).toBeInTheDocument();
     expect(
       screen.getByText('Forecast snapshots and their later measured outcomes'),

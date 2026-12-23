@@ -89,10 +89,8 @@ describe('InboxSection Gmail connection', () => {
   it('shows a scoped connect action when Gmail is disconnected', () => {
     renderInbox();
 
-    const links = screen.getAllByRole('link', { name: 'Connect Gmail' });
-    expect(links.length).toBeGreaterThan(0);
-    expect(links[0]).toHaveAttribute('href', '/api/auth/gmail/connect?user_id=user-123');
     expect(screen.getByText('Connect Gmail to start syncing')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Disconnect Gmail' })).not.toBeInTheDocument();
   });
 
   it('shows the reauthorization state without treating it as disconnected', () => {
@@ -111,8 +109,8 @@ describe('InboxSection Gmail connection', () => {
 
     renderInbox();
 
-    expect(screen.getByText('Reconnect needed')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Reconnect Gmail' })[0]).toHaveAttribute(
+    expect(screen.getByRole('alert')).toHaveTextContent('Gmail access needs renewing');
+    expect(screen.getByRole('link', { name: 'Reconnect Gmail' })).toHaveAttribute(
       'href',
       '/api/auth/gmail/connect?user_id=user-123',
     );

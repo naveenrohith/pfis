@@ -267,6 +267,7 @@ describe('StatementImportSection', () => {
     });
     renderSection();
 
+    fireEvent.click(screen.getByRole('button', { name: /Approved account linking/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Approve suffix ••••9911' }));
     await waitFor(() =>
       expect(apiMocks.createAccountLinkRule).toHaveBeenCalledWith('user-1', {

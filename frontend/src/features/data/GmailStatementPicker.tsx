@@ -347,7 +347,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
         </Button>
       </div>
       {messageFailures || truncated || !coverageComplete ? (
-        <p className="mt-3 text-xs leading-5 text-warning">
+        <p className="mt-3 text-sm text-warning">
           Some messages could not be checked or the window was capped. Search an older, smaller
           window if the statement you expect is missing.
         </p>
@@ -410,7 +410,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
             <FileSearch className="mt-0.5 h-4 w-4 text-intelligence" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold">{selected.filename}</p>
-              <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
+              <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
                 {isDetecting
                   ? 'Reading attachment…'
                   : detection?.detection
@@ -441,7 +441,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
                 </div>
               ))}
               {detection.detection.analysis.omitted_line_count > 0 ? (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {detection.detection.analysis.omitted_line_count} additional rows omitted from
                   this preview.
                 </p>
@@ -462,7 +462,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
                 autoComplete="off"
                 className="focus-ring min-h-11 w-full rounded-lg border border-input bg-card px-3.5 text-sm"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 The password stays in memory until import and is cleared when you change source or
                 attachment.
               </p>

@@ -107,7 +107,7 @@ export function OperationalStatusCard({ onNavigate }: { onNavigate: (target: str
               <Icon aria-hidden="true" className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xs font-semibold text-muted-foreground">Operational status</p>
+              <p className="text-sm text-muted-foreground">Operational status</p>
               <h2 id="operational-status-title" className="mt-1 text-lg font-semibold">
                 {data.status === 'healthy'
                   ? 'Your data is available, with a coverage note.'

@@ -6,12 +6,12 @@ import {
   FileSearch,
   FileUp,
   Landmark,
-  Link2,
   LockKeyhole,
   ShieldCheck,
   Unlink,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Button } from '@/components/ui/Button';
 import { Label, Select } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/Skeleton';
@@ -174,44 +174,42 @@ export function StatementImportSection() {
                       : 'Choose a source and statement'}
           </p>
         </div>
-        <div className="max-w-md rounded-lg bg-muted/40 p-3">
-          <div className="flex items-start gap-3">
-            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-semibold">Extract, then delete</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                PDF bytes, passwords, full account numbers, addresses, and contact details are not
-                retained.
-              </p>
-            </div>
-          </div>
+        <div
+          className="inline-flex rounded-lg border border-border bg-card p-1"
+          role="group"
+          aria-label="Statement source"
+        >
+          {(
+            [
+              ['upload', 'Upload PDF'],
+              ['gmail', 'From Gmail'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={source === value}
+              onClick={() => setSource(value)}
+              className={`focus-ring min-h-9 rounded-md px-3 text-sm font-medium transition-colors duration-100 ${
+                source === value
+                  ? 'bg-muted text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </header>
-
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Statement source">
-        <Button
-          type="button"
-          variant={source === 'gmail' ? 'primary' : 'outline'}
-          aria-pressed={source === 'gmail'}
-          onClick={() => {
-            setSource('gmail');
-          }}
-        >
-          From Gmail
-        </Button>
-        <Button
-          type="button"
-          variant={source === 'upload' ? 'primary' : 'outline'}
-          aria-pressed={source === 'upload'}
-          onClick={() => {
-            setSource('upload');
-          }}
-        >
-          Upload PDF
-        </Button>
-      </div>
+      <p className="-mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+        <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+        <span>
+          <span className="font-medium text-foreground">Extract, then delete</span> · PDFs,
+          passwords, full account numbers and contact details aren’t kept.
+        </span>
+      </p>
       {source === 'gmail' ? (
-        <div className="mb-6">
+        <div>
           <GmailStatementPicker
             key={user?.id}
             userId={user?.id ?? ''}
@@ -231,19 +229,21 @@ export function StatementImportSection() {
         }
       >
         <section
-          className={`rounded-xl bg-card p-5 sm:p-6 ${source === 'gmail' ? 'hidden' : ''}`}
+          className={`rounded-xl border border-border bg-card p-5 sm:p-6 ${source === 'gmail' ? 'hidden' : ''}`}
           aria-labelledby="statement-upload-title"
         >
-          <h2 id="statement-upload-title" className="text-lg font-semibold tracking-tight">
-            Import a statement
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Choose the file first. PFIS checks its institution, product, layout, and observed rails
-            before enabling account selection and import.
+          <h3 id="statement-upload-title" className="font-semibold">
+            Upload a PDF
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            PFIS checks the bank, product and layout before an account can be chosen.
           </p>
-          <form className="mt-5 space-y-4" onSubmit={submit}>
-            <div className="space-y-1.5">
-              <Label htmlFor="statement-account">Matching financial account</Label>
+          <form className="mt-5 flex flex-col gap-5" onSubmit={submit}>
+            <div className="order-2 space-y-1.5">
+              <div className="flex items-center">
+                <StepNumber n={2} />
+                <Label htmlFor="statement-account">Matching financial account</Label>
+              </div>
               <Select
                 id="statement-account"
                 value={selectedAccountId}
@@ -264,22 +264,28 @@ export function StatementImportSection() {
                 ))}
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="statement-file">Digital PDF</Label>
+            <div className="order-1 space-y-1.5">
+              <div className="flex items-center">
+                <StepNumber n={1} />
+                <Label htmlFor="statement-file">Digital PDF</Label>
+              </div>
               <input
                 id="statement-file"
                 type="file"
                 accept="application/pdf,.pdf"
                 name="statement_pdf"
                 autoComplete="off"
-                className="focus-ring min-h-11 w-full rounded-lg border border-input bg-card/80 px-3.5 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-semibold"
+                className="focus-ring min-h-11 w-full rounded-lg border border-input bg-card/80 px-3.5 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium"
                 onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
                 required
               />
-              <p className="text-xs text-muted-foreground">Maximum 10 MB. No password entry.</p>
+              <p className="text-sm text-muted-foreground">
+                Up to 10 MB. Password-protected PDFs aren’t supported.
+              </p>
             </div>
             <Button
               type="submit"
+              className="order-3 self-start"
               disabled={
                 !file ||
                 !selectedAccountId ||
@@ -292,19 +298,19 @@ export function StatementImportSection() {
               {importStatement.isPending ? 'Importing…' : 'Import verified statement'}
             </Button>
             {fileError || detectStatement.error || importStatement.error ? (
-              <p role="alert" className="text-sm font-semibold text-danger">
+              <p role="alert" className="order-4 text-sm font-medium text-danger">
                 {fileError || detectStatement.error?.message || importStatement.error?.message}
               </p>
             ) : null}
             {detectionBlocked ? (
-              <p role="status" className="text-sm font-semibold text-warning">
-                This statement family is recognized, but its exact layout is not write-enabled. No
-                ledger data changed; use a reviewed digital layout supported by PFIS.
+              <p role="status" className="order-4 text-sm font-medium text-warning">
+                PFIS recognizes this bank, but its exact layout is not write-enabled yet. Nothing
+                was imported.
               </p>
             ) : null}
           </form>
           <div
-            className="mt-5 grid gap-2 rounded-lg bg-muted/55 p-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center"
+            className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center"
             role="status"
             aria-live="polite"
           >
@@ -347,7 +353,7 @@ export function StatementImportSection() {
 
         {result && (
           <section
-            className="rounded-xl bg-card p-5 sm:p-6"
+            className="rounded-xl border border-border bg-card p-5 sm:p-6"
             aria-labelledby="statement-result-title"
           >
             <h2
@@ -360,9 +366,9 @@ export function StatementImportSection() {
             <p className="mt-1 text-sm text-muted-foreground">
               Uncertain lines stay outside the ledger until reviewed.
             </p>
-            <dl className="mt-5 grid grid-cols-2 gap-4 rounded-lg bg-muted/55 p-4 sm:grid-cols-3">
+            <dl className="mt-5 grid grid-cols-2 gap-4 border-y border-border py-4 sm:grid-cols-3">
               <div>
-                <dt className="text-xs font-semibold text-muted-foreground">
+                <dt className="text-sm text-muted-foreground">
                   {cardStatement ? 'Statement date' : 'Period end'}
                 </dt>
                 <dd className="mt-1 text-sm font-semibold">
@@ -370,7 +376,7 @@ export function StatementImportSection() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold text-muted-foreground">
+                <dt className="text-sm text-muted-foreground">
                   {cardStatement ? 'Total due' : 'Closing balance'}
                 </dt>
                 <dd className="money-value mt-1 text-sm font-semibold">
@@ -382,7 +388,7 @@ export function StatementImportSection() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold text-muted-foreground">
+                <dt className="text-sm text-muted-foreground">
                   {cardStatement ? 'Due date' : 'Opening balance'}
                 </dt>
                 <dd className="mt-1 text-sm font-semibold">
@@ -394,19 +400,19 @@ export function StatementImportSection() {
                 </dd>
               </div>
             </dl>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="mt-4 grid grid-cols-4 gap-3">
               {[
                 ['Matched', outcomes.matched ?? 0],
                 ['Imported', outcomes.newly_imported ?? 0],
                 ['Review', outcomes.needs_review ?? 0],
                 ['Held', outcomes.ignored_by_rule ?? 0],
               ].map(([label, count]) => (
-                <div key={label} className="rounded-lg border border-border/65 p-3">
-                  <p className="money-value text-lg font-semibold">{count}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
+                <div key={label} className="flex flex-col-reverse">
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="money-value text-lg font-semibold">{count}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
             <div className="mt-4">
               <Badge variant={(outcomes.needs_review ?? 0) ? 'warning' : 'success'}>
                 {(outcomes.needs_review ?? 0)
@@ -418,14 +424,14 @@ export function StatementImportSection() {
             </div>
             {cardStatement && (outcomes.needs_review ?? 0) > 0 && (
               <a
-                className="focus-ring mr-5 mt-3 inline-block py-3 font-semibold text-primary"
+                className="focus-ring mr-5 mt-3 inline-block py-3 font-medium text-primary"
                 href="#review"
               >
                 Review statement lines
               </a>
             )}
             <a
-              className="focus-ring mt-3 inline-block py-3 font-semibold text-primary"
+              className="focus-ring mt-3 inline-block py-3 font-medium text-primary"
               href="#transactions"
             >
               View transactions
@@ -439,7 +445,7 @@ export function StatementImportSection() {
         <EmptyState
           icon={<Landmark className="h-5 w-5" aria-hidden="true" />}
           title="Add a bank or credit-card account"
-          description="PFIS needs a confirmed masked account identity before a recognized statement can enter the ledger."
+          description="Statements import into a confirmed account."
         />
       ) : null}
       <AccountLinkRulesSection />
@@ -450,10 +456,10 @@ export function StatementImportSection() {
 function EvidenceStep({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-start gap-2">
-      <span className="mt-0.5 shrink-0 text-intelligence">{icon}</span>
+      <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[0.68rem] font-semibold text-muted-foreground">{label}</p>
-        <p className="truncate text-xs font-semibold" title={value}>
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="truncate text-sm font-medium" title={value}>
           {value}
         </p>
       </div>
@@ -505,22 +511,20 @@ function AccountLinkRulesSection() {
   });
 
   return (
-    <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="account-link-title">
-      <div className="flex items-start gap-3">
-        <span className="bg-intelligence/12 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-intelligence">
-          <Link2 className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 id="account-link-title" className="text-lg font-semibold tracking-tight">
-            Approved account linking
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-            Approve a masked suffix only when it uniquely identifies this product. The rule repairs
-            unambiguous historical imports and guides future email activity without overwriting an
-            earlier manual correction.
-          </p>
-        </div>
-      </div>
+    <Disclosure
+      variant="panel"
+      id="account-link-title"
+      summary="Approved account linking"
+      meta={
+        (rules.data ?? []).filter((rule) => rule.is_active).length
+          ? `${(rules.data ?? []).filter((rule) => rule.is_active).length} active`
+          : undefined
+      }
+    >
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        Approve a masked suffix only when it uniquely identifies the product. Past imports are
+        repaired; manual corrections are never overwritten.
+      </p>
 
       {eligibleAccounts.length ? (
         <form
@@ -550,25 +554,23 @@ function AccountLinkRulesSection() {
           </Button>
         </form>
       ) : (
-        <p className="mt-5 text-sm text-muted-foreground">
-          Add a validated bank, card, loan, pay-later, cash, or investment account first.
-        </p>
+        <p className="mt-5 text-sm text-muted-foreground">Add a confirmed account first.</p>
       )}
 
       {createRule.data ? (
-        <p role="status" className="mt-3 text-sm font-semibold text-success">
+        <p role="status" className="mt-3 text-sm font-medium text-success">
           Rule approved. {createRule.data.repaired_transaction_count} historical transaction
           {createRule.data.repaired_transaction_count === 1 ? '' : 's'} repaired.
         </p>
       ) : null}
       {createRule.error ? (
-        <p role="alert" className="mt-3 text-sm font-semibold text-danger">
+        <p role="alert" className="mt-3 text-sm font-medium text-danger">
           {createRule.error.message}
         </p>
       ) : null}
 
       {(rules.data ?? []).length ? (
-        <ul className="mt-5 divide-y divide-border/70 border-y border-border/70">
+        <ul className="mt-5 divide-y divide-border border-y border-border">
           {(rules.data ?? []).map((rule) => {
             const account = eligibleAccounts.find(
               (candidate) => candidate.id === rule.financial_account_id,
@@ -579,11 +581,11 @@ function AccountLinkRulesSection() {
                 className="flex min-w-0 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
+                  <p className="truncate text-sm font-medium">
                     {account?.institution_name ?? 'Inactive product'} · ••••
                     {rule.evidence_value}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {rule.is_active ? 'Approved for future imports' : 'Inactive'} · {rule.currency}
                   </p>
                 </div>
@@ -604,6 +606,17 @@ function AccountLinkRulesSection() {
           })}
         </ul>
       ) : null}
-    </section>
+    </Disclosure>
+  );
+}
+
+function StepNumber({ n }: { n: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full border border-border text-xs font-medium text-muted-foreground"
+    >
+      {n}
+    </span>
   );
 }

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { History, ShieldCheck } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Panel, Section } from '@/components/system/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SelectField } from '@/components/ui/SelectField';
@@ -57,47 +56,34 @@ export function RawEmailRetentionSettings() {
 
   return (
     <>
-      <Card className="border border-border">
-        <CardHeader className="border-b border-border/70">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 rounded-lg bg-intelligence/10 p-2 text-intelligence">
-              <History aria-hidden="true" className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <CardTitle className="text-pretty">Control source-email retention</CardTitle>
-              <CardDescription className="mt-1 max-w-2xl text-pretty">
-                Choose how long PFIS keeps sender, subject, and body content after an email has been
-                processed. Shorter retention reduces the sensitive source data stored in your
-                workspace.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-5 sm:pt-6">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] lg:items-end">
-            <div>
+      <Section
+        id="email-retention"
+        title="Email retention"
+        description="How long PFIS keeps sender, subject and body after an email is processed."
+      >
+        <Panel>
+          <div className="grid gap-4">
+            <div className="max-w-md">
               <SelectField
                 label="Keep processed source content"
                 value={selection}
                 options={OPTIONS}
                 onValueChange={setSelection}
               />
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            </div>
+            <div className="space-y-1 text-sm text-muted-foreground">
+              <p>
+                Message ID, dates, parser evidence, transaction links, and a non-secret redaction
+                audit event remain after content is cleared.
+              </p>
+              <p>
                 Unresolved parser failures keep their source content until they are resolved, so a
                 retention sweep cannot silently remove evidence needed for repair.
               </p>
             </div>
-            <div className="rounded-lg bg-muted/55 p-4">
-              <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                <ShieldCheck aria-hidden="true" className="h-4 w-4 text-success" />
-                Lineage retained
-              </p>
-              <p className="mt-2 text-sm leading-6 text-foreground">
-                Message ID, dates, parser evidence, transaction links, and a non-secret redaction
-                audit event remain after content is cleared.
-              </p>
+            <div className="flex justify-end border-t border-border pt-4">
               <Button
-                className="mt-4 w-full sm:w-auto"
+                className="w-full sm:w-auto"
                 onClick={requestSave}
                 disabled={!user || unchanged || save.isPending}
               >
@@ -110,8 +96,8 @@ export function RawEmailRetentionSettings() {
               The policy could not be saved. {save.error.message}
             </p>
           ) : null}
-        </CardContent>
-      </Card>
+        </Panel>
+      </Section>
 
       <Dialog
         open={confirmOpen}

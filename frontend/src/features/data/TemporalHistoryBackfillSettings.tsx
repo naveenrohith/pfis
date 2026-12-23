@@ -47,7 +47,7 @@ export function TemporalHistoryBackfillSettings() {
     <Card className="border border-border">
       <CardHeader className="border-b border-border/70">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 rounded-lg bg-intelligence/10 p-2 text-intelligence">
+          <span className="mt-0.5 rounded-lg border border-border p-2 text-muted-foreground">
             <History aria-hidden="true" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
@@ -71,7 +71,7 @@ export function TemporalHistoryBackfillSettings() {
               This does not rewrite transactions, balances, or decisions. It records what PFIS can
               see now so future forecasts can measure their cutoff coverage honestly.
             </p>
-            <p className="mt-2 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+            <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />A
               baseline capture never claims to reconstruct what was known on an earlier date.
             </p>
@@ -95,20 +95,20 @@ export function TemporalHistoryBackfillSettings() {
             <div className="grid gap-2 sm:grid-cols-2">
               {result.sources.map((source) => (
                 <div key={source.source_type} className="rounded-lg bg-muted/45 p-3">
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {SOURCE_LABELS[source.source_type]}
                   </p>
                   <p className="mt-1 text-sm font-semibold">
                     {source.missing_snapshot_count} missing · {source.captured_count} captured
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {source.candidate_count} observed · {source.skipped_count} already recorded
                     {source.truncated ? ' · preview limit reached' : ''}
                   </p>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">{result.limitations[0]}</p>
+            <p className="mt-3 text-sm text-muted-foreground">{result.limitations[0]}</p>
           </div>
         ) : null}
       </CardContent>
