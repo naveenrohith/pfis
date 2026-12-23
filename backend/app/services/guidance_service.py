@@ -6,7 +6,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any, Literal, cast
 
-from sqlalchemy import extract, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -51,6 +51,7 @@ from app.services.intelligence_service import IntelligenceService
 from app.services.knowledge.ruleset_registry import RECOMMENDATION_OUTCOME
 from app.services.recommendation_utils import recommendation_id
 from app.services.transaction_aggregates import (
+    in_month_predicate,
     spend_effect_expression,
     spend_event_predicate,
 )
@@ -1570,8 +1571,7 @@ class GuidanceService:
             select(func.coalesce(func.sum(spend_effect_expression()), 0)).where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
                 or_(
                     func.lower(Transaction.merchant_normalized).contains(merchant.lower()),
                     func.lower(Transaction.merchant_raw).contains(merchant.lower()),

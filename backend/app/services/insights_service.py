@@ -18,7 +18,7 @@ from calendar import monthrange
 from datetime import date
 from typing import Literal, cast
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.category import Category
@@ -29,6 +29,7 @@ from app.services.financial_clock import user_financial_today
 from app.services.knowledge.recurring_knowledge import RecurringPattern, RecurringPatternService
 from app.services.transaction_aggregates import (
     financial_activity_predicate,
+    in_month_predicate,
     income_effect_expression,
     spend_effect_expression,
     spend_event_predicate,
@@ -362,8 +363,7 @@ class InsightsService:
             ).where(
                 Transaction.user_id == user_id,
                 financial_activity_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
         )
         row = result.one()
@@ -387,8 +387,7 @@ class InsightsService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(Category.name, Category.icon)
             .having(func.sum(spend_effect_expression()) > 0)
@@ -414,8 +413,7 @@ class InsightsService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(Transaction.merchant_normalized)
             .having(func.sum(spend_effect_expression()) > 0)
@@ -442,8 +440,7 @@ class InsightsService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(Transaction.transaction_date)
             .order_by(Transaction.transaction_date.asc())

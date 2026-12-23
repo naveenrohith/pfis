@@ -7,7 +7,7 @@ import csv
 import io
 from typing import Any
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -16,6 +16,7 @@ from app.models.transaction import Transaction
 from app.services.insights_service import InsightsService
 from app.services.report_renderer import render_monthly_report_html
 from app.services.transaction_aggregates import (
+    in_month_predicate,
     spend_effect_expression,
     spend_event_predicate,
 )
@@ -34,8 +35,7 @@ async def fetch_monthly_transaction_rows(
         .where(
             Transaction.user_id == user_id,
             Transaction.review_outcome != "ignored_by_rule",
-            extract("month", Transaction.transaction_date) == month,
-            extract("year", Transaction.transaction_date) == year,
+            in_month_predicate(Transaction.transaction_date, month, year),
         )
         .order_by(Transaction.transaction_date.asc())
     )
@@ -60,8 +60,7 @@ async def fetch_monthly_category_rows(
         .where(
             Transaction.user_id == user_id,
             spend_event_predicate(),
-            extract("month", Transaction.transaction_date) == month,
-            extract("year", Transaction.transaction_date) == year,
+            in_month_predicate(Transaction.transaction_date, month, year),
         )
         .group_by(Category.name, Category.icon)
         .having(func.sum(spend_effect_expression()) > 0)
