@@ -88,6 +88,20 @@ _STATEMENT_NOISE = re.compile(
     re.IGNORECASE,
 )
 
+# "UPI/DR/412399999991/" or "UPI-" rail wrappers ahead of the counterparty.
+_UPI_WRAPPER = re.compile(
+    r"^UPI(?:[/-](?:DR|CR|P2M|P2A))*[/-]+(?:[A-Z0-9]*\d[A-Z0-9]*[/-]+)*",
+    re.IGNORECASE,
+)
+# A trailing VPA (and any bank/reference segments printed after it).
+_TRAILING_VPA = re.compile(r"[/\s-]+[\w.]+@[\w.-]+.*$")
+# Card-rail prefixes such as "POS DEBIT CARD" or "ECOM CREDIT CARD PURCHASE".
+_CARD_RAIL_PREFIX = re.compile(
+    r"^(?:(?:POS|ECOM)[\s/-]+)?(?:DEBIT|CREDIT)\s+CARD(?:\s+PURCHASE)?[\s:/-]+"
+    r"|^(?:POS|ECOM)[\s:/-]+(?:\d{4,}[\s/-]+)?",
+    re.IGNORECASE,
+)
+
 
 def is_plausible_merchant_descriptor(raw: str | None) -> bool:
     """Reject prose and issuer boilerplate without guessing a replacement."""
@@ -136,6 +150,12 @@ def extract_descriptor_identity(raw: str) -> DescriptorIdentity:
 
     context: str | None = None
     confidence = 0.72
+    unwrapped = _UPI_WRAPPER.sub("", value, count=1)
+    unwrapped = _CARD_RAIL_PREFIX.sub("", unwrapped, count=1)
+    unwrapped = _TRAILING_VPA.sub("", unwrapped).strip(" -/|,")
+    if unwrapped:
+        value = unwrapped
+
     if re.match(r"^EMI\b", value, re.IGNORECASE):
         value = re.sub(r"^EMI\b[\s:-]*", "", value, flags=re.IGNORECASE)
         context = "EMI purchase"

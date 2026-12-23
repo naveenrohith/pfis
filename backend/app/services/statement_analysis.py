@@ -287,9 +287,15 @@ def _parse_deposit_row(raw_line: str, header: dict[str, int]) -> dict[str, Any] 
         return None
     debit = values[header["debit_index"]]
     credit = values[header["credit_index"]]
+    # A negative closing balance is an overdraft; only the amount columns must be unsigned.
     balance = values[header["balance_index"]]
     reason_codes: tuple[str, ...]
-    if debit > 0 and credit == 0:
+    if debit < 0 or credit < 0:
+        direction = "unknown"
+        amount = max(abs(debit), abs(credit))
+        reason_codes = ("direction_not_proven", "signed_amount_column")
+        confidence = 0.5
+    elif debit > 0 and credit == 0:
         direction = "debit"
         amount = debit
         reason_codes = ("explicit_debit_column",)
@@ -343,19 +349,31 @@ def _parse_card_row(raw_line: str) -> dict[str, Any] | None:
     if not money_matches:
         return None
     amount_match = money_matches[-1]
-    amount = _money(amount_match.group(0))
+    signed_amount = _money(amount_match.group(0))
+    amount = abs(signed_amount)
     description = _clean_description(masked[: amount_match.start()])
     if not description:
         return None
     upper = description.upper()
-    explicit_credit = bool(
-        re.search(r"\b(?:CR|CREDIT|REFUND|CASHBACK|CASH\s+BACK|PAYMENT|REVERSAL)\b", upper)
-        or "+" in raw_line[: amount_match.start()]
+    # Issuers commonly print the direction right after the amount: "1,234.00 Cr".
+    trailing_marker = re.match(r"\s*(CR|DR)\b", masked[amount_match.end() :], re.IGNORECASE)
+    trailing = trailing_marker.group(1).upper() if trailing_marker else None
+    explicit_credit = trailing == "CR" or (
+        trailing is None
+        and bool(
+            re.search(r"\b(?:CR|CREDIT|REFUND|CASHBACK|CASH\s+BACK|PAYMENT|REVERSAL)\b", upper)
+            or "+" in raw_line[: amount_match.start()]
+        )
     )
-    explicit_direction = explicit_credit or bool(
-        re.search(r"\b(?:DR|DEBIT|PURCHASE|FEE|INTEREST)\b", upper)
+    explicit_direction = (
+        explicit_credit
+        or trailing == "DR"
+        or bool(re.search(r"\b(?:DR|DEBIT|PURCHASE|FEE|INTEREST)\b", upper))
     )
     direction = "credit" if explicit_credit else ("debit" if explicit_direction else "unknown")
+    if signed_amount < 0:
+        # A bare sign is issuer-specific; it does not prove direction by itself.
+        direction = "unknown"
     return {
         "transaction_date": transaction_date,
         "description": description,
@@ -509,7 +527,9 @@ def _balances_reconcile(rows: list[dict[str, Any]], opening_balance: Decimal) ->
 
 def _labelled_money(statement_text: str, label: str) -> Decimal | None:
     match = re.search(
-        label + r"\s*:?\s*(?:INR|RS\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)", statement_text, re.IGNORECASE
+        label + r"\s*:?\s*(?:INR|RS\.?|₹)?\s*(\(?-?[\d,]+(?:\.\d{1,2})?\)?)",
+        statement_text,
+        re.IGNORECASE,
     )
     return _money(match.group(1)) if match else None
 
@@ -537,13 +557,15 @@ def _parse_date(value: str) -> date:
 
 
 def _money(value: str) -> Decimal:
+    """Parse a statement amount; ``-500.00`` and ``(500.00)`` are negative."""
     normalized = re.sub(r"(?i)(?:₹|INR|RS\.?)\s*", "", value)
     normalized = re.sub(r"[^\d,().-]", "", normalized)
-    normalized = normalized.replace(",", "").replace("(", "-").replace(")", "").strip().rstrip(".")
-    amount = Decimal(normalized).quantize(Decimal("0.01"))
-    if amount < 0:
-        raise ValueError("negative statement amount")
-    return amount
+    negative = normalized.startswith("(") or normalized.startswith("-")
+    digits = normalized.replace(",", "").strip("()-").rstrip(".")
+    if not re.fullmatch(r"\d+(?:\.\d{1,2})?", digits):
+        raise ValueError("unsupported statement amount")
+    amount = Decimal(digits).quantize(Decimal("0.01"))
+    return -amount if negative else amount
 
 
 def _clean_description(value: str) -> str:

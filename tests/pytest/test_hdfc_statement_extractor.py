@@ -346,6 +346,19 @@ def test_statement_descriptor_identity_removes_payment_wrappers_not_evidence():
 
 
 @pytest.mark.parametrize(
+    ("descriptor", "expected"),
+    [
+        ("UPI/DR/123456789012/GROCER", "GROCER"),
+        ("UPI-SWIGGY", "SWIGGY"),
+        ("UPI/412399999991/SWIGGY/swiggy@icici", "SWIGGY"),
+        ("POS DEBIT CARD SAMPLEMART", "SAMPLEMART"),
+    ],
+)
+def test_descriptor_identity_strips_rail_wrappers_and_vpa(descriptor, expected):
+    assert extract_descriptor_identity(descriptor).candidate == expected
+
+
+@pytest.mark.parametrize(
     ("description", "kind", "reference", "installment"),
     [
         ("EMI FLIPKART PAYMENTSBANGALORE", "emi_conversion_purchase", None, None),

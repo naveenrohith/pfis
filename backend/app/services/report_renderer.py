@@ -34,12 +34,28 @@ def _render_category_rows(categories: list[Any], total_spend: float) -> str:
     )
 
 
+# Money coming back to the user is never rendered as spend.
+_CREDIT_EFFECT_TYPES = {"credit", "refund"}
+_CREDIT_EFFECT_CARD_EVENTS = {"refund", "cashback"}
+
+
+def _enum_value(value: object) -> str:
+    return str(getattr(value, "value", value) or "").lower()
+
+
+def _is_credit_effect(txn: Any) -> bool:
+    return (
+        _enum_value(txn.transaction_type) in _CREDIT_EFFECT_TYPES
+        or _enum_value(getattr(txn, "card_event", None)) in _CREDIT_EFFECT_CARD_EVENTS
+    )
+
+
 def _render_transaction_rows(txn_rows: list[Any]) -> str:
     rows = []
     for txn, cat_name in txn_rows:
-        txn_type = txn.transaction_type.value
-        amount_color = "#22c55e" if txn_type == "credit" else "#ef4444"
-        sign = "+" if txn_type == "credit" else "-"
+        credit_effect = _is_credit_effect(txn)
+        amount_color = "#22c55e" if credit_effect else "#ef4444"
+        sign = "+" if credit_effect else "-"
         merchant = txn.merchant_normalized or txn.merchant_raw or "Unknown"
         rows.append(
             f"""

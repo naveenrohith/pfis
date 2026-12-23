@@ -457,9 +457,8 @@ class TransactionService:
         if commit:
             await self.db.refresh(txn)
         logger.info(
-            "Transaction created: %s amount=%s [confidence=%s]",
-            txn.merchant_normalized,
-            txn.amount,
+            "Transaction created: id=%s [confidence=%s]",
+            txn.id,
             txn.confidence_score,
         )
         return txn

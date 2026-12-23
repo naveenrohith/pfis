@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import Enum
 
+from app.services.parser import patterns
+
 # Confidence weights (0–100 scale). Centralized so scoring stays tunable.
 CONFIDENCE_WEIGHT_AMOUNT = 40
 CONFIDENCE_WEIGHT_MERCHANT = {"exact": 30, "inferred": 20, "generic": 10}
@@ -121,16 +123,23 @@ class BaseParser:
         return clean_html_to_text(text)
 
     @staticmethod
-    def _match_amount(amount_patterns: Iterable[re.Pattern[str]], text: str) -> float | None:
-        """Return the first amount matched by any of the given patterns."""
-        for pattern in amount_patterns:
-            match = pattern.search(text)
-            if match:
-                try:
-                    return float(match.group(1).replace(",", ""))
-                except ValueError:
-                    continue
-        return None
+    def _apply_amount(
+        result: ParseResult, amount_patterns: Iterable[re.Pattern[str]], text: str
+    ) -> tuple[int, int] | None:
+        """Set amount and source currency; return the amount span for direction detection.
+
+        Bank-specific patterns win; otherwise the shared context-aware extractor
+        runs. The currency is the one printed next to the chosen amount, so a
+        foreign-currency spend is never relabelled as INR.
+        """
+        match = patterns.match_amount_patterns(
+            amount_patterns, text
+        ) or patterns.find_transaction_amount(text)
+        if match is None:
+            return None
+        result.amount = match.amount
+        result.currency = match.currency
+        return (match.start, match.end)
 
     @staticmethod
     def _match_merchant(merchant_patterns: Iterable[re.Pattern[str]], text: str) -> str | None:

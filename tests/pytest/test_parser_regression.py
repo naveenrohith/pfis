@@ -503,6 +503,37 @@ def test_service_fee_footer_does_not_turn_a_card_purchase_into_a_fee():
     assert result.card_event == "purchase"
 
 
+def test_registry_infers_yearless_date_from_received_at_and_keeps_credit_rail():
+    from datetime import UTC, datetime
+
+    result = get_parser_registry().parse_email(
+        "HDFC Bank InstaAlerts <alerts@hdfcbank.net>",
+        "Account credited",
+        (
+            "INR 2,500.00 credited to your A/c XX1234 on 05 Jun by NEFT from SAMPLE EMPLOYER. "
+            "Never share your debit card PIN or OTP with anyone."
+        ),
+        received_at=datetime(2026, 6, 10, 4, 30, tzinfo=UTC),
+    )
+
+    assert result.date == date(2026, 6, 5)
+    assert result.amount == 2500.0
+    assert result.transaction_type is not None
+    assert result.transaction_type.value == "credit"
+    assert result.card_event == "none"
+    assert result.payment_rail != "card"
+
+
+def test_known_bank_foreign_amount_alert_is_classified_as_transaction():
+    body = "USD 25.00 spent on your Credit Card XX4321 on 05-06-2026 at NETFLIX.COM."
+
+    known_type, _, _ = classify_email("alerts@icicibank.com", "Transaction alert", body)
+    unknown_type, _, _ = classify_email("offers@example-shop.test", "Transaction alert", body)
+
+    assert known_type == EmailType.TRANSACTION
+    assert unknown_type != EmailType.TRANSACTION
+
+
 @pytest.mark.asyncio
 async def test_full_text_alias_inference_finds_known_merchant(test_session_factory):
     async with test_session_factory() as db:

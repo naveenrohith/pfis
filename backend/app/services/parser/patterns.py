@@ -5,55 +5,137 @@ Centralizing these avoids duplication and makes improvement easier.
 """
 
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 # ─── Amount Extraction ───
 
-AMOUNT_PATTERNS = [
-    # Rs. 450.00 / Rs.INR 1,200.00 / Rs 450
-    re.compile(r"Rs\.?\s?(?:INR\s?)?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE),
-    # INR 450.00 / INR 1,200
-    re.compile(r"INR\s?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE),
-    # Indian rupee symbol: ₹450.00 / ₹ 1,200
-    re.compile(r"\u20B9\s?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE),
-    # ₹450.00 / ₹ 1,200
-    re.compile(r"₹\s?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE),
-]
+# Rupee prefixes shared by bank-specific amount patterns: Rs / Rs. / Rs.INR / INR / ₹.
+INR_PREFIX = r"(?:Rs\.?\s?(?:INR\s?)?|INR\s?|\u20B9\s?)"
+AMOUNT_NUMBER = r"(\d[\d,]*(?:\.\d{1,2})?)"
+
+# Currency token immediately before an amount. Order matters: longer tokens first.
+_CURRENCY_TOKEN = r"(?P<cur>Rs\.?\s?(?:INR)?|INR|\u20B9|US\$|USD|\$|EUR|\u20AC|GBP|\u00A3|AED|SGD)"
+_AMOUNT_TOKEN_RE = re.compile(
+    _CURRENCY_TOKEN + r"\s?(?P<amt>\d[\d,]*(?:\.\d{1,2})?)(?![\d])",
+    re.IGNORECASE,
+)
+_CURRENCY_BEFORE_RE = re.compile(_CURRENCY_TOKEN + r"\s?$", re.IGNORECASE)
+
+# Context words that make a nearby amount a balance/limit snapshot, not the
+# transaction amount (e.g. "Avl Bal Rs. 45,000.00", "Available limit: INR ...").
+_NON_TRANSACTION_AMOUNT_CONTEXT = re.compile(
+    r"\b(?:bal|balance|avl|avbl|available|limit|lmt|outstanding)\b[^\d]{0,25}$",
+    re.IGNORECASE,
+)
+_VERB_BEFORE_AMOUNT = re.compile(
+    r"\b(?:debited|credited|charged|spent|paid|withdrawn|received|refunded|deposited|"
+    r"used\s+for|payment\s+of|withdrawal\s+(?:of|for)|transaction\s+of|txn\s+of|"
+    r"purchase\s+of|amt|amount)"
+    r"(?:\s+(?:with|for|of|by))?\s*:?\s*$",
+    re.IGNORECASE,
+)
+_VERB_AFTER_AMOUNT = re.compile(
+    r"^\s*(?:(?:has\s+been|is|was|have\s+been)\s+)?"
+    r"(?:debited|credited|charged|spent|paid|withdrawn|received|refunded|deposited|"
+    r"(?:CR|DR)\b)",
+    re.IGNORECASE,
+)
 
 
-TRANSACTION_AMOUNT_PATTERNS = [
-    re.compile(
-        r"Rs\.?\s?(?:INR\s?)?([\d,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:is\s+)?(?:debited|credited|charged)",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        r"(?:debited|credited|charged|spent|withdrawal\s+for)\s+(?:for\s+)?Rs\.?\s?(?:INR\s?)?([\d,]+(?:\.\d{1,2})?)",
-        re.IGNORECASE,
-    ),
-    re.compile(r"(?:payment\s+of|paid)\s+Rs\.?\s?(?:INR\s?)?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE),
-]
+@dataclass(frozen=True)
+class AmountMatch:
+    """A transaction amount with its source currency and position in the text."""
+
+    amount: float
+    currency: str
+    start: int
+    end: int
+
+
+def normalize_currency(token: str | None) -> str:
+    """Map a currency token/symbol to its ISO code. Unknown or missing tokens are INR."""
+    value = (token or "").strip().upper().replace(" ", "")
+    if not value or value.startswith("RS") or value in {"INR", "\u20b9"}:
+        return "INR"
+    if value in {"USD", "US$", "$"}:
+        return "USD"
+    if value in {"EUR", "\u20ac"}:
+        return "EUR"
+    if value in {"GBP", "\u00a3"}:
+        return "GBP"
+    return value
+
+
+def currency_before(text: str, position: int) -> str:
+    """Return the currency printed immediately before ``position`` (INR when absent)."""
+    match = _CURRENCY_BEFORE_RE.search(text[max(0, position - 8) : position])
+    return normalize_currency(match.group("cur") if match else None)
+
+
+def _is_balance_context(text: str, start: int) -> bool:
+    return bool(_NON_TRANSACTION_AMOUNT_CONTEXT.search(text[max(0, start - 40) : start]))
+
+
+def _has_transaction_context(text: str, start: int, end: int) -> bool:
+    return bool(
+        _VERB_BEFORE_AMOUNT.search(text[max(0, start - 40) : start])
+        or _VERB_AFTER_AMOUNT.search(text[end : end + 40])
+    )
+
+
+def find_transaction_amount(text: str) -> AmountMatch | None:
+    """Locate the transaction amount and its currency.
+
+    Amounts introduced by balance/limit wording are never chosen. Among the
+    remaining candidates, the earliest amount adjacent to a transaction verb
+    wins; otherwise the earliest remaining amount is used.
+    """
+    candidates: list[AmountMatch] = []
+    contextual: list[AmountMatch] = []
+    for match in _AMOUNT_TOKEN_RE.finditer(text):
+        if _is_balance_context(text, match.start()):
+            continue
+        try:
+            amount = float(match.group("amt").replace(",", ""))
+        except ValueError:
+            continue
+        candidate = AmountMatch(
+            amount=amount,
+            currency=normalize_currency(match.group("cur")),
+            start=match.start(),
+            end=match.end(),
+        )
+        candidates.append(candidate)
+        if _has_transaction_context(text, match.start(), match.end()):
+            contextual.append(candidate)
+    if contextual:
+        return contextual[0]
+    return candidates[0] if candidates else None
+
+
+def match_amount_patterns(
+    amount_patterns: Iterable[re.Pattern[str]], text: str
+) -> AmountMatch | None:
+    """Return the first bank-pattern amount (group 1) that is not a balance/limit."""
+    for pattern in amount_patterns:
+        for match in pattern.finditer(text):
+            start, end = match.span(1)
+            if _is_balance_context(text, match.start()):
+                continue
+            try:
+                amount = float(match.group(1).replace(",", ""))
+            except ValueError:
+                continue
+            return AmountMatch(amount, currency_before(text, start), start, end)
+    return None
 
 
 def extract_amount(text: str) -> float | None:
     """Extract the transaction amount, preferring transaction context."""
-    for pattern in TRANSACTION_AMOUNT_PATTERNS:
-        match = pattern.search(text)
-        if match:
-            amount_str = match.group(1).replace(",", "")
-            try:
-                return float(amount_str)
-            except ValueError:
-                continue
-
-    for pattern in AMOUNT_PATTERNS:
-        match = pattern.search(text)
-        if match:
-            amount_str = match.group(1).replace(",", "")
-            try:
-                return float(amount_str)
-            except ValueError:
-                continue
-    return None
+    match = find_transaction_amount(text)
+    return match.amount if match else None
 
 
 # ─── Transaction Type Detection ───
@@ -65,11 +147,14 @@ DEBIT_KEYWORDS = [
     r"\bpurchase\b",
     r"\bpaid\b",
     r"\bwithdrawn\b",
-    r"\bdebit\b",
+    # A bare "debit" is a direction verb; "debit card" names a product/rail.
+    r"\bdebit\b(?!\s+card)",
     r"\btransferred\b",
     r"\bpayment\s+of\b",
     r"\bpayment\s+successful\b",
     r"\b(?:credit|debit)?\s*card\b.*\bhas\s+been\s+used\s+for\b",
+    r"\bcard\b[^.]{0,40}\bwas\s+used\s+for\b",
+    r"\b(?:atm|cash)\s+withdrawal\b",
     r"\bis\s+debited\s+from\b",
     r"\bhas\s+been\s+debited\b",
 ]
@@ -89,8 +174,29 @@ REFUND_KEYWORDS = [
 ]
 
 
-def detect_transaction_type(text: str) -> str | None:
-    """Detect if transaction is debit, credit, or refund."""
+_TRAILING_DIRECTION_RE = re.compile(r"^\s*(CR|DR)\b", re.IGNORECASE)
+
+
+def _keyword_spans(keywords: list[str], text: str) -> list[tuple[int, int]]:
+    return [m.span() for pattern in keywords for m in re.finditer(pattern, text, re.IGNORECASE)]
+
+
+def _gap(span: tuple[int, int], anchor: tuple[int, int]) -> int:
+    if span[1] <= anchor[0]:
+        return anchor[0] - span[1]
+    if span[0] >= anchor[1]:
+        return span[0] - anchor[1]
+    return 0
+
+
+def detect_transaction_type(text: str, amount_span: tuple[int, int] | None = None) -> str | None:
+    """Detect if transaction is debit, credit, or refund.
+
+    Direction comes from the evidence closest to the transaction amount so a
+    footer ("never share your debit card PIN") cannot flip a credit alert.
+    ``amount_span`` is the amount position in ``text``; when omitted, it is
+    located with :func:`find_transaction_amount`.
+    """
     text_lower = text.lower()
 
     # Check refund first (takes priority over credit)
@@ -98,16 +204,26 @@ def detect_transaction_type(text: str) -> str | None:
         if re.search(pattern, text_lower):
             return "refund"
 
-    # Check debit FIRST (avoids 'Credit Card' matching credit)
-    for pattern in DEBIT_KEYWORDS:
-        if re.search(pattern, text_lower):
-            return "debit"
+    if amount_span is None:
+        amount = find_transaction_amount(text)
+        amount_span = (amount.start, amount.end) if amount else None
 
-    # Check credit
-    for pattern in CREDIT_KEYWORDS:
-        if re.search(pattern, text_lower):
-            return "credit"
+    if amount_span is not None:
+        marker = _TRAILING_DIRECTION_RE.match(text[amount_span[1] : amount_span[1] + 8])
+        if marker:
+            return "credit" if marker.group(1).upper() == "CR" else "debit"
 
+    debit_spans = _keyword_spans(DEBIT_KEYWORDS, text)
+    credit_spans = _keyword_spans(CREDIT_KEYWORDS, text)
+    if debit_spans and credit_spans and amount_span is not None:
+        nearest_debit = min(_gap(span, amount_span) for span in debit_spans)
+        nearest_credit = min(_gap(span, amount_span) for span in credit_spans)
+        # Ties keep the historical debit-first rule (avoids 'Credit Card' credits).
+        return "credit" if nearest_credit < nearest_debit else "debit"
+    if debit_spans:
+        return "debit"
+    if credit_spans:
+        return "credit"
     return None
 
 
@@ -152,7 +268,19 @@ def detect_payment_rail(text: str) -> str:
     return "other"
 
 
-def detect_card_event(text: str) -> str:
+_CARD_FOOTER_RE = re.compile(
+    r"[^.]*\b(?:never|do\s+not|don't)\s+share\b[^.]*"
+    r"|\b(?:debit|credit|atm)?\s*card\s+(?:pin|cvv|details|number|expiry)\b",
+    re.IGNORECASE,
+)
+
+
+def remove_card_security_footer(text: str) -> str:
+    """Drop card security boilerplate that names a card without using it."""
+    return _CARD_FOOTER_RE.sub(" ", text)
+
+
+def detect_card_event(text: str, transaction_type: str | None = None) -> str:
     text_lower = text.lower()
     if "atm withdrawal" in text_lower or "cash withdrawal" in text_lower:
         return "none"
@@ -190,7 +318,10 @@ def detect_card_event(text: str) -> str:
         )
     ):
         return "fee"
-    if "credit card" in text_lower or "card" in text_lower:
+    # Security/usage footers ("never share your debit card PIN") mention a card
+    # without describing a card transaction.
+    card_text = remove_card_security_footer(text_lower)
+    if re.search(r"\bcards?\b", card_text) and transaction_type != "credit":
         return "purchase"
     return "none"
 
@@ -211,17 +342,22 @@ def detect_transaction_status(text: str) -> str:
 # ─── Date Extraction ───
 
 DATE_PATTERNS = [
-    # 05-05-2026, 05/05/2026
-    (re.compile(r"(\d{2})[-/](\d{2})[-/](\d{4})"), "dmy4"),
+    # 05-05-2026, 05/05/2026, 5/6/2026 (Indian day-first order)
+    (re.compile(r"(?<!\d)(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?!\d)"), "dmy4"),
     # 01 Feb, 2026 / 01 February 2026
     (re.compile(r"(\d{1,2})\s+([A-Za-z]{3,9}),?\s+(\d{4})"), "dMonth"),
     # 05-May-2026, 05-May-26
     (re.compile(r"(\d{1,2})[-/](\w{3})[-/](\d{2,4})"), "dMy"),
     # 2026-05-05
     (re.compile(r"(\d{4})[-/](\d{2})[-/](\d{2})"), "ymd"),
-    # 05-05-26
-    (re.compile(r"(\d{2})[-/](\d{2})[-/](\d{2})\b"), "dmy2"),
+    # 05-05-26, 5/6/26
+    (re.compile(r"(?<!\d)(\d{1,2})[-/](\d{1,2})[-/](\d{2})\b"), "dmy2"),
 ]
+
+# "on 05 Jun" / "5-June" with no year printed. Only used with a reference date.
+_YEARLESS_DATE_PATTERN = re.compile(
+    r"(?<![\d/-])(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,9})\b(?![\s,/-]*\d)"
+)
 
 MONTH_MAP = {
     "jan": 1,
@@ -243,8 +379,53 @@ def _valid_year(year: int) -> bool:
     return 2000 <= year <= date.today().year + 1
 
 
-def extract_date(text: str) -> date | None:
-    """Extract transaction date from text."""
+_MONTH_NAMES = {
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "sept",
+    "october",
+    "november",
+    "december",
+}
+
+
+def _yearless_month(name: str) -> int | None:
+    lowered = name.lower()
+    if lowered in MONTH_MAP or lowered in _MONTH_NAMES:
+        return MONTH_MAP.get(lowered[:3])
+    return None
+
+
+def extract_yearless_date(text: str, reference_date: date) -> date | None:
+    """Resolve "05 Jun" to the latest such date that is not after ``reference_date``."""
+    for match in _YEARLESS_DATE_PATTERN.finditer(text):
+        month = _yearless_month(match.group(2))
+        if not month:
+            continue
+        day = int(match.group(1))
+        for year in (reference_date.year, reference_date.year - 1):
+            try:
+                candidate = date(year, month, day)
+            except ValueError:
+                continue
+            if candidate <= reference_date:
+                return candidate
+    return None
+
+
+def extract_date(text: str, reference_date: date | None = None) -> date | None:
+    """Extract transaction date from text.
+
+    Dates printed without a year are resolved only when ``reference_date``
+    (normally the email received date) is supplied.
+    """
     for pattern, fmt in DATE_PATTERNS:
         match = pattern.search(text)
         if match:
@@ -282,6 +463,8 @@ def extract_date(text: str) -> date | None:
                         return date(y, m, d)
             except (ValueError, OverflowError):
                 continue
+    if reference_date is not None:
+        return extract_yearless_date(text, reference_date)
     return None
 
 

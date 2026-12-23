@@ -87,6 +87,39 @@ async def test_pipeline_does_not_store_money_outside_the_user_ledger_currency(
     assert failure.failure_code == "ledger_currency_mismatch"
 
 
+async def test_pipeline_preserves_foreign_card_spend_currency_instead_of_inr_limit(
+    client,
+    test_session_factory,
+):
+    user = await create_user(client, "pipeline-usd-spend")
+
+    async with test_session_factory() as db:
+        email = RawEmail(
+            user_id=user["id"],
+            gmail_message_id=f"{user['id']}:usd-alert",
+            sender="alerts@icicibank.com",
+            subject="Transaction alert",
+            body=(
+                "USD 25.00 spent on your ICICI Bank Credit Card XX4321 on 05-06-2026 "
+                "at NETFLIX.COM. Available limit Rs 1,00,000.00"
+            ),
+        )
+        db.add(email)
+        await db.commit()
+
+        stats = await process_raw_emails(db, user["id"])
+        transactions = list(
+            (await db.scalars(select(Transaction).where(Transaction.user_id == user["id"]))).all()
+        )
+        failure = await db.scalar(select(ParseFailure).where(ParseFailure.email_id == email.id))
+
+    assert stats["stored"] == 0
+    assert stats["results"][0]["error"] == "ledger_currency_mismatch"
+    assert transactions == []
+    assert failure is not None
+    assert failure.error_message == ("Transaction currency USD does not match ledger currency INR")
+
+
 async def test_pipeline_result_includes_parser_metadata_for_invalid_parse(
     client,
     test_session_factory,
