@@ -93,8 +93,12 @@ describe('ReviewDetail split allocation', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Label 1')).toHaveValue('Groceries');
-      expect(screen.getAllByLabelText('Amount')[0]).toHaveValue(650);
+      expect(screen.getByLabelText('Split 1 label')).toHaveValue('Groceries');
+      expect(screen.getByLabelText('Split 1 amount')).toHaveValue(650);
+      expect(screen.getByRole('button', { name: /Split across categories/ })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
       expect(screen.getByRole('button', { name: 'Save splits' })).toBeEnabled();
     });
     await userEvent.click(screen.getByRole('button', { name: 'Save splits' }));

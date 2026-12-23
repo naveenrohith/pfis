@@ -44,7 +44,7 @@ export function ActivityExperience() {
         <LedgerView key={activeSection === 'timeline' ? 'day' : 'list'} />
       ) : (
         <Suspense fallback={<SectionSkeleton label="review queue" />}>
-          <ReviewSection embedded />
+          <ReviewSection />
         </Suspense>
       )}
     </div>
@@ -53,43 +53,40 @@ export function ActivityExperience() {
 
 function LedgerView() {
   const { activeSection, scrollTo } = useDashboardUi();
-  const [layout, setLayout] = useState<LedgerLayout>(
-    activeSection === 'timeline' ? 'day' : 'list',
+  const [layout, setLayout] = useState<LedgerLayout>(activeSection === 'timeline' ? 'day' : 'list');
+
+  const layoutToggle = (
+    <Segmented
+      aria-label="Ledger layout"
+      value={layout}
+      onChange={(next) => {
+        setLayout(next);
+        scrollTo(next === 'day' ? 'timeline' : 'transactions');
+      }}
+      options={[
+        { value: 'list', label: 'List' },
+        { value: 'day', label: 'By day' },
+      ]}
+    />
   );
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CashInHand />
-        <Segmented
-          aria-label="Ledger layout"
-          className="ml-auto"
-          value={layout}
-          onChange={(next) => {
-            setLayout(next);
-            scrollTo(next === 'day' ? 'timeline' : 'transactions');
-          }}
-          options={[
-            { value: 'list', label: 'List' },
-            { value: 'day', label: 'By day' },
-          ]}
-        />
-      </div>
+      <CashInHand />
       <div className="animate-fade-in">
         <Suspense fallback={<SectionSkeleton label="ledger" />}>
           {layout === 'day' ? (
             <div id="timeline">
-              <TimelineSection embedded />
+              <TimelineSection layoutToggle={layoutToggle} />
             </div>
           ) : (
-            <TransactionsSection embedded />
+            <TransactionsSection layoutToggle={layoutToggle} />
           )}
         </Suspense>
       </div>
     </>
   );
 }
-
 function CashInHand() {
   const { user } = useAuth();
   const accounts = useAccounts();
@@ -102,7 +99,8 @@ function CashInHand() {
 
   return (
     <Disclosure
-      className="min-w-0 flex-1 sm:max-w-md"
+      variant="panel"
+      className="sm:max-w-md"
       summary="Cash in hand"
       meta={
         <span className="tabular-nums">

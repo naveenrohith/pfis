@@ -877,8 +877,8 @@ test('Data diagnostics visual baseline @visual', async ({ page }) => {
 test('expanded ledger filters fit the viewport', async ({ page }) => {
   await openDemoWorkspace(page);
   await page.getByRole('link', { name: 'Activity', exact: true }).click();
-  await page.getByText('Filters', { exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Refunds' })).toBeVisible();
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  await expect(page.getByRole('button', { name: 'Refunds' })).toBeVisible();
   await expect(page.getByLabel('Search transaction notes')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
@@ -1056,7 +1056,7 @@ test('Cards direct hash settles on a stable target across lazy loading', async (
   await page.goto('/dashboard/#cards');
 
   await expect(page).toHaveURL(/#cards$/);
-  const cardsHeading = page.getByRole('heading', { name: 'Card accounts', exact: true });
+  const cardsHeading = page.getByRole('heading', { level: 1, name: 'Cards', exact: true });
   await expect(cardsHeading).toBeVisible({ timeout: 20_000 });
   const anchor = page.locator('#cards');
   await expect(anchor).toBeVisible();
@@ -1069,7 +1069,7 @@ test('Cards direct hash settles on a stable target across lazy loading', async (
     .poll(() => anchor.evaluate((element) => element.getBoundingClientRect().top))
     .toBeGreaterThanOrEqual(headerBottom - 1);
   await expect
-    .poll(() => cardsHeading.evaluate((element) => element.getBoundingClientRect().top))
+    .poll(() => anchor.evaluate((element) => element.getBoundingClientRect().top))
     .toBeLessThan(viewportHeight);
 });
 

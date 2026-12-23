@@ -18,7 +18,7 @@ import {
 } from '@/features/workspace/queries';
 import { useSync } from '@/features/workspace/SyncContext';
 import { api } from '@/lib/api';
-import { formatCurrency, formatTime } from '@/lib/format';
+import { formatCurrency, formatDate, formatTime } from '@/lib/format';
 import type { RecommendationDecision } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { NextThirtyDays } from './NextThirtyDays';
@@ -173,7 +173,10 @@ export function TodayExperience() {
     !cashPlan.isError &&
     (cashPlan.data?.readiness !== 'ready' || cashPlan.data.flexible_money == null);
   const recoveryNeeded =
-    lowData || safeToSpendReviewNeeded || todayState.stale !== null || todayState.unavailable.length > 0;
+    lowData ||
+    safeToSpendReviewNeeded ||
+    todayState.stale !== null ||
+    todayState.unavailable.length > 0;
 
   const { headline, summary } = buildTodayBriefCopy({
     transactionCount,
@@ -267,7 +270,7 @@ export function TodayExperience() {
         >
           <div className="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-10">
             <div className="min-w-0">
-              <h2 id="today-month-title" className="text-lg font-semibold text-balance">
+              <h2 id="today-month-title" className="text-balance text-lg font-semibold">
                 {headline}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">{summary}</p>
@@ -324,8 +327,9 @@ export function TodayExperience() {
 
       <footer className="flex flex-col gap-2 border-t border-border pt-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p data-testid="brief-data-through">
-          Activity through {projection?.data_through || 'the selected period'} · {transactionCount}{' '}
-          transactions
+          Activity through{' '}
+          {projection?.data_through ? formatDate(projection.data_through) : 'the selected period'} ·{' '}
+          {transactionCount} transactions
           {data?.sync_summary.last_synced_at
             ? ` · Synced ${formatTime(data.sync_summary.last_synced_at)}`
             : ''}

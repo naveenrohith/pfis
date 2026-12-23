@@ -113,9 +113,7 @@ export function SafeToSpendSummary({
               : 'Not calculated until the required evidence is ready.'}
           </p>
           {reviewAction ? <div className="mt-4">{reviewAction}</div> : null}
-          {plan && !unavailable ? (
-            <CalculationDetails plan={plan} ready={false} />
-          ) : null}
+          {plan && !unavailable ? <CalculationDetails plan={plan} ready={false} /> : null}
         </div>
       )}
       {!loading && readyPlan === null && position != null && !unavailable ? (
@@ -142,7 +140,9 @@ function CalculationDetails({ plan, ready }: { plan: CashPlan; ready: boolean })
           {
             key: 'obligations',
             label: 'Confirmed obligations',
-            value: ready ? `−${formatCurrency(plan.commitment_total, plan.currency)}` : 'Not calculated',
+            value: ready
+              ? `−${formatCurrency(plan.commitment_total, plan.currency)}`
+              : 'Not calculated',
           },
           {
             key: 'reserves',

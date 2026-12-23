@@ -1,7 +1,8 @@
-import { CalendarClock, CheckCircle2, CircleSlash2, Repeat2, XCircle } from 'lucide-react';
+import { CheckCircle2, CircleSlash2, Repeat2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, Skeleton } from '@/components/ui/Skeleton';
+import { Card, CardContent } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type {
@@ -80,79 +81,62 @@ export function SubscriptionsReviewPanel() {
   }
 
   return (
-    <section
-      aria-labelledby="subscriptions-review-title"
-      className="mb-5 rounded-3xl border border-warning/20 bg-warning/5 p-4 sm:p-5"
-    >
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div className="max-w-2xl">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-warning">
-            Commitment review
-          </p>
-          <h3
-            id="subscriptions-review-title"
-            className="mt-1 text-xl font-extrabold tracking-[-0.035em]"
-          >
-            Subscriptions review
-          </h3>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Confirm the recurring streams PFIS has detected before they influence your planning
-            rhythm. Dates are withheld when cadence evidence is not strong enough.
-          </p>
-        </div>
-        {review.data ? (
-          <Badge variant={items.length > 0 ? 'warning' : 'success'}>
-            {items.length > 0 ? `${items.length} stream${items.length === 1 ? '' : 's'}` : 'Clear'}
-          </Badge>
+    <section aria-labelledby="subscriptions-review-title" className="grid gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="subscriptions-review-title" className="text-base font-semibold">
+          Recurring charges
+        </h2>
+        {review.data && items.length > 0 ? (
+          <span className="text-sm tabular-nums text-muted-foreground">
+            {items.length} to confirm
+          </span>
         ) : null}
       </div>
 
       {review.isLoading ? (
-        <Skeleton className="mt-5 h-52" role="status" aria-label="Loading subscriptions review" />
+        <Skeleton className="h-24" role="status" aria-label="Loading recurring charges" />
       ) : null}
 
       {review.isError ? (
-        <div className="mt-5 rounded-2xl border border-danger/25 bg-danger/5 p-4" role="alert">
-          <p className="font-extrabold">Subscription review could not load</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your transaction review queue remains available. Retry when the recurring-pattern read
-            model responds.
-          </p>
-          <Button className="mt-3" variant="outline" onClick={() => void review.refetch()}>
-            Retry review
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 p-4"
+          role="alert"
+        >
+          <p className="text-sm">Recurring charges could not load.</p>
+          <Button size="sm" variant="outline" onClick={() => void review.refetch()}>
+            Retry
           </Button>
         </div>
       ) : null}
 
       {!review.isLoading && !review.isError && items.length === 0 ? (
-        <EmptyState
-          className="mt-5 bg-card/65"
-          icon={<Repeat2 aria-hidden="true" />}
-          title="No subscriptions need review"
-          description={
-            review.data?.excluded_count
-              ? `${review.data.excluded_count} stream${review.data.excluded_count === 1 ? '' : 's'} already dismissed or cancelled.`
-              : 'PFIS will surface recurring merchants here when evidence is strong enough to review.'
-          }
-        />
-      ) : null}
-
-      {items.length > 0 ? (
-        <div className="mt-5 grid gap-3">
-          {items.map((item) => (
-            <SubscriptionReviewRow
-              key={item.stream_key}
-              item={item}
-              onAction={act}
-              pending={recordAction.isPending}
-            />
-          ))}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <Repeat2 aria-hidden="true" className="h-4 w-4" />
+          <p>No subscriptions need review</p>
+          {review.data?.excluded_count ? (
+            <p>{`${review.data.excluded_count} stream${review.data.excluded_count === 1 ? '' : 's'} already dismissed or cancelled.`}</p>
+          ) : null}
         </div>
       ) : null}
 
+      {items.length > 0 ? (
+        <Card>
+          <CardContent className="divide-y divide-border p-0">
+            {items.map((item) => (
+              <SubscriptionReviewRow
+                key={item.stream_key}
+                item={item}
+                onAction={act}
+                pending={recordAction.isPending}
+              />
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {recordAction.isError ? (
-        <p className="mt-3 text-sm font-bold text-danger" role="status">
-          The last decision was not saved. No optimistic change was applied.
+        <p className="text-sm text-danger" role="status">
+          The last decision was not saved.
         </p>
       ) : null}
     </section>
@@ -174,59 +158,44 @@ function SubscriptionReviewRow({
     : reasonLabel(item.next_expected_null_reason);
 
   return (
-    <article className="rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm">
-      <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:items-start">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="min-w-0 truncate text-base font-extrabold">{item.merchant}</h4>
-            <Badge variant={lifecycle.variant}>{lifecycle.label}</Badge>
-            {item.user_action === 'confirm' ? <Badge variant="success">Confirmed</Badge> : null}
-          </div>
-          <p className="mt-2 text-sm leading-5 text-muted-foreground">{lifecycle.meaning}</p>
+    <article className="grid min-w-0 gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] lg:items-center">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="min-w-0 truncate text-sm font-semibold">{item.merchant}</h3>
+          <Badge variant={lifecycle.variant}>{lifecycle.label}</Badge>
+          {item.user_action === 'confirm' ? <Badge variant="success">Confirmed</Badge> : null}
         </div>
-
-        <dl className="grid grid-cols-2 gap-3 text-sm min-[360px]:grid-cols-2 sm:grid-cols-3">
-          <Fact label="Cadence" value={item.cadence ?? 'Irregular'} />
-          <Fact
-            label="Typical amount"
-            value={formatCurrency(item.typical_amount, item.currency)}
-            emphasis
-          />
-          <Fact label="Amount change" value={item.amount_change_detected ? 'Changed' : 'Stable'} />
-          <Fact label="Last seen" value={formatDate(item.last_seen)} />
-          <Fact label="Next expected" value={nextExpected} />
-          <Fact label="Evidence" value={`${item.evidence_transaction_ids.length} entries`} />
-        </dl>
-
-        <div
-          className="flex flex-col gap-2 min-[360px]:flex-row min-[360px]:flex-wrap md:min-w-40 md:justify-end"
-          role="group"
-          aria-label={`Review ${item.merchant} subscription stream`}
-        >
-          {actions.map(({ action, label, icon: Icon, variant }) => (
-            <Button
-              key={action}
-              size="sm"
-              variant={item.user_action === action ? 'secondary' : variant}
-              disabled={pending}
-              aria-pressed={item.user_action === action}
-              onClick={() => onAction(item, action)}
-              className="min-[360px]:flex-1 md:flex-none"
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {label}
-            </Button>
-          ))}
-        </div>
+        <p className="mt-1 text-xs text-muted-foreground">{lifecycle.meaning}</p>
       </div>
 
-      <p className="mt-3 flex items-start gap-2 border-t border-border/60 pt-3 text-xs leading-5 text-muted-foreground">
-        <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>
-          Expected dates are shown only for mature streams. Ruleset {item.ruleset_version}; list
-          excludes streams you marked not recurring or cancelled.
-        </span>
-      </p>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+        <Fact label="Typical" value={formatCurrency(item.typical_amount, item.currency)} emphasis />
+        <Fact label="Cadence" value={item.cadence ?? 'Irregular'} />
+        <Fact label="Amount" value={item.amount_change_detected ? 'Changed' : 'Stable'} />
+        <Fact label="Last seen" value={formatDate(item.last_seen)} />
+        <Fact label="Next" value={nextExpected} wrap />
+        <Fact label="Evidence" value={`${item.evidence_transaction_ids.length} entries`} />
+      </dl>
+
+      <div
+        className="flex flex-wrap gap-2 lg:justify-end"
+        role="group"
+        aria-label={`Review ${item.merchant} subscription stream`}
+      >
+        {actions.map(({ action, label, icon: Icon, variant }) => (
+          <Button
+            key={action}
+            size="sm"
+            variant={item.user_action === action ? 'secondary' : variant}
+            disabled={pending}
+            aria-pressed={item.user_action === action}
+            onClick={() => onAction(item, action)}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {label}
+          </Button>
+        ))}
+      </div>
     </article>
   );
 }
@@ -235,27 +204,26 @@ function Fact({
   label,
   value,
   emphasis = false,
+  wrap = false,
 }: {
   label: string;
   value: string;
   emphasis?: boolean;
+  wrap?: boolean;
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
-        className={
-          emphasis
-            ? 'money-value mt-1 truncate font-extrabold tabular-nums'
-            : 'mt-1 truncate font-bold'
-        }
+        className={`mt-0.5 ${wrap ? 'text-xs leading-5' : 'truncate'} ${
+          emphasis ? 'font-semibold tabular-nums' : ''
+        }`}
       >
         {value}
       </dd>
     </div>
   );
 }
-
 function reasonLabel(reason?: string | null): string {
   if (!reason) return 'Date withheld';
   return withheldReasonCopy[reason] ?? reason.replaceAll('_', ' ');

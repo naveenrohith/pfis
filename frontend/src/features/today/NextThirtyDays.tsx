@@ -52,7 +52,10 @@ export function NextThirtyDays({
     missingEvidence.length === 0 &&
     !horizon.lowest_projected_point &&
     !horizon.lowest_projected_point_unavailable_reason;
-  const urgent = risks.some((risk) => risk.severity === 'danger' || risk.severity === 'warning');
+  const isUrgent = (risk: FinancialHorizonRiskSignal) =>
+    risk.severity === 'danger' || risk.severity === 'warning';
+  const urgentRisks = risks.filter(isUrgent);
+  const otherRisks = risks.filter((risk) => !isUrgent(risk));
 
   return (
     <Section
@@ -61,7 +64,9 @@ export function NextThirtyDays({
       description={`Next 30 days${horizon ? ` · from ${formatDate(horizon.as_of)}` : ''}`}
       action={
         horizon ? (
-          <Badge variant={statusVariant(horizon.status)}>{formatHorizonStatus(horizon.status)}</Badge>
+          <Badge variant={statusVariant(horizon.status)}>
+            {formatHorizonStatus(horizon.status)}
+          </Badge>
         ) : null
       }
     >
@@ -97,12 +102,28 @@ export function NextThirtyDays({
           ) : (
             <p className="text-sm text-muted-foreground">No dated events available.</p>
           )}
+          {urgentRisks.length ? (
+            <ul aria-label="Needs attention" className="divide-y divide-border">
+              {urgentRisks.map((risk, index) => (
+                <RiskRow
+                  key={`${risk.code}-${risk.source}-${index}`}
+                  risk={risk}
+                  currency={currency}
+                />
+              ))}
+            </ul>
+          ) : null}
           <Disclosure
-            defaultOpen={urgent}
             summary={
-              events.length > 3 ? `Show ${events.length - 3} more events and outlook` : 'View outlook'
+              events.length > 3
+                ? `Show ${events.length - 3} more events and outlook`
+                : 'View outlook'
             }
-            meta={risks.length ? `${risks.length} alert${risks.length === 1 ? '' : 's'}` : undefined}
+            meta={
+              otherRisks.length
+                ? `${otherRisks.length} note${otherRisks.length === 1 ? '' : 's'}`
+                : undefined
+            }
           >
             <div className="space-y-5">
               {events.length > 3 ? (
@@ -128,19 +149,23 @@ export function NextThirtyDays({
                   )}
                 </p>
               </div>
-              {risks.length ? (
+              {otherRisks.length ? (
                 <div>
-                  <h3 className="text-sm font-semibold">Risk signals</h3>
+                  <h3 className="text-sm font-semibold">Other signals</h3>
                   <ul className="mt-2 divide-y divide-border">
-                    {risks.map((risk, index) => (
-                      <RiskRow key={`${risk.code}-${risk.source}-${index}`} risk={risk} currency={currency} />
+                    {otherRisks.map((risk, index) => (
+                      <RiskRow
+                        key={`${risk.code}-${risk.source}-${index}`}
+                        risk={risk}
+                        currency={currency}
+                      />
                     ))}
                   </ul>
                 </div>
               ) : null}
               {missingEvidence.length ? (
                 <div>
-                  <h3 className="text-sm font-semibold">Missing evidence</h3>
+                  <h3 className="text-sm font-semibold">What would sharpen this</h3>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                     {missingEvidence.map((item) => (
                       <li key={item}>{humanizeCode(item)}</li>
@@ -174,7 +199,13 @@ function EventRow({ event, currency }: { event: FinancialHorizonEvent; currency:
           currency={currency}
           size="sm"
           signed={event.direction === 'in' || event.direction === 'out'}
-          tone={event.direction === 'out' ? 'negative' : event.direction === 'in' ? 'positive' : 'default'}
+          tone={
+            event.direction === 'out'
+              ? 'negative'
+              : event.direction === 'in'
+                ? 'positive'
+                : 'default'
+          }
         />
       )}
     </li>
@@ -190,7 +221,11 @@ function RiskRow({ risk, currency }: { risk: FinancialHorizonRiskSignal; currenc
           aria-hidden="true"
           className={cn(
             'inline-block h-2 w-2 shrink-0 rounded-full',
-            risk.severity === 'danger' ? 'bg-danger' : risk.severity === 'warning' ? 'bg-warning' : 'bg-info',
+            risk.severity === 'danger'
+              ? 'bg-danger'
+              : risk.severity === 'warning'
+                ? 'bg-warning'
+                : 'bg-info',
           )}
         />
         <span className="sr-only">{risk.severity}:</span>
@@ -205,7 +240,10 @@ function RiskRow({ risk, currency }: { risk: FinancialHorizonRiskSignal; currenc
         {risk.detail}
         {risk.amount == null ? '' : ` · ${formatCurrency(risk.amount, currency)}`}
       </p>
-      <a href={recovery.href} className="focus-ring mt-1 inline-flex items-center rounded text-sm font-medium text-primary">
+      <a
+        href={recovery.href}
+        className="focus-ring mt-1 inline-flex items-center rounded text-sm font-medium text-primary"
+      >
         {recovery.label} <ArrowRight aria-hidden="true" className="ml-1 h-4 w-4" />
       </a>
     </li>

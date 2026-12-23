@@ -74,7 +74,7 @@ describe('TransactionsSection unified ledger filters', () => {
 
   it('requests spend events by ID and persists the readable category on reload', () => {
     dashboardState.categoryDrill = { categoryId: 'food', label: 'Food', spendOnly: true };
-    render(<TransactionsSection embedded />);
+    render(<TransactionsSection />);
     expect(queryMocks.useTransactions).toHaveBeenCalledWith(
       expect.objectContaining({ categoryId: 'food', spendOnly: true }),
     );
@@ -85,7 +85,7 @@ describe('TransactionsSection unified ledger filters', () => {
   });
 
   it('provides a single keyboard target for each export', () => {
-    render(<TransactionsSection embedded />);
+    render(<TransactionsSection />);
     for (const name of ['CSV', 'Report']) {
       expect(screen.getByRole('link', { name })).toHaveAttribute('href');
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('TransactionsSection unified ledger filters', () => {
       '/dashboard?type=debit&note=receipt&tag=cash#transactions',
     );
 
-    render(<TransactionsSection embedded />);
+    render(<TransactionsSection />);
 
     expect(queryMocks.useTransactions).toHaveBeenCalledWith({ note: 'receipt', tags: ['cash'] });
     expect(screen.getByLabelText('Search transaction notes')).toHaveValue('receipt');

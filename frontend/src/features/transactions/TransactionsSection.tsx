@@ -7,6 +7,7 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   flexRender,
@@ -23,14 +24,19 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton, EmptyState } from '@/components/ui/Skeleton';
-import { SectionTitle } from '@/components/SectionTitle';
 import { useTransactions } from '@/features/workspace/queries';
 import { useWorkspace } from '@/features/workspace/WorkspaceContext';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useDashboardUi } from '@/app/DashboardUiContext';
 import { useSync } from '@/features/workspace/SyncContext';
 import { api } from '@/lib/api';
-import { formatSignedAmount, initials, relativeDateGroup } from '@/lib/format';
+import {
+  formatDate,
+  formatPaymentMethod,
+  formatSignedAmount,
+  initials,
+  relativeDateGroup,
+} from '@/lib/format';
 import type { Transaction } from '@/lib/types';
 
 type TypeFilter = 'all' | 'review' | 'debit' | 'credit' | 'refund';
@@ -79,7 +85,7 @@ function transactionContext(transaction: Transaction) {
   return transaction.category_name || 'Uncategorized';
 }
 
-export function TransactionsSection({ embedded = false }: { embedded?: boolean }) {
+export function TransactionsSection({ layoutToggle }: { layoutToggle?: React.ReactNode } = {}) {
   const { user } = useAuth();
   const { month, year } = useWorkspace();
   const {
@@ -96,6 +102,10 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
     () => new URLSearchParams(window.location.search).get('note') ?? '',
   );
   const [debouncedNoteSearch, setDebouncedNoteSearch] = useState(noteSearch);
+  const [filtersOpen, setFiltersOpen] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return Boolean(params.get('note') || params.getAll('tag').length);
+  });
   const [selectedTags, setSelectedTags] = useState<string[]>(() =>
     new URLSearchParams(window.location.search).getAll('tag').filter(Boolean),
   );
@@ -245,15 +255,29 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
           </div>
         ),
       },
-      { accessorKey: 'transaction_date', header: 'Date' },
+      {
+        accessorKey: 'transaction_date',
+        header: 'Date',
+        cell: ({ getValue }) => (
+          <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+            {formatDate(String(getValue()))}
+          </span>
+        ),
+      },
       {
         accessorKey: 'payment_method',
         header: 'Method',
         cell: ({ getValue }) => (
-          <span className="capitalize text-muted-foreground">
-            {String(getValue()).replace('_', ' ')}
+          <span className="text-muted-foreground">
+            {formatPaymentMethod(getValue() as string | null)}
           </span>
         ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => <TransactionStatus transaction={row.original} />,
+        enableSorting: false,
       },
       {
         accessorKey: 'amount',
@@ -264,25 +288,12 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
             row.original.transaction_type,
             currency,
           );
-          return <span className={`font-bold ${TONE_CLASS[amount.tone]}`}>{amount.text}</span>;
+          return (
+            <span className={`whitespace-nowrap font-semibold ${TONE_CLASS[amount.tone]}`}>
+              {amount.text}
+            </span>
+          );
         },
-      },
-      {
-        id: 'status',
-        header: 'Status',
-        cell: ({ row }) =>
-          row.original.is_transfer ? (
-            <Badge variant="info">Transfer</Badge>
-          ) : row.original.is_accounting_adjustment ? (
-            <Badge variant="outline">Adjustment</Badge>
-          ) : row.original.card_event === 'payment' ? (
-            <Badge variant="info">Payment</Badge>
-          ) : row.original.reviewed_flag ? (
-            <Badge variant="success">Ready</Badge>
-          ) : (
-            <Badge variant="warning">Review</Badge>
-          ),
-        enableSorting: false,
       },
     ],
     [currency],
@@ -305,9 +316,10 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
     debouncedNoteSearch.trim() !== '' ||
     selectedTags.length > 0;
   const exportActions = user ? (
-    <div className="flex gap-2">
+    <div className="ml-auto flex gap-2">
       <ButtonLink href={api.csvUrl(user.id, month, year)} variant="outline" size="sm">
-        <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
+        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="max-sm:sr-only">CSV</span>
       </ButtonLink>
       <ButtonLink
         href={api.reportUrl(user.id, month, year)}
@@ -316,55 +328,59 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
         variant="outline"
         size="sm"
       >
-        <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Report
+        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="max-sm:sr-only">Report</span>
       </ButtonLink>
     </div>
   ) : null;
 
+  const advancedFilterCount = (debouncedNoteSearch.trim() ? 1 : 0) + selectedTags.length;
+
   return (
     <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Transactions"
-          title="Explorer"
-          description={`${filtered.length} transaction(s)`}
-          action={exportActions}
-        />
-      ) : null}
-
       <Card>
-        <CardContent className="p-4 sm:p-5">
-          {embedded ? (
-            <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-bold text-muted-foreground">Ledger</p>
-                <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
-                  {filtered.length} transaction{filtered.length === 1 ? '' : 's'}
-                </h2>
+        <CardContent className="p-3 sm:p-4">
+          <div data-testid="transaction-toolbar" className="mb-3 grid gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[12rem] flex-1">
+                <Search
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  className="pl-9"
+                  aria-label="Search transactions by merchant, account, or reference"
+                  name="transaction-ledger-search"
+                  autoComplete="off"
+                  placeholder="Search merchant, account or reference…"
+                  value={explorerSearch}
+                  onChange={(e) => setExplorerSearch(e.target.value)}
+                />
               </div>
+              <Button
+                variant="outline"
+                aria-expanded={filtersOpen}
+                aria-controls="ledger-filters"
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+                <span className="max-sm:sr-only">Filters</span>
+                {advancedFilterCount || type !== 'all' ? (
+                  <span className="rounded-full bg-primary/10 px-1.5 text-xs tabular-nums text-primary">
+                    {advancedFilterCount + (type !== 'all' ? 1 : 0)}
+                  </span>
+                ) : null}
+              </Button>
+              {layoutToggle}
               {exportActions}
             </div>
-          ) : null}
-          <div data-testid="transaction-toolbar" className="mb-3 flex flex-col gap-2">
-            <div className="relative min-w-[12rem] flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-9"
-                aria-label="Search transactions by merchant, account, or reference"
-                name="transaction-ledger-search"
-                autoComplete="off"
-                placeholder="Search transactions…"
-                value={explorerSearch}
-                onChange={(e) => setExplorerSearch(e.target.value)}
-              />
-            </div>
-            <details className="min-w-0">
-              <summary className="focus-ring cursor-pointer rounded-lg bg-muted px-4 py-3 text-sm font-bold">
-                Filters
-              </summary>
-              <div className="mt-3 grid grid-cols-1 gap-3">
+            {filtersOpen ? (
+              <div
+                id="ledger-filters"
+                className="grid gap-3 rounded-lg border border-border bg-muted/40 p-3"
+              >
                 <Segmented
-                  className="flex-wrap sm:justify-self-start"
+                  className="flex-wrap justify-self-start"
                   aria-label="Transaction type filters"
                   value={type}
                   onChange={setType}
@@ -376,8 +392,11 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
                     { value: 'refund', label: 'Refunds' },
                   ]}
                 />
-                <div className="relative min-w-[12rem] flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <div className="relative max-w-md">
+                  <Search
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  />
                   <Input
                     className="pl-9"
                     aria-label="Search transaction notes"
@@ -388,40 +407,41 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
                     onChange={(event) => setNoteSearch(event.target.value)}
                   />
                 </div>
+                {availableTags.length > 0 ? (
+                  <div
+                    role="group"
+                    className="flex flex-wrap items-center gap-2"
+                    aria-label="Filter by tags"
+                  >
+                    <span className="text-sm text-muted-foreground">Tags</span>
+                    {availableTags.map((tag) => {
+                      const active = selectedTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setSelectedTags((current) =>
+                              current.includes(tag)
+                                ? current.filter((value) => value !== tag)
+                                : [...current, tag],
+                            )
+                          }
+                          className={`focus-ring min-h-8 rounded-full border px-3 text-sm transition-colors ${
+                            active
+                              ? 'border-primary/40 bg-primary/10 text-primary'
+                              : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
-
-              {availableTags.length > 0 ? (
-                <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Filter by tags">
-                  <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                    Tags
-                  </span>
-                  {availableTags.map((tag) => {
-                    const active = selectedTags.includes(tag);
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          setSelectedTags((current) =>
-                            current.includes(tag)
-                              ? current.filter((value) => value !== tag)
-                              : [...current, tag],
-                          )
-                        }
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                          active
-                            ? 'border-primary/40 bg-primary/10 text-primary'
-                            : 'border-border bg-muted text-muted-foreground hover:bg-accent'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </details>
+            ) : null}
           </div>
           {hasFilters && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -526,17 +546,16 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
               <div className="grid gap-4 lg:hidden">
                 {groups.map(({ group, items }) => (
                   <div key={group}>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      {group}
-                    </p>
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">{group}</p>
                     <div className="grid gap-1.5">
                       {items.map((t) => {
                         const amount = formatSignedAmount(t.amount, t.transaction_type, currency);
                         return (
                           <button
                             key={t.id}
+                            type="button"
                             onClick={() => focusReview(t.id)}
-                            className="dashboard-row grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 text-left sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
+                            className="dashboard-row focus-ring grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
                           >
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-foreground">
                               {initials(t.merchant_normalized || t.merchant_raw || '?')}
@@ -546,17 +565,17 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
                                 {t.merchant_normalized || t.merchant_raw || 'Unknown'}
                               </p>
                               <p className="truncate text-xs text-muted-foreground">
-                                {transactionContext(t)} / {t.transaction_date}
+                                {transactionContext(t)} · {formatDate(t.transaction_date)}
                               </p>
                             </div>
-                            <span className={`text-sm font-bold ${TONE_CLASS[amount.tone]}`}>
+                            <span
+                              className={`text-right text-sm font-semibold tabular-nums ${TONE_CLASS[amount.tone]}`}
+                            >
                               {amount.text}
                             </span>
-                            {!t.reviewed_flag && (
-                              <Badge variant="warning" className="hidden sm:inline-flex">
-                                Review
-                              </Badge>
-                            )}
+                            <span className="hidden sm:inline-flex">
+                              <TransactionStatus transaction={t} />
+                            </span>
                           </button>
                         );
                       })}
@@ -572,7 +591,9 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
                         {headerGroup.headers.map((header) => (
                           <th
                             key={header.id}
-                            className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                            className={`border-b border-border px-3 py-2 text-xs font-medium text-muted-foreground ${
+                              header.column.id === 'amount' ? 'text-right' : ''
+                            }`}
                           >
                             {header.isPlaceholder ? null : header.column.getCanSort() ? (
                               <button
@@ -607,7 +628,10 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
                         className="cursor-pointer border-b border-border/70 transition-colors last:border-b-0 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         {row.getVisibleCells().map((cell) => (
-                          <td key={cell.id} className="px-3 py-3">
+                          <td
+                            key={cell.id}
+                            className={`px-3 py-2.5 ${cell.column.id === 'amount' ? 'text-right tabular-nums' : ''}`}
+                          >
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </td>
                         ))}
@@ -647,6 +671,19 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function TransactionStatus({ transaction }: { transaction: Transaction }) {
+  if (transaction.is_transfer) return <Badge variant="outline">Transfer</Badge>;
+  if (transaction.is_accounting_adjustment) return <Badge variant="outline">Adjustment</Badge>;
+  if (transaction.card_event === 'payment') return <Badge variant="outline">Card payment</Badge>;
+  if (transaction.reviewed_flag) return <span className="sr-only">Reviewed</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-warning" />
+      Needs review
+    </span>
   );
 }
 

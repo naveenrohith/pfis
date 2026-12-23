@@ -370,13 +370,12 @@ describe('Today Financial Horizon', () => {
     expect(screen.getByText('Credit card payment due')).toBeInTheDocument();
     expect(screen.getByText('Cards · verified')).toBeInTheDocument();
     expect(screen.getByText('Cash Plan · provisional')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /View outlook/ })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(screen.getByText(/Expected balance reaches/)).toHaveTextContent('₹8,800');
     expect(screen.getByText('A card payment needs attention')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Review cards/ })).toHaveAttribute('href', '#cards');
+    const outlook = screen.getByRole('button', { name: /View outlook/ });
+    expect(outlook).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(outlook);
+    expect(screen.getByText(/Expected balance reaches/)).toHaveTextContent('₹8,800');
     expect(screen.getByText('fresh balance anchor')).toBeInTheDocument();
   });
 

@@ -1,18 +1,16 @@
 import { useMemo } from 'react';
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, Repeat2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { SectionTitle } from '@/components/SectionTitle';
 import { WorkspaceEmptyState } from '@/components/cards/WorkspaceEmptyState';
 import { useWorkspaceSnapshot } from '@/features/workspace/queries';
 import { useAuth } from '@/features/auth/AuthContext';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatPaymentMethod, humanizeCode } from '@/lib/format';
 import type { TimelineEvent } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 /** Financial Timeline — income, bills, subscriptions, shopping, refunds. */
-export function TimelineSection({ embedded = false }: { embedded?: boolean }) {
+export function TimelineSection({ layoutToggle }: { layoutToggle?: React.ReactNode } = {}) {
   const { user } = useAuth();
   const workspace = useWorkspaceSnapshot();
   const currency = user?.currency ?? 'INR';
@@ -24,36 +22,24 @@ export function TimelineSection({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Timeline"
-          title="Financial timeline"
-          description="Your money movement this month — income, bills, subscriptions, and spending."
-          action={
-            snapshot ? (
-              <Badge variant={snapshot.net_cash_flow >= 0 ? 'success' : 'danger'}>
-                Net {formatCurrency(snapshot.net_cash_flow, currency)}
-              </Badge>
-            ) : undefined
-          }
-        />
-      ) : null}
-
       <Card>
         <CardContent className="p-4 sm:p-5">
-          {embedded && snapshot ? (
-            <div className="mb-6 flex flex-col justify-between gap-3 border-b border-border/70 pb-5 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-bold text-muted-foreground">Activity stream</p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.035em]">
-                  The month in sequence
-                </h2>
-              </div>
-              <Badge variant={snapshot.net_cash_flow >= 0 ? 'success' : 'danger'}>
-                Net {formatCurrency(snapshot.net_cash_flow, currency)}
-              </Badge>
-            </div>
-          ) : null}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+            {layoutToggle}
+            {snapshot ? (
+              <p className="flex items-baseline gap-3 text-sm text-muted-foreground">
+                <span>Net this month</span>
+                <span
+                  className={cn(
+                    'font-semibold tabular-nums',
+                    snapshot.net_cash_flow >= 0 ? 'text-success' : 'text-danger',
+                  )}
+                >
+                  {formatCurrency(snapshot.net_cash_flow, currency)}
+                </span>
+              </p>
+            ) : null}
+          </div>
           {workspace.isLoading ? (
             <div className="grid gap-2">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -70,7 +56,9 @@ export function TimelineSection({ embedded = false }: { embedded?: boolean }) {
             <div className="grid gap-7">
               {grouped.map(([date, items]) => (
                 <section key={date} className="grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
-                  <p className="pt-1 text-xs font-bold text-muted-foreground">{formatDate(date)}</p>
+                  <p className="pt-1 text-xs font-medium text-muted-foreground">
+                    {formatDate(date)}
+                  </p>
                   <ol className="relative border-l border-border/80 pl-5">
                     {items.map((event, i) => (
                       <TimelineEventRow key={`${date}-${i}`} event={event} currency={currency} />
@@ -100,18 +88,22 @@ function TimelineEventRow({ event, currency }: { event: TimelineEvent; currency:
         <Icon className="h-3 w-3" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-extrabold">
-          {event.merchant || event.label}
-        </span>
+        <span className="block truncate text-sm font-medium">{event.merchant || event.label}</span>
         <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-          {[event.category, event.payment_method?.replace('_', ' '), event.transaction_status]
+          {[
+            event.category,
+            event.payment_method ? formatPaymentMethod(event.payment_method) : null,
+            event.transaction_status && event.transaction_status !== 'completed'
+              ? humanizeCode(event.transaction_status)
+              : null,
+          ]
             .filter(Boolean)
             .join(' · ')}
         </span>
       </span>
       <span
         className={cn(
-          'money-value shrink-0 text-sm',
+          'shrink-0 text-sm font-semibold tabular-nums',
           incoming ? 'text-success' : 'text-foreground',
         )}
       >

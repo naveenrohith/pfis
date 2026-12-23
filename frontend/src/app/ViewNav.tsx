@@ -58,7 +58,7 @@ function ViewLinkList({
         className,
       )}
     >
-      <ul className={cn(orientation === 'vertical' ? 'space-y-0.5' : 'flex gap-1')}>
+      <ul className={cn(orientation === 'vertical' ? 'grid' : 'flex gap-1')}>
         {workspace.sections.map((view) => {
           const active = view.id === activeView;
           const count = countFor(view.id);
@@ -77,7 +77,7 @@ function ViewLinkList({
                 className={cn(
                   'focus-ring flex items-center gap-2 whitespace-nowrap text-sm transition-colors',
                   orientation === 'vertical'
-                    ? 'min-h-9 rounded-md px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                    ? 'min-h-11 rounded-md px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground'
                     : 'min-h-11 border-b-2 border-transparent px-3 text-muted-foreground hover:text-foreground',
                   active &&
                     (orientation === 'vertical'

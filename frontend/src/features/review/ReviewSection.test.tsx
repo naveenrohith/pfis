@@ -107,7 +107,7 @@ function renderSection() {
   });
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <ReviewSection embedded />
+      <ReviewSection />
     </QueryClientProvider>,
   );
 
@@ -116,7 +116,7 @@ function renderSection() {
     rerenderSection: () =>
       result.rerender(
         <QueryClientProvider client={queryClient}>
-          <ReviewSection embedded />
+          <ReviewSection />
         </QueryClientProvider>,
       ),
   };
@@ -203,5 +203,31 @@ describe('ReviewSection activity review follow-up', () => {
 
     expect(search).toHaveValue('Primary');
     expect(search).toHaveFocus();
+  });
+
+  it('moves through the queue with J and K but not while typing', async () => {
+    const user = userEvent.setup();
+    const second = {
+      ...transaction,
+      id: 'transaction-2',
+      merchant_normalized: 'Second',
+      confidence_score: 0.6,
+    };
+    queryMocks.useTransactions.mockReturnValue({ data: [transaction, second], isLoading: false });
+    const { rerenderSection } = renderSection();
+    screen.getByRole('heading', { name: 'Transaction detail' }).scrollIntoView = vi.fn();
+
+    await user.keyboard('j');
+    expect(state.focusReview).toHaveBeenLastCalledWith('transaction-1');
+    rerenderSection();
+    await user.keyboard('j');
+    expect(state.focusReview).toHaveBeenLastCalledWith('transaction-2');
+    rerenderSection();
+    await user.keyboard('k');
+    expect(state.focusReview).toHaveBeenLastCalledWith('transaction-1');
+
+    state.focusReview.mockClear();
+    await user.type(screen.getByPlaceholderText('Search merchant, account, reference...'), 'j');
+    expect(state.focusReview).not.toHaveBeenCalled();
   });
 });

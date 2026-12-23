@@ -9,12 +9,20 @@ import {
   formatDate,
   formatCompact,
   formatHorizonLowPointReason,
+  formatPaymentMethod,
   formatSignedAmount,
   initials,
   relativeDateGroup,
 } from '@/lib/format';
 
 describe('format helpers', () => {
+  it('labels payment methods with acronyms and sentence case', () => {
+    expect(formatPaymentMethod('upi')).toBe('UPI');
+    expect(formatPaymentMethod('credit_card')).toBe('Credit card');
+    expect(formatPaymentMethod('standing_instruction')).toBe('Standing instruction');
+    expect(formatPaymentMethod(null)).toBe('—');
+  });
+
   it('formats currency without fraction digits', () => {
     expect(formatCurrency(1234, 'INR')).toContain('1,234');
   });
@@ -35,7 +43,9 @@ describe('format helpers', () => {
     expect(formatChartAxisCurrency('not-a-number', 'INR')).toBe('');
     const chartDate = formatChartDate('2026-08-11');
     const sampleDate = new Date('2026-08-11T12:00:00');
-    expect(chartDate).toContain(new Intl.DateTimeFormat(undefined, { month: 'short' }).format(sampleDate));
+    expect(chartDate).toContain(
+      new Intl.DateTimeFormat(undefined, { month: 'short' }).format(sampleDate),
+    );
     expect(chartDate).toContain(new Intl.NumberFormat().format(11));
     expect(chartDate).not.toContain('2026');
     expect(formatChartDate('not-a-date')).toBe('not-a-date');

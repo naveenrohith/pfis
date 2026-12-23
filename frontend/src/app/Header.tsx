@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -30,7 +30,9 @@ const AttentionCenter = lazyWithRetry(
 /**
  * The single top bar: where am I (destination › view), which period, and the
  * global tools (quick add, search, attention, account). Below 1024px a second
- * row carries the destination's view tabs and the period control.
+ * row carries the destination's view tabs and the period control; below 640px the
+ * period gets its own row so the tabs keep their full labels. The measured height is
+ * published as `--topbar-height` for sticky offsets and scroll padding.
  */
 export function Header() {
   const { session } = useAuth();
@@ -39,22 +41,43 @@ export function Header() {
   const view = viewDefinition(activeSection) ?? workspace.sections[0]!;
   const multiView = workspace.sections.length > 1;
   const period: ViewPeriodScope = view.period;
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--topbar-height', `${header.offsetHeight}px`);
+    });
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--topbar-height');
+    };
+  }, []);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85"
+    >
       <div
         className={cn(
-          'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-3 [grid-template-areas:"title_actions"_"sub_period"] sm:px-6',
+          'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-3 [grid-template-areas:"title_actions"_"sub_sub"_"period_period"] sm:px-6 sm:[grid-template-areas:"title_actions"_"sub_period"]',
           'lg:h-16 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-6 lg:px-8 lg:[grid-template-areas:"title_period_actions"]',
         )}
       >
-        <div className="flex h-14 min-w-0 items-baseline gap-2 [grid-area:title] lg:h-auto">
+        <div className="flex h-14 min-w-0 items-center gap-2 [grid-area:title] lg:h-auto">
           {multiView ? (
             <>
               <span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">
                 {workspace.label}
               </span>
-              <span aria-hidden="true" className="hidden text-sm text-muted-foreground/60 sm:inline">
+              <span
+                aria-hidden="true"
+                className="hidden text-sm text-muted-foreground/60 sm:inline"
+              >
                 /
               </span>
             </>
@@ -114,7 +137,9 @@ export function Header() {
           <div
             className={cn(
               'flex min-h-11 items-center lg:justify-self-start lg:[grid-area:period]',
-              multiView ? 'justify-self-end [grid-area:period]' : '[grid-area:sub]',
+              multiView
+                ? 'justify-self-start [grid-area:period] max-sm:-ml-2 max-sm:min-h-10 sm:justify-self-end'
+                : '[grid-area:sub]',
             )}
           >
             {period === 'month' ? <PeriodStepper /> : <AsOfToday />}

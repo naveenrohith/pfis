@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, CheckCircle2, FileCheck2 } from 'lucide-react';
+import { Search, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input, Select } from '@/components/ui/Input';
 import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton, EmptyState } from '@/components/ui/Skeleton';
-import { SectionTitle } from '@/components/SectionTitle';
 import {
   queryKeys,
   useAccounts,
@@ -21,7 +20,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { useDashboardUi } from '@/app/DashboardUiContext';
 import { api } from '@/lib/api';
-import { formatCurrency, formatDate, formatTime } from '@/lib/format';
+import { formatCurrency, formatDate, humanizeCode } from '@/lib/format';
 import type {
   StatementReviewItem,
   Transaction,
@@ -41,7 +40,7 @@ function confidenceVariant(score: number) {
   return 'danger' as const;
 }
 
-export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
+export function ReviewSection() {
   const { user } = useAuth();
   const transactions = useTransactions();
   const categories = useCategories();
@@ -141,6 +140,25 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
       return next;
     });
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]'))
+        return;
+      const key = event.key.toLowerCase();
+      if (key !== 'j' && key !== 'k') return;
+      if (!items.length) return;
+      event.preventDefault();
+      const index = items.findIndex((t) => t.id === focusedReviewId);
+      const nextIndex =
+        index < 0 ? 0 : Math.min(Math.max(index + (key === 'j' ? 1 : -1), 0), items.length - 1);
+      focusReview(items[nextIndex].id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [items, focusedReviewId, focusReview]);
+
   function nextPending() {
     const pending = items.filter((t) => !t.reviewed_flag);
     const idx = pending.findIndex((t) => t.id === focusedReviewId);
@@ -149,55 +167,10 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
   }
 
   return (
-    <div>
-      {!embedded ? (
-        <SectionTitle
-          eyebrow="Review"
-          title="Review queue"
-          description="Confirm or correct transactions that need a second look."
-          action={
-            <Badge variant={pendingCount > 0 ? 'warning' : 'success'}>
-              {pendingCount > 0 ? `${pendingCount} pending` : 'Queue clear'}
-            </Badge>
-          }
-        />
-      ) : null}
-
-      {embedded ? (
-        <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-bold text-muted-foreground">Focused review</p>
-            <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.035em]">
-              {transactions.isLoading || supplementalQueuesLoading
-                ? 'Checking review queues'
-                : transactionPendingCount > 0
-                  ? 'Resolve uncertain activity'
-                  : supplementalPendingCount > 0
-                    ? 'Other review items need attention'
-                    : 'Everything is ready'}
-            </h2>
-          </div>
-          <Badge
-            variant={
-              transactions.isLoading || supplementalQueuesLoading
-                ? 'info'
-                : pendingCount > 0
-                  ? 'warning'
-                  : 'success'
-            }
-          >
-            {transactions.isLoading || supplementalQueuesLoading
-              ? 'Checking…'
-              : pendingCount > 0
-                ? `${pendingCount} pending`
-                : 'Queue clear'}
-          </Badge>
-        </div>
-      ) : null}
-
-      <div className="grid gap-4 lg:grid-cols-3">
+    <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* Queue */}
-        <Card className={items.length === 0 ? 'lg:col-span-3' : 'lg:col-span-2'}>
+        <Card className={items.length === 0 ? 'lg:col-span-2' : undefined}>
           <CardContent className="p-4 sm:p-5">
             <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
               <Segmented
@@ -205,7 +178,12 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
                 value={filter}
                 onChange={setFilter}
                 options={[
-                  { value: 'pending', label: 'Pending' },
+                  {
+                    value: 'pending',
+                    label: transactionPendingCount
+                      ? `Pending ${transactionPendingCount}`
+                      : 'Pending',
+                  },
                   { value: 'all', label: 'All' },
                 ]}
               />
@@ -295,7 +273,11 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
                 }
               />
             ) : (
-              <div className="max-h-[34rem] divide-y divide-border/70 overflow-y-auto rounded-xl bg-secondary/35 px-2">
+              <div
+                aria-label="Review queue"
+                aria-describedby="review-queue-keys"
+                className="divide-y divide-border/70 lg:max-h-[34rem] lg:overflow-y-auto"
+              >
                 {items.map((t) => (
                   <ReviewRow
                     key={t.id}
@@ -309,18 +291,23 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
                 ))}
               </div>
             )}
+            {items.length > 0 ? (
+              <p
+                id="review-queue-keys"
+                className="mt-3 hidden text-xs text-muted-foreground lg:block"
+              >
+                <kbd className="rounded border border-border px-1 font-sans">J</kbd> /{' '}
+                <kbd className="rounded border border-border px-1 font-sans">K</kbd> move through
+                the queue
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 
         {/* Detail */}
         {items.length > 0 ? (
           <div className="min-w-0">
-            <h2
-              ref={detailHeadingRef}
-              id="review-detail-heading"
-              tabIndex={-1}
-              className="focus-ring mb-3 scroll-mt-[10.5rem] rounded text-lg font-extrabold lg:scroll-mt-[11.5rem]"
-            >
+            <h2 ref={detailHeadingRef} id="review-detail-heading" tabIndex={-1} className="sr-only">
               Transaction detail
             </h2>
             <ReviewDetail
@@ -345,6 +332,13 @@ export function ReviewSection({ embedded = false }: { embedded?: boolean }) {
         candidates={transferCandidates.data ?? []}
         isLoading={transferCandidates.isLoading}
       />
+      <p role="status" className="sr-only">
+        {transactions.isLoading || supplementalQueuesLoading
+          ? 'Checking review queues'
+          : pendingCount > 0
+            ? `${pendingCount} item${pendingCount === 1 ? '' : 's'} pending review`
+            : 'Review queue clear'}
+      </p>
     </div>
   );
 }
@@ -367,30 +361,26 @@ function TransferMatchQueue({
   const visible = candidates.slice(0, 12);
   return (
     <section
-      className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5"
+      className="mb-4 rounded-xl border border-border bg-card p-4 sm:p-5"
       aria-labelledby="transfer-match-title"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="transfer-match-title" className="font-extrabold">
+          <h2 id="transfer-match-title" className="font-semibold">
             Possible paired movements
           </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            PFIS found settled bank/card or internal-transfer legs with matching amounts and dates.
-            Confirm only pairs you recognize; this never moves money externally.
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Matching legs between your accounts. Linking never moves money.
           </p>
         </div>
         <Badge variant="warning">{candidates.length} to review</Badge>
       </div>
       <div className="mt-4 grid gap-2">
         {visible.map((candidate) => (
-          <article
-            key={candidate.candidate_id}
-            className="rounded-lg border border-border/70 bg-background/80 p-3"
-          >
+          <article key={candidate.candidate_id} className="rounded-lg border border-border/70 p-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="break-words text-sm font-extrabold">
+                <p className="break-words text-sm font-semibold">
                   {candidate.debit_account_label} <span aria-hidden="true">→</span>{' '}
                   {candidate.credit_account_label}
                 </p>
@@ -405,13 +395,13 @@ function TransferMatchQueue({
                   </Badge>
                   {candidate.reason_codes.slice(0, 3).map((reason) => (
                     <Badge key={reason} variant="outline">
-                      {reason.replaceAll('_', ' ')}
+                      {humanizeCode(reason)}
                     </Badge>
                   ))}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-3">
-                <span className="money-value text-sm font-extrabold">
+                <span className="money-value text-sm font-semibold">
                   {formatCurrency(candidate.amount, candidate.currency)}
                 </span>
                 <Button
@@ -440,10 +430,7 @@ function TransferMatchQueue({
         ))}
       </div>
       {candidates.length > visible.length ? (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Showing the 12 highest-confidence candidates. Resolve these before reviewing lower
-          confidence pairs.
-        </p>
+        <p className="mt-3 text-xs text-muted-foreground">Showing the 12 strongest matches.</p>
       ) : null}
     </section>
   );
@@ -504,22 +491,17 @@ function StatementEvidenceQueue({
 
   return (
     <section
-      className="mb-4 rounded-xl border border-warning/25 bg-warning/5 p-4 sm:p-5"
+      className="mb-4 rounded-xl border border-border bg-card p-4 sm:p-5"
       aria-labelledby="statement-evidence-title"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="bg-warning/12 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-warning">
-            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
-            <h2 id="statement-evidence-title" className="font-extrabold">
-              Statement evidence
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              PFIS creates no additional ledger event while this evidence is unresolved.
-            </p>
-          </div>
+        <div>
+          <h2 id="statement-evidence-title" className="font-semibold">
+            Statement evidence
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Statement lines that don't match a ledger entry yet.
+          </p>
         </div>
         <Badge variant="warning">{items.length} to review</Badge>
       </div>
@@ -538,13 +520,13 @@ function StatementEvidenceQueue({
             <article key={item.id} className="py-5 first:pt-0 last:pb-0">
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0">
-                  <p className="break-words font-extrabold">{item.description}</p>
+                  <p className="break-words font-semibold">{item.description}</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     {item.account_label} · {item.masked_number} ·{' '}
-                    {formatDate(item.transaction_date)} · {item.card_event}
+                    {formatDate(item.transaction_date)} · {humanizeCode(item.card_event)}
                   </p>
                 </div>
-                <p className="money-value text-base font-extrabold">
+                <p className="money-value text-base font-semibold">
                   {formatCurrency(item.amount, user?.currency ?? 'INR')}
                 </p>
               </div>
@@ -554,7 +536,7 @@ function StatementEvidenceQueue({
                     <div className="min-w-0 flex-1">
                       <label
                         htmlFor={`candidate-${item.id}`}
-                        className="text-xs font-bold text-muted-foreground"
+                        className="text-xs font-medium text-muted-foreground"
                       >
                         Existing ledger candidate
                       </label>
@@ -592,7 +574,7 @@ function StatementEvidenceQueue({
                     <div className="min-w-0 flex-1">
                       <label
                         htmlFor={`paying-bank-${item.id}`}
-                        className="text-xs font-bold text-muted-foreground"
+                        className="text-xs font-medium text-muted-foreground"
                       >
                         Paying bank account
                       </label>
@@ -680,24 +662,34 @@ function ReviewRow({
         className="h-4 w-4 accent-[hsl(var(--primary))]"
       />
       <button
+        type="button"
+        aria-current={active ? 'true' : undefined}
         onClick={onFocus}
-        className="grid min-w-0 flex-1 gap-2 text-left sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+        className="focus-ring grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded text-left"
       >
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">
             {txn.merchant_normalized || txn.merchant_raw || 'Unknown'}
           </p>
           <p className="truncate text-xs text-muted-foreground">
-            {txn.category_name || 'Uncategorized'} / {txn.transaction_date}
-            {txn.source_received_at ? ` / ${formatTime(txn.source_received_at)}` : ''}
-            {txn.account_last4 ? ` / **${txn.account_last4}` : ''}
+            {[
+              txn.category_name || 'Uncategorized',
+              formatDate(txn.transaction_date),
+              txn.account_last4 ? `••${txn.account_last4}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
-        <div className="flex items-center gap-2 sm:justify-end">
-          <span className="text-sm font-semibold">{formatCurrency(txn.amount, currency)}</span>
-          <Badge variant={confidenceVariant(txn.confidence_score)}>
-            {Math.round(txn.confidence_score * 100)}%
-          </Badge>
+        <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
+          <span className="text-sm font-semibold tabular-nums">
+            {formatCurrency(txn.amount, currency)}
+          </span>
+          {txn.confidence_score < 0.9 ? (
+            <Badge variant={confidenceVariant(txn.confidence_score)} title="Parser confidence">
+              {Math.round(txn.confidence_score * 100)}%
+            </Badge>
+          ) : null}
         </div>
       </button>
     </div>

@@ -147,7 +147,12 @@ export function RecommendedAction({
               <dl className="grid gap-2 text-sm">
                 {evidence.map((line) => (
                   <div key={line.label} className="grid gap-0.5 sm:grid-cols-[11rem_1fr] sm:gap-3">
-                    <dt className={cn('font-medium', line.warning ? 'text-warning' : 'text-foreground')}>
+                    <dt
+                      className={cn(
+                        'font-medium',
+                        line.warning ? 'text-warning' : 'text-foreground',
+                      )}
+                    >
                       {line.label}
                     </dt>
                     <dd className="text-muted-foreground">{line.value}</dd>
@@ -180,7 +185,10 @@ function evidenceLines(action: Recommendation, currency: string) {
     lines.push({ label: conflict.title, value: conflict.description, warning: true });
   }
   if (action.goal_links?.length) {
-    lines.push({ label: 'Supports', value: action.goal_links.map((goal) => goal.label).join(', ') });
+    lines.push({
+      label: 'Supports',
+      value: action.goal_links.map((goal) => goal.label).join(', '),
+    });
   }
   if (!lines.length && action.reason_codes?.length) {
     lines.push({
@@ -227,7 +235,7 @@ export function ActionHistory({
 }) {
   const accepted = (decisions ?? []).filter((decision) => decision.state === 'accepted');
   return (
-    <Section id="recommendations" title="Action history" className="scroll-mt-24">
+    <Section id="recommendations" title="Action history">
       <Disclosure
         variant="panel"
         open={open}
@@ -258,4 +266,3 @@ export function ActionHistory({
     </Section>
   );
 }
-

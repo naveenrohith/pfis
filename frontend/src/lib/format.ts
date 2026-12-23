@@ -174,7 +174,6 @@ export function formatHorizonLowPointReason(
   return MACHINE_REASON_CODE.test(reason) ? fallback : reason;
 }
 
-
 const HORIZON_STATUS_LABELS: Record<string, string> = {
   healthy: 'Clear',
   attention: 'Attention',
@@ -191,4 +190,30 @@ export function formatHorizonStatus(status: string): string {
 /** Turns a machine code such as `gmail_sync` into readable words ("gmail sync"). */
 export function humanizeCode(code: string): string {
   return code.replace(/[_-]+/g, ' ');
+}
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  upi: 'UPI',
+  credit_card: 'Credit card',
+  debit_card: 'Debit card',
+  net_banking: 'Net banking',
+  netbanking: 'Net banking',
+  neft: 'NEFT',
+  imps: 'IMPS',
+  rtgs: 'RTGS',
+  atm: 'ATM',
+  emi: 'EMI',
+  cash: 'Cash',
+  wallet: 'Wallet',
+  bank_transfer: 'Bank transfer',
+  transfer: 'Transfer',
+};
+
+/** User-facing label for a payment method code such as `credit_card` or `upi`. */
+export function formatPaymentMethod(method: string | null | undefined): string {
+  if (!method) return '—';
+  const key = method.toLowerCase();
+  if (PAYMENT_METHOD_LABELS[key]) return PAYMENT_METHOD_LABELS[key];
+  const words = humanizeCode(key);
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

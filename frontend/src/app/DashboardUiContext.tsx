@@ -217,7 +217,8 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
       focusedReviewId,
       focusReview: (id) => {
         setFocusedReviewId(id);
-        if (id) scrollTo('review');
+        // Already on Review: the section owns scrolling to its detail pane.
+        if (id && activeSection !== 'review') scrollTo('review');
       },
       scrollTo,
       quickAddOpen,
