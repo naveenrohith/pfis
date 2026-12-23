@@ -1232,6 +1232,8 @@ Forecast accountability responses include additive `drift_status` metadata with 
 
 ### Transaction note and tag search
 
+`GET /api/transactions/?spend_only=true` limits both the returned rows and `X-Total-Count` to the same settled debits and refunds used by the monthly spending breakdown. This excludes transfers, issuer payments, bookkeeping adjustments, ignored records and non-ledger currencies. Combine with `month`, `year` and `category_id` to drill into a category. Omitting `spend_only` keeps the full ledger behavior.
+
 `GET /api/transactions/` accepts additive filters `note=<text>` and repeated `tag=<tag>` parameters. The existing `q`/`text` search also includes transaction notes and serialized tags. Filters remain user-scoped, bounded by request validation, and applied through SQLAlchemy parameters rather than interpolated SQL.
 
 ## Gmail statement attachments

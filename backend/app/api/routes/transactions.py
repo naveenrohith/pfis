@@ -87,6 +87,7 @@ async def list_transactions(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     include_ignored: bool = False,
+    spend_only: bool = False,
     current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ):
@@ -124,6 +125,7 @@ async def list_transactions(
             limit=limit,
             offset=offset,
             include_ignored=include_ignored,
+            spend_only=spend_only,
         )
         total_count = await service.get_transaction_count(
             user_id=user_id,
@@ -141,6 +143,7 @@ async def list_transactions(
             amount_min=amount_min,
             amount_max=amount_max,
             include_ignored=include_ignored,
+            spend_only=spend_only,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

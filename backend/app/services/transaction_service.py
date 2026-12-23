@@ -648,6 +648,7 @@ class TransactionService:
         limit: int = 50,
         offset: int = 0,
         include_ignored: bool = False,
+        spend_only: bool = False,
     ) -> list[Transaction]:
         """Fetch transactions with optional filters."""
         query = (
@@ -667,6 +668,7 @@ class TransactionService:
             query = query.where(Transaction.category_id == category_id)
         query = self._apply_list_filters(
             query,
+            spend_only=spend_only,
             q=q,
             note=note,
             tags=tags,
@@ -1342,6 +1344,7 @@ class TransactionService:
         amount_min: float | None = None,
         amount_max: float | None = None,
         include_ignored: bool = False,
+        spend_only: bool = False,
     ) -> int:
         """Get total count of transactions matching filters (for pagination)."""
         query = select(func.count(Transaction.id)).where(Transaction.user_id == user_id)
@@ -1356,6 +1359,7 @@ class TransactionService:
             query = query.where(Transaction.category_id == category_id)
         query = self._apply_list_filters(
             query,
+            spend_only=spend_only,
             q=q,
             note=note,
             tags=tags,
@@ -1391,7 +1395,10 @@ class TransactionService:
         date_to: date | None = None,
         amount_min: float | None = None,
         amount_max: float | None = None,
+        spend_only: bool = False,
     ):
+        if spend_only:
+            query = query.where(spend_event_predicate())
         if q:
             term = TransactionService._like_contains_pattern(q)
             query = query.where(

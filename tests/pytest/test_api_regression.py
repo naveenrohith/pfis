@@ -17,6 +17,51 @@ from sqlalchemy import select
 from tests.pytest.helpers import create_user
 
 
+async def test_spending_drill_matches_summary_before_pagination(client):
+    user = await create_user(client, "spending")
+    categories = (await client.get("/api/categories/")).json()
+    food = next(c for c in categories if c["name"] == "Food")
+    params = {"user_id": user["id"], "month": 5, "year": 2026}
+    for kind, amount, status in [
+        ("debit", 250, "completed"),
+        ("refund", 50, "posted"),
+        ("credit", 5000, "completed"),
+        ("debit", 1000, "pending"),
+    ]:
+        response = await client.post(
+            "/api/transactions/",
+            params={"user_id": user["id"]},
+            json={
+                "amount": amount,
+                "transaction_type": kind,
+                "transaction_status": status,
+                "merchant_raw": "Local Cafe",
+                "category_id": food["id"],
+                "transaction_date": "2026-05-05",
+                "reference_id": f"CAFE{amount}",
+            },
+        )
+        response.raise_for_status()
+    summary = await client.get("/api/transactions/summary", params=params)
+    summary.raise_for_status()
+    category = summary.json()["category_breakdown"][0]
+    assert category["total"] == 200
+    assert category["count"] == 2
+    params["category_id"] = food["id"]
+    ledger = await client.get("/api/transactions/", params=params)
+    assert len(ledger.json()) == 4
+    rows = []
+    for offset in (0, 1):
+        page = await client.get(
+            "/api/transactions/",
+            params={**params, "spend_only": True, "limit": 1, "offset": offset},
+        )
+        page.raise_for_status()
+        assert int(page.headers["X-Total-Count"]) == category["count"]
+        rows.extend(page.json())
+    assert {r["transaction_type"] for r in rows} == {"debit", "refund"}
+
+
 async def test_gmail_email_counts_respect_filters(client):
     user = await create_user(client, "counts")
 
