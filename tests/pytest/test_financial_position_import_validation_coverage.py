@@ -227,6 +227,8 @@ async def test_deposit_import_validation_and_exact_line_matching(monkeypatch):
             FinancialPositionService._validate_deposit_account(account, require_hdfc=True)
 
     line = SimpleNamespace(
+        id="line-1",
+        description="UPI/DR/123/GROCER",
         reference_id=None,
         amount=Decimal("10.00"),
         transaction_date=date(2026, 9, 20),

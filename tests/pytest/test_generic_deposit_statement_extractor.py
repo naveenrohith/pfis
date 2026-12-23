@@ -231,3 +231,52 @@ async def test_unknown_deposit_rows_have_owned_review_import_and_ignore_flow(
         )
     assert decision_count == 2
     assert snapshot_count == 6
+
+
+async def test_deposit_statement_reconciles_with_email_that_arrived_first(client):
+    user = await create_user(client, "generic-bank-email-first")
+    account = (
+        await client.post(
+            f"/api/accounts?user_id={user['id']}",
+            json={
+                "institution_name": "ICICI Bank",
+                "account_type": "bank",
+                "balance_kind": "asset",
+                "masked_number": "********7788",
+                "currency": "INR",
+            },
+        )
+    ).json()
+    email_event = await client.post(
+        f"/api/transactions/?user_id={user['id']}",
+        json={
+            "financial_account_id": account["id"],
+            "amount": 500,
+            "currency": "INR",
+            "transaction_type": "debit",
+            "payment_method": "upi",
+            "transaction_date": "2026-08-02",
+            "merchant_raw": "GROCER",
+            "merchant_normalized": "Grocer",
+            "source_kind": "email",
+            "confidence_score": 1,
+        },
+    )
+    email_event.raise_for_status()
+
+    imported = await client.post(
+        f"/api/statements/import/text?user_id={user['id']}",
+        json={
+            "financial_account_id": account["id"],
+            "document_fingerprint": "e" * 64,
+            "statement_text": GENERIC_FIXED_WIDTH_STATEMENT,
+        },
+    )
+    imported.raise_for_status()
+    statement = imported.json()["deposit_account_statement"]
+
+    assert statement["lines"][0]["review_outcome"] == "matched"
+    assert statement["lines"][0]["created_transaction_id"] == email_event.json()["id"]
+    assert [line["review_outcome"] for line in statement["lines"][1:]] == ["newly_imported"] * 2
+    ledger = await client.get(f"/api/transactions/?user_id={user['id']}&limit=50")
+    assert int(ledger.headers["X-Total-Count"]) == 3

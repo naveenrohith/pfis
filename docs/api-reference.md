@@ -658,6 +658,10 @@ Query parameters: `user_id`.
 ### POST `/api/pipeline/reprocess`
 
 Replays retained raw emails. The default `dry_run: true` compares parser output without mutating transactions.
+With `dry_run: false`, only emails that do not already back a ledger transaction are
+re-parsed and stored; emails with an existing transaction are reported as
+`already_stored` (counted in `stats.already_stored`) so replay never duplicates a row or
+overwrites user corrections. Use the dry run to compare new parser output for stored emails.
 
 Query parameters: `user_id`.
 
