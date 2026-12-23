@@ -791,7 +791,7 @@ test('Cards visual baselines @visual', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-07-16T09:00:00+05:30'));
   await page.context().addCookies(demoCookies);
   await page.goto('/dashboard/#cards');
-  await expect(page.getByRole('heading', { name: 'Card accounts', exact: true })).toBeVisible({
+  await expect(page.getByRole('heading', { level: 1, name: 'Cards', exact: true })).toBeVisible({
     timeout: 20_000,
   });
 
