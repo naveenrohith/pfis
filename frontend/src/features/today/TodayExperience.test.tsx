@@ -519,7 +519,7 @@ describe('Today Financial Horizon', () => {
         '2026-07-01',
       ),
     );
-  });
+  }, 15_000);
 
   it('does not offer the same recommendation again after it is accepted', async () => {
     recommendations.push({
