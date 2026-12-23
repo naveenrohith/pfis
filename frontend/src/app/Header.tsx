@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import {
   Calendar,
+  Plus,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -30,7 +31,11 @@ export function Header() {
   const { notify } = useToast();
   const { month, year, isCurrentMonth, goPrev, goNext, goToday } = useWorkspace();
   const { running, runSync } = useSync();
-  const { setCustomizeOpen, setCommandOpen } = useDashboardUi();
+  const { activeSection, activeWorkspace, setCustomizeOpen, setCommandOpen, setQuickAddOpen } =
+    useDashboardUi();
+  const showMonth =
+    activeWorkspace !== 'data' &&
+    !['cash-plan', 'cards', 'liabilities', 'networth', 'household'].includes(activeSection);
   const countdown =
     session?.mode === 'demo' ? 'Demo workspace' : formatCountdown(session?.expiresAt ?? null);
 
@@ -42,37 +47,56 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur-xl">
-      <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-6 lg:h-[72px] lg:px-8">
-        <div className="flex min-w-0 items-center gap-2 lg:gap-5">
-          <Button variant="ghost" size="icon" onClick={goPrev} aria-label="Previous month">
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <button
-            type="button"
-            onClick={goToday}
-            className="focus-ring min-h-11 min-w-0 rounded-lg px-1 text-sm font-extrabold sm:min-w-32 sm:px-3"
-            aria-label={`${monthLabel(month, year)}. Go to current month`}
-          >
-            <span className="hidden sm:inline">{monthLabel(month, year)}</span>
-            <span className="sm:hidden">{monthLabel(month, year).replace(' ', ' ’')}</span>
-          </button>
+      <div className="flex h-16 items-center justify-between gap-0 px-1 sm:px-6 lg:h-[72px] lg:px-8">
+        {showMonth ? (
+          <div className="flex min-w-0 items-center sm:gap-2 lg:gap-5">
+            <Button variant="ghost" size="icon" onClick={goPrev} aria-label="Previous month">
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <button
+              type="button"
+              onClick={goToday}
+              className="focus-ring min-h-11 min-w-0 rounded-lg px-1 text-sm font-extrabold sm:min-w-32 sm:px-3"
+              aria-label={`${monthLabel(month, year)}. Go to current month`}
+            >
+              <span className="hidden sm:inline">{monthLabel(month, year)}</span>
+              <span className="whitespace-nowrap sm:hidden">
+                {new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit' }).format(
+                  new Date(year, month - 1, 1),
+                )}
+              </span>
+            </button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={goNext}
+              disabled={isCurrentMonth}
+              aria-label="Next month"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            {!isCurrentMonth ? (
+              <Badge variant="outline" className="ml-1 hidden lg:inline-flex">
+                <Calendar className="h-3.5 w-3.5" /> Historical
+              </Badge>
+            ) : null}
+          </div>
+        ) : (
+          <span className="pl-3 text-sm font-bold text-muted-foreground">
+            {activeWorkspace === 'data' ? 'Data & settings' : 'Current position'}
+          </span>
+        )}
+
+        <div className="flex items-center sm:gap-1.5">
           <Button
             variant="ghost"
             size="icon"
-            onClick={goNext}
-            disabled={isCurrentMonth}
-            aria-label="Next month"
+            className="md:hidden"
+            aria-label="Quick add activity"
+            onClick={() => setQuickAddOpen(true)}
           >
-            <ChevronRight className="h-4 w-4" />
+            <Plus className="h-5 w-5" aria-hidden="true" />
           </Button>
-          {!isCurrentMonth ? (
-            <Badge variant="outline" className="ml-1 hidden lg:inline-flex">
-              <Calendar className="h-3.5 w-3.5" /> Historical
-            </Badge>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-1 sm:gap-1.5">
           <Suspense fallback={null}>
             <GlobalSearch triggerClassName="hidden lg:inline-flex" />
           </Suspense>
@@ -85,16 +109,18 @@ export function Header() {
           >
             <Search className="h-4 w-4" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={runSync}
-            disabled={running}
-            aria-label={running ? 'Syncing inbox' : 'Sync inbox'}
-            title={running ? 'Syncing inbox' : 'Sync inbox'}
-          >
-            <RefreshCw className={`h-4 w-4 ${running ? 'animate-spin' : ''}`} />
-          </Button>
+          {activeSection !== 'inbox' && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={runSync}
+              disabled={running}
+              aria-label={running ? 'Syncing inbox' : 'Sync inbox'}
+              title={running ? 'Syncing inbox' : 'Sync inbox'}
+            >
+              <RefreshCw className={`h-4 w-4 ${running ? 'animate-spin' : ''}`} />
+            </Button>
+          )}
 
           <details className="group relative">
             <summary
@@ -116,11 +142,21 @@ export function Header() {
               </div>
               <button
                 type="button"
-                onClick={() => setCustomizeOpen(true)}
+                onClick={(event) => {
+                  event.currentTarget.closest('details')?.removeAttribute('open');
+                  setCustomizeOpen(true);
+                }}
                 className="focus-ring flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-bold hover:bg-muted"
               >
                 <Settings2 className="h-4 w-4" /> Preferences
               </button>
+              <a
+                href="#settings"
+                onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+                className="focus-ring flex min-h-11 items-center rounded-lg px-3 text-sm font-bold hover:bg-muted"
+              >
+                Data &amp; privacy
+              </a>
               <button
                 type="button"
                 onClick={() => void handleLogout()}

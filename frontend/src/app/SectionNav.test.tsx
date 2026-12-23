@@ -27,13 +27,18 @@ describe('responsive workspace navigation', () => {
   it('renders five direct mobile workspace destinations', () => {
     renderNavigation();
     const navigation = screen.getByRole('navigation', { name: 'Primary financial destinations' });
-    expect(within(navigation).getAllByRole('button')).toHaveLength(5);
-    fireEvent.click(within(navigation).getByRole('button', { name: /Plan/ }));
+    expect(within(navigation).getAllByRole('link')).toHaveLength(5);
+    expect(
+      within(navigation)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['#overview', '#transactions', '#cash-plan', '#insights', '#inbox']);
+    fireEvent.click(within(navigation).getByRole('link', { name: /Plan/ }));
     expect(screen.getByTestId('workspace')).toHaveTextContent('plan');
     expect(window.location.hash).toBe('#cash-plan');
   });
 
-  it('opens quick add from the mobile bottom-bar action', () => {
+  it('opens quick add from the desktop rail', () => {
     renderNavigation();
     fireEvent.click(screen.getAllByRole('button', { name: 'Quick add activity' })[0]);
     expect(screen.getByTestId('quick-add')).toHaveTextContent('true');

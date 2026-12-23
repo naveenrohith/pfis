@@ -96,7 +96,7 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const openWorkspace = useCallback(
-    (workspace: WorkspaceId) => scrollTo(firstSectionForWorkspace(workspace)),
+    (workspace: WorkspaceId) => scrollTo(firstSectionForWorkspace(workspace), 'push'),
     [scrollTo],
   );
 
@@ -110,7 +110,12 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
       const target = document.getElementById(pendingSection);
       if (!target) return false;
 
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.scrollIntoView({
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+        block: 'start',
+      });
       observer?.disconnect();
       if (timeout !== undefined) window.clearTimeout(timeout);
       setPendingSection(null);
@@ -141,7 +146,7 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const onLocationChange = () => {
-      const section = sectionFromHash(window.location.hash);
+      const section = window.location.hash ? sectionFromHash(window.location.hash) : 'overview';
       if (section) scrollTo(section);
     };
     window.addEventListener('hashchange', onLocationChange);

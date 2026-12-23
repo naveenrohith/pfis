@@ -58,7 +58,7 @@ function DashboardWorkspace() {
   return (
     <div
       className={cn(
-        'grid min-h-screen bg-background md:grid-cols-[88px_minmax(0,1fr)]',
+        'grid min-h-screen bg-background md:grid-cols-[96px_minmax(0,1fr)] lg:grid-cols-[192px_minmax(0,1fr)]',
         preferences.data?.density === 'compact' && 'dashboard-compact',
       )}
     >
@@ -74,11 +74,11 @@ function DashboardWorkspace() {
         <main
           id="workspace-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12"
+          className="mx-auto w-full max-w-[1320px] px-4 py-4 sm:px-6 lg:px-10 lg:py-7"
         >
           <WorkspaceErrorBoundary>
             {activeWorkspace === 'today' ? (
-              <section id="overview" className="animate-fade-in scroll-mt-24">
+              <section id="overview" className="animate-fade-in scroll-mt-28">
                 <TodayExperience />
               </section>
             ) : activeWorkspace === 'activity' ? (
