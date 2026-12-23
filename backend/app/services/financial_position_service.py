@@ -426,23 +426,20 @@ class FinancialPositionService:
             if account is None:
                 positions[account_id] = None
                 continue
+            verified_anchor = next(
+                (
+                    snapshot
+                    for snapshot in snapshots_by_account.get(account_id, [])
+                    if snapshot.verified
+                ),
+                None,
+            )
             anchor_transactions = [
                 transaction
                 for transaction in transactions_by_account.get(account_id, [])
                 if transaction.currency == account.currency
-                and snapshots_by_account.get(account_id)
-                and any(snapshot.verified for snapshot in snapshots_by_account[account_id])
-                and self._transaction_after_snapshot(
-                    transaction,
-                    next(
-                        (
-                            snapshot
-                            for snapshot in snapshots_by_account[account_id]
-                            if snapshot.verified
-                        ),
-                        None,
-                    ),
-                )
+                and verified_anchor is not None
+                and self._transaction_after_snapshot(transaction, verified_anchor)
             ]
             connector_backed = (
                 account.connector_account_id is not None
@@ -452,8 +449,12 @@ class FinancialPositionService:
                     for transaction in anchor_transactions
                 )
             )
+            # Mirror account_position(): coverage only qualifies an anchored balance.
             source_coverage_incomplete = bool(
-                connector_backed and latest_sync is not None and not latest_sync.coverage_complete
+                verified_anchor is not None
+                and connector_backed
+                and latest_sync is not None
+                and not latest_sync.coverage_complete
             )
             positions[account_id] = self._account_position_from_loaded(
                 user_id,
@@ -465,7 +466,11 @@ class FinancialPositionService:
                 period_end=period_end,
                 as_of=as_of,
                 source_coverage_incomplete=source_coverage_incomplete,
-                source_state=source_states_by_account.get(account_id),
+                source_state=(
+                    source_states_by_account.get(account_id)
+                    if verified_anchor is not None
+                    else None
+                ),
             )
         return positions
 

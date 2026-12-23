@@ -72,12 +72,13 @@ class FinancialHorizonService:
                 )
             ).all()
         )
+        positions_by_account = await position_service.account_positions(
+            user_id, [account.id for account in accounts]
+        )
         positions = [
             position
-            for position in [
-                await position_service.account_position(user_id, account.id) for account in accounts
-            ]
-            if position is not None
+            for account in accounts
+            if (position := positions_by_account.get(account.id)) is not None
         ]
         cash_plan = await position_service.cash_plan(user_id)
 
