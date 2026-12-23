@@ -195,7 +195,7 @@ export function CardPortfolioUpcomingPanel({
     return (
       <section
         className="rounded-xl border border-border bg-card p-5 sm:p-6"
-        aria-label="Loading portfolio next state..."
+        aria-label="Loading portfolio next state…"
         role="status"
       >
         <div className="space-y-3">

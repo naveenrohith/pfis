@@ -198,7 +198,7 @@ describe('ReviewSection activity review follow-up', () => {
     rerenderSection();
     await waitFor(() => expect(heading).toHaveFocus());
 
-    const search = screen.getByPlaceholderText('Search merchant, account, reference...');
+    const search = screen.getByPlaceholderText('Search merchant, account, reference…');
     await user.type(search, 'Primary');
 
     expect(search).toHaveValue('Primary');
@@ -227,7 +227,7 @@ describe('ReviewSection activity review follow-up', () => {
     expect(state.focusReview).toHaveBeenLastCalledWith('transaction-1');
 
     state.focusReview.mockClear();
-    await user.type(screen.getByPlaceholderText('Search merchant, account, reference...'), 'j');
+    await user.type(screen.getByPlaceholderText('Search merchant, account, reference…'), 'j');
     expect(state.focusReview).not.toHaveBeenCalled();
   });
 });

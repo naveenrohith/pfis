@@ -192,7 +192,7 @@ export function ReviewSection() {
                 <Input
                   className="pl-9"
                   aria-label="Search review queue"
-                  placeholder="Search merchant, account, reference..."
+                  placeholder="Search merchant, account, reference…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -208,7 +208,7 @@ export function ReviewSection() {
                   value={bulkCategory}
                   onChange={(e) => setBulkCategory(e.target.value)}
                 >
-                  <option value="">Category...</option>
+                  <option value="">Category…</option>
                   {categories.data?.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -220,7 +220,7 @@ export function ReviewSection() {
                   value={bulkType}
                   onChange={(e) => setBulkType(e.target.value)}
                 >
-                  <option value="">Type...</option>
+                  <option value="">Type…</option>
                   <option value="debit">Debit</option>
                   <option value="credit">Credit</option>
                   <option value="refund">Refund</option>
