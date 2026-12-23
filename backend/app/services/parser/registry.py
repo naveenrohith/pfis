@@ -5,6 +5,7 @@ Fallback to GenericParser when no specific parser matches.
 """
 
 import logging
+from datetime import UTC, date, datetime, timedelta, timezone
 
 from app.services.gmail.email_filter import is_known_sender
 from app.services.parser import patterns
@@ -20,6 +21,16 @@ from app.services.parser.bank_parsers import (
 from app.services.parser.base_parser import BaseParser, ParseResult
 
 logger = logging.getLogger(__name__)
+
+_IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _reference_date(received_at: datetime | None) -> date:
+    """Indian-calendar date of receipt used to infer a missing year."""
+    moment = received_at or datetime.now(UTC)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(_IST).date()
 
 
 class ParserRegistry:
@@ -75,9 +86,18 @@ class ParserRegistry:
         """Get the parser for a given bank name."""
         return self._parsers.get(bank_name, self._fallback)
 
-    def parse_email(self, sender: str, subject: str, body: str) -> ParseResult:
+    def parse_email(
+        self,
+        sender: str,
+        subject: str,
+        body: str,
+        received_at: datetime | None = None,
+    ) -> ParseResult:
         """
         Route an email to the correct parser and return structured result.
+
+        ``received_at`` anchors dates printed without a year ("on 05 Jun");
+        when absent the current date is used.
         """
         # Identify the bank from sender
         is_known, bank_name = is_known_sender(sender)
@@ -88,9 +108,20 @@ class ParserRegistry:
         # Parse
         result = parser.parse(subject, body)
         combined = f"{subject} {body}"
-        result.payment_method = patterns.detect_payment_method(combined)
-        result.payment_rail = patterns.detect_payment_rail(combined)
-        result.card_event = patterns.detect_card_event(combined)
+        if result.date is None:
+            result.date = patterns.extract_yearless_date(
+                parser._clean_text(combined), _reference_date(received_at)
+            )
+            if result.date is not None:
+                result.compute_confidence()
+        # Security footers ("never share your debit card PIN") are not rail evidence.
+        rail_text = patterns.remove_card_security_footer(combined)
+        result.payment_method = patterns.detect_payment_method(rail_text)
+        result.payment_rail = patterns.detect_payment_rail(rail_text)
+        result.card_event = patterns.detect_card_event(
+            combined,
+            result.transaction_type.value if result.transaction_type else None,
+        )
         result.transaction_status = patterns.detect_transaction_status(combined)
         result.transaction_timestamp = patterns.extract_transaction_timestamp(combined)
         result.used_fallback = parser is self._fallback
@@ -101,12 +132,13 @@ class ParserRegistry:
         if is_known:
             result.bank = bank_name
 
-        # Avoid logging merchant names at INFO (spending data is PII-adjacent).
+        # Merchant names and amounts stay out of INFO logs (spending data is PII-adjacent).
         logger.info(
-            f"Parsed [{result.bank}]: amount={result.amount}, "
-            f"type={result.transaction_type}, conf={result.confidence_score:.2f}"
+            "Parsed [%s]: type=%s, conf=%.2f",
+            result.bank,
+            result.transaction_type,
+            result.confidence_score,
         )
-        logger.debug("Parsed merchant detail [%s]: %s", result.bank, result.merchant_raw)
 
         return result
 

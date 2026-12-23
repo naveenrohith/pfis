@@ -12,6 +12,9 @@ from app.services.parser.base_parser import BaseParser, ParseResult, Transaction
 
 logger = logging.getLogger(__name__)
 
+_INR = patterns.INR_PREFIX
+_AMT = patterns.AMOUNT_NUMBER
+
 
 class GenericParser(BaseParser):
     """
@@ -28,9 +31,8 @@ class GenericParser(BaseParser):
         result = ParseResult(bank=self.BANK_NAME, parser_version=self.VERSION)
 
         # Extract all fields
-        result.amount = patterns.extract_amount(combined)
-
-        txn_type = patterns.detect_transaction_type(combined)
+        amount_span = self._apply_amount(result, (), combined)
+        txn_type = patterns.detect_transaction_type(combined, amount_span)
         if txn_type:
             result.transaction_type = TransactionTypeEnum(txn_type)
 
@@ -73,14 +75,12 @@ class HDFCParser(BaseParser):
     # HDFC-specific amount patterns
     _HDFC_AMOUNT = [
         re.compile(
-            r"Rs\.?\s?([\d,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:debited|credited)",
+            _INR + _AMT + r"\s+(?:has\s+been\s+|is\s+)?(?:debited|credited)",
             re.IGNORECASE,
         ),
         re.compile(
-            r"amt\s+(?:debited|credited)\s+(?:INR|Rs\.?)\s?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE
-        ),
-        re.compile(
-            r"INR\s?([\d,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:debited|credited)", re.IGNORECASE
+            r"(?:amt\s+)?(?:debited|credited)\s+(?:with\s+|for\s+|by\s+)?" + _INR + _AMT,
+            re.IGNORECASE,
         ),
     ]
 
@@ -119,11 +119,8 @@ class HDFCParser(BaseParser):
         result = ParseResult(bank=self.BANK_NAME, parser_version=self.VERSION)
 
         # HDFC-specific amount extraction
-        result.amount = self._match_amount(self._HDFC_AMOUNT, combined)
-        if result.amount is None:
-            result.amount = patterns.extract_amount(combined)
-
-        txn_type = patterns.detect_transaction_type(combined)
+        amount_span = self._apply_amount(result, self._HDFC_AMOUNT, combined)
+        txn_type = patterns.detect_transaction_type(combined, amount_span)
         if txn_type:
             result.transaction_type = TransactionTypeEnum(txn_type)
 
@@ -175,9 +172,9 @@ class SBIParser(BaseParser):
     # SBI-specific amount: "debited for Rs.230.00" or "Rs. 5,000.00 credited"
     _SBI_AMOUNT = [
         re.compile(
-            r"(?:debited|credited)\s+(?:for\s+)?Rs\.?\s?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE
+            r"(?:debited|credited)\s+(?:for\s+|with\s+|by\s+)?" + _INR + _AMT, re.IGNORECASE
         ),
-        re.compile(r"Rs\.?\s?([\d,]+(?:\.\d{1,2})?)\s+(?:debited|credited)", re.IGNORECASE),
+        re.compile(_INR + _AMT + r"\s+(?:debited|credited)", re.IGNORECASE),
     ]
 
     # SBI account: "a/c no. XXXXXXXX1234" or "A/C X1234"
@@ -196,11 +193,8 @@ class SBIParser(BaseParser):
         result = ParseResult(bank=self.BANK_NAME, parser_version=self.VERSION)
 
         # SBI-specific amount
-        result.amount = self._match_amount(self._SBI_AMOUNT, combined)
-        if result.amount is None:
-            result.amount = patterns.extract_amount(combined)
-
-        txn_type = patterns.detect_transaction_type(combined)
+        amount_span = self._apply_amount(result, self._SBI_AMOUNT, combined)
+        txn_type = patterns.detect_transaction_type(combined, amount_span)
         if txn_type:
             result.transaction_type = TransactionTypeEnum(txn_type)
 
@@ -247,11 +241,11 @@ class ICICIParser(BaseParser):
     # ICICI-specific amount patterns
     _ICICI_AMOUNT = [
         re.compile(
-            r"INR\s?([\d,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:debited|credited)", re.IGNORECASE
+            _INR + _AMT + r"\s+(?:has\s+been\s+)?(?:debited|credited)",
+            re.IGNORECASE,
         ),
-        re.compile(r"(?:used\s+for|charged)\s+Rs\.?\s?([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE),
         re.compile(
-            r"Rs\.?\s?([\d,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:debited|credited)",
+            r"(?:used\s+for|charged|(?:debited|credited)\s+(?:with|for|by))\s+" + _INR + _AMT,
             re.IGNORECASE,
         ),
     ]
@@ -276,11 +270,8 @@ class ICICIParser(BaseParser):
         result = ParseResult(bank=self.BANK_NAME, parser_version=self.VERSION)
 
         # ICICI-specific amount
-        result.amount = self._match_amount(self._ICICI_AMOUNT, combined)
-        if result.amount is None:
-            result.amount = patterns.extract_amount(combined)
-
-        txn_type = patterns.detect_transaction_type(combined)
+        amount_span = self._apply_amount(result, self._ICICI_AMOUNT, combined)
+        txn_type = patterns.detect_transaction_type(combined, amount_span)
         if txn_type:
             result.transaction_type = TransactionTypeEnum(txn_type)
 
@@ -331,11 +322,8 @@ class StructuredAlertParser(BaseParser):
         combined = self._clean_text(f"{subject} {body}")
         result = ParseResult(bank=self.BANK_NAME, parser_version=self.VERSION)
 
-        result.amount = self._match_amount(self._AMOUNT_PATTERNS, combined)
-        if result.amount is None:
-            result.amount = patterns.extract_amount(combined)
-
-        txn_type = patterns.detect_transaction_type(combined)
+        amount_span = self._apply_amount(result, self._AMOUNT_PATTERNS, combined)
+        txn_type = patterns.detect_transaction_type(combined, amount_span)
         if txn_type:
             result.transaction_type = TransactionTypeEnum(txn_type)
 

@@ -400,6 +400,46 @@
       "subject": "Reversal completed",
       "body": "Reversal of Rs.475.00 has been credited on 01-06-2026.",
       "expected": {"bank": "GENERIC", "amount": 475.0, "transaction_type": "refund", "merchant_raw": "BANK REFUND", "date": "2026-06-01", "card_event": "reversal", "transaction_status": "completed", "used_fallback": true, "min_confidence": 0.8}
+    },
+    {
+      "id": "hdfc-debited-with-inr-balance",
+      "format_id": "hdfc-debited-with-inr-v1",
+      "sender": "alerts@hdfcbank.net",
+      "subject": "Account debited",
+      "body": "Your A/c XX1234 is debited with INR 500.00 on 05-06-2026 towards SAMPLEMART. Avl Bal Rs. 45,000.00",
+      "expected": {"bank": "HDFC", "amount": 500.0, "transaction_type": "debit", "merchant_raw": "SAMPLEMART", "date": "2026-06-05", "card_event": "none", "transaction_status": "completed", "used_fallback": false, "min_confidence": 0.8}
+    },
+    {
+      "id": "icici-card-used-for-limit",
+      "format_id": "icici-card-used-for-inr-v1",
+      "sender": "alerts@icicibank.com",
+      "subject": "Transaction alert",
+      "body": "Your ICICI Bank Credit Card XX4321 has been used for INR 1,299.00 at AMAZON on 05-Jun-2026. Avl Limit: Rs 50,000.00",
+      "expected": {"bank": "ICICI", "amount": 1299.0, "transaction_type": "debit", "merchant_raw": "AMAZON", "date": "2026-06-05", "card_event": "purchase", "transaction_status": "completed", "used_fallback": false, "min_confidence": 0.8}
+    },
+    {
+      "id": "icici-credited-with-balance",
+      "format_id": "icici-credited-with-inr-v1",
+      "sender": "alerts@icicibank.com",
+      "subject": "Account credited",
+      "body": "Your ICICI Bank Account XX1234 is credited with INR 50,000.00 on 05-Jun-2026 by NEFT. Available balance: Rs 1,20,000.00",
+      "expected": {"bank": "ICICI", "amount": 50000.0, "transaction_type": "credit", "merchant_raw": "NEFT CREDIT", "date": "2026-06-05", "card_event": "none", "transaction_status": "completed", "used_fallback": false, "min_confidence": 0.8}
+    },
+    {
+      "id": "hdfc-credit-debit-card-footer",
+      "format_id": "hdfc-credit-security-footer-v1",
+      "sender": "alerts@hdfcbank.net",
+      "subject": "Account credited",
+      "body": "INR 50,000.00 credited to your A/c XX1234 on 05-06-2026 by NEFT. Never share your debit card PIN or OTP with anyone.",
+      "expected": {"bank": "HDFC", "amount": 50000.0, "transaction_type": "credit", "merchant_raw": "NEFT CREDIT", "date": "2026-06-05", "card_event": "none", "transaction_status": "completed", "used_fallback": false, "min_confidence": 0.8}
+    },
+    {
+      "id": "generic-trailing-cr-marker",
+      "format_id": "generic-trailing-cr-v1",
+      "sender": "alerts@example-payments.test",
+      "subject": "Account update",
+      "body": "₹ 1,000.50 CR to your A/c XX1234 on 05-06-2026 by IMPS.",
+      "expected": {"bank": "GENERIC", "amount": 1000.5, "transaction_type": "credit", "merchant_raw": "IMPS CREDIT", "date": "2026-06-05", "card_event": "none", "transaction_status": "completed", "used_fallback": true, "min_confidence": 0.8}
     }
   ]
 }

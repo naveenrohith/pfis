@@ -115,6 +115,25 @@ review rather than auto-accepted.
 - Keep raw email available for reprocessing.
 - Keep payment direction, payment rail, linked funding account, and card event separate.
   In particular, `debited` establishes direction only, never a debit-card rail.
+- Amounts are extracted by position, not by currency order. `Rs`, `Rs.`, `INR`,
+  `₹` and supported foreign tokens (`USD`/`US$`/`$`, `EUR`/`€`, `GBP`/`£`, `AED`,
+  `SGD`) are accepted uniformly. An amount preceded within a short window by
+  `bal`/`balance`/`avl`/`available`/`limit`/`lmt`/`outstanding` is never the
+  transaction amount; a balance-only message yields no amount.
+- The currency adjacent to the chosen amount becomes the parsed currency
+  (`USD 25.00 spent` stays USD even when an INR limit is printed alongside).
+- Direction comes from a trailing `CR`/`DR` marker on the chosen amount, else
+  from the debit/credit verb nearest to it. `debit card` alone is not a debit
+  verb, and card-security footers ("never share your debit card PIN") do not
+  create a card purchase or card rail.
+- Day/month dates accept one or two digits in Indian `dd/mm/yyyy` order. A
+  day-month date without a year is inferred from the email `received_at` (IST)
+  as the latest such date not after receipt; reprocess paths that do not pass
+  `received_at` fall back to today.
+- A known bank sender with a transaction verb and a foreign-currency amount is
+  classified as a transaction so it is parsed or recorded as a `ParseFailure`
+  (for example `ledger_currency_mismatch` / `unsupported_currency`), never
+  silently skipped as a statement.
 
 ## HDFC statement extractor
 
@@ -173,6 +192,12 @@ debit-card, ATM, and transfer narrations can create transactions; unknown rails
 remain durable `needs_review` source lines. The selected owned bank account must
 be active, confirmed, suffix-matched, and currency-compatible before persistence.
 
+Read-only statement analysis previews (not import extractors) parse bracketed
+`(500.00)` and `-500.00` values as negatives: a negative balance is accepted as
+an overdraft, while a negative debit/credit amount marks only that row
+`direction_not_proven` instead of failing the whole preview. Card preview rows
+read a trailing `Cr`/`Dr` marker after the amount as explicit direction.
+
 An issuer-neutral `generic-credit-card-tabular-v1` profile is write-enabled for
 one reviewed pipe-delimited card export family. It requires a masked card
 suffix, statement date and billing period, due/minimum-due/payment-date facts,
@@ -188,7 +213,8 @@ profile is not a claim of arbitrary issuer coverage.
 
 Merchant resolver version 3 separates the immutable raw descriptor from an
 explainable identity candidate. Deterministic preprocessing removes payment and
-issuer wrappers, controlled location suffixes, and explicit reference tokens
+issuer wrappers (`UPI/DR/<ref>/`, `UPI-`, trailing `handle@psp` VPAs, and
+`POS DEBIT CARD`-style rail prefixes), controlled location suffixes, and explicit reference tokens
 before user rules and the shared merchant catalog run. Explicit user rules
 outrank shared logic, and a canonical catalog name outranks conflicting legacy
 shared aliases regardless of row order. Sentence-like prose, newsletters, and

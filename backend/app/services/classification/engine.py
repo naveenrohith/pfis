@@ -245,6 +245,13 @@ AMOUNT_PATTERN = re.compile(
     r"(?:Rs\.?\s?(?:INR\s?)?|INR|\u20B9)\s?[\d,]+(?:\.\d{1,2})?",
     re.IGNORECASE,
 )
+# Foreign-currency spends from a known institution must still reach the parser
+# (which either parses them or records a ParseFailure) instead of being
+# skipped as a statement. Unknown senders keep the INR-only amount signal.
+FOREIGN_AMOUNT_PATTERN = re.compile(
+    r"(?:\b(?:USD|EUR|GBP|AED|SGD)|US\$|\$|\u20AC|\u00A3)\s?\d[\d,]*(?:\.\d{1,2})?",
+    re.IGNORECASE,
+)
 
 
 def _clean_text(text: str) -> str:
@@ -295,7 +302,9 @@ def classify_source_record(sender: str, subject: str, body: str) -> Classificati
         and re.search(r"\bPNR/Booking\s+Ref\b", body, re.IGNORECASE)
         else ()
     )
-    has_amount = bool(AMOUNT_PATTERN.search(combined_text))
+    has_amount = bool(AMOUNT_PATTERN.search(combined_text)) or (
+        is_known and bool(FOREIGN_AMOUNT_PATTERN.search(combined_text))
+    )
     newsletter_sender_matches = _matches(NEWSLETTER_SENDER_PATTERNS, sender)
     newsletter_subject_matches = _matches(
         [r"\bdigest\b", r"\bnewsletter\b"],

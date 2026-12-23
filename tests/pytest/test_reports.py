@@ -146,6 +146,32 @@ def test_monthly_report_renderer_escapes_server_controlled_text():
     assert "&lt;img src=x&gt;" in html
 
 
+def test_monthly_report_renderer_shows_refund_as_positive_non_spend():
+    class Txn:
+        transaction_date = date(2026, 5, 2)
+        transaction_type = type("TxnType", (), {"value": "refund"})()
+        merchant_normalized = "Sample Store"
+        merchant_raw = None
+        amount = 250.0
+        confidence_score = 0.9
+
+    html = render_monthly_report_html(
+        month_name="May",
+        year=2026,
+        total_spend=0.0,
+        total_income=0.0,
+        net=0.0,
+        savings_rate=0.0,
+        insights=[],
+        categories=[],
+        txn_rows=[(Txn(), "Shopping")],
+        app_version="0.1.0",
+    )
+
+    assert 'color:#22c55e; font-weight:600;">+&#8377;250' in html
+    assert "-&#8377;250" not in html
+
+
 def test_build_transactions_csv_formats_rows():
     """CSV service helper renders exported transaction rows consistently."""
 

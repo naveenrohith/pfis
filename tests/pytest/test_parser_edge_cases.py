@@ -1,5 +1,6 @@
 """Parser edge case tests — empty bodies, HTML-only, amount vs balance."""
 
+import pytest
 from app.services.parser import patterns
 from app.services.parser.bank_parsers import GenericParser, HDFCParser, ICICIParser, SBIParser
 from app.services.parser.normalizer import _clean_merchant_name
@@ -37,11 +38,116 @@ def test_amount_extraction_prefers_transaction_context():
 
 
 def test_amount_extraction_ignores_standalone_balance():
-    """When only a balance is present without debit/credit context, generic fallback is used."""
+    """A balance is never promoted to the transaction amount."""
     text = "Your available balance is Rs.45,670.00 as of today."
-    amount = patterns.extract_amount(text)
-    # Falls back to generic AMOUNT_PATTERNS, picks 45670
-    assert amount == 45670.0
+    assert patterns.extract_amount(text) is None
+
+
+@pytest.mark.parametrize(
+    ("parser", "body", "amount", "transaction_type"),
+    [
+        (
+            HDFCParser(),
+            "Your A/c XX1234 is debited with INR 500.00 on 05-06-2026 towards "
+            "UPI/SAMPLEMART. Avl Bal Rs. 45,000.00",
+            500.0,
+            "debit",
+        ),
+        (
+            ICICIParser(),
+            "Your ICICI Bank Credit Card XX4321 has been used for INR 1,299.00 at "
+            "AMAZON on 05-Jun-2026. Avl Limit: Rs 50,000.00",
+            1299.0,
+            "debit",
+        ),
+        (
+            ICICIParser(),
+            "Your ICICI Bank Account XX1234 is credited with INR 50,000.00 on "
+            "05-Jun-2026 by NEFT. Available balance: Rs 1,20,000.00",
+            50000.0,
+            "credit",
+        ),
+    ],
+)
+def test_bank_parsers_choose_transaction_amount_over_balance_or_limit(
+    parser, body, amount, transaction_type
+):
+    result = parser.parse("Transaction alert", body)
+
+    assert result.amount == amount
+    assert result.currency == "INR"
+    assert result.transaction_type is not None
+    assert result.transaction_type.value == transaction_type
+
+
+def test_amount_fallback_picks_earliest_non_balance_amount_by_position():
+    text = "Avl Bal Rs 9,999.00. Amount ₹ 250.00 paid at SAMPLE STORE."
+    assert patterns.extract_amount(text) == 250.0
+
+
+def test_direction_ignores_debit_card_footer_and_card_event_stays_none():
+    text = (
+        "INR 50,000.00 credited to your A/c XX1234 on 05-06-2026 by NEFT. "
+        "Never share your debit card PIN or OTP with anyone."
+    )
+    transaction_type = patterns.detect_transaction_type(text)
+
+    assert transaction_type == "credit"
+    assert patterns.detect_card_event(text, transaction_type) == "none"
+
+
+def test_debit_card_usage_is_still_a_debit_purchase():
+    text = "Your Debit Card XX9876 was used for Rs 420.00 at SAMPLE CAFE on 05-06-2026."
+    transaction_type = patterns.detect_transaction_type(text)
+
+    assert transaction_type == "debit"
+    assert patterns.detect_card_event(text, transaction_type) == "purchase"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("₹ 1,000.50 CR to your A/c XX1234 on 05-06-2026", "credit"),
+        ("Rs 300.00 DR from your A/c XX1234 on 05-06-2026", "debit"),
+    ],
+)
+def test_trailing_cr_dr_marker_sets_direction(text, expected):
+    assert patterns.detect_transaction_type(text) == expected
+    assert patterns.extract_amount(text) in {1000.5, 300.0}
+
+
+def test_foreign_currency_amount_keeps_source_currency_and_ignores_inr_limit():
+    body = (
+        "USD 25.00 spent on your Credit Card XX4321 on 05-06-2026 at NETFLIX.COM. "
+        "Available limit Rs 1,00,000.00"
+    )
+    result = GenericParser().parse("Card alert", body)
+
+    assert result.amount == 25.0
+    assert result.currency == "USD"
+    assert result.transaction_type is not None
+    assert result.transaction_type.value == "debit"
+
+
+def test_date_extraction_accepts_single_digit_day_and_month():
+    from datetime import date
+
+    assert patterns.extract_date("Spent on 5/6/2026 at SAMPLE STORE") == date(2026, 6, 5)
+    assert patterns.extract_date("Spent on 05/06/2026 at SAMPLE STORE") == date(2026, 6, 5)
+
+
+@pytest.mark.parametrize(
+    ("text", "reference", "expected"),
+    [
+        ("Spent on 05 Jun at SAMPLE STORE", (2026, 6, 10), (2026, 6, 5)),
+        ("Spent on 28 Dec at SAMPLE STORE", (2027, 1, 2), (2026, 12, 28)),
+    ],
+)
+def test_yearless_date_is_inferred_from_received_date(text, reference, expected):
+    from datetime import date
+
+    assert patterns.extract_date(text) is None
+    assert patterns.extract_date(text, date(*reference)) == date(*expected)
 
 
 def test_date_extraction_dmy4_format():

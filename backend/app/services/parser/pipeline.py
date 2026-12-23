@@ -439,6 +439,7 @@ async def _process_email_batch(
                 sender=email.sender or "",
                 subject=email.subject or "",
                 body=parser_body,
+                received_at=email.received_at,
             )
             score_parse_result(parse_result)
             parse_duration_ms = round((perf_counter() - parse_started_at) * 1000, 3)
