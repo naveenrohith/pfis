@@ -9,11 +9,12 @@ import json
 import logging
 from collections.abc import Iterable
 from datetime import UTC, date, datetime
+from datetime import time as dt_time
 from decimal import Decimal
 from time import perf_counter
 from typing import Any
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -46,6 +47,7 @@ from app.services.parser.validation import (
     validate_parse_result,
     validation_summary,
 )
+from app.services.transaction_aggregates import month_date_bounds
 from app.services.transaction_service import DuplicateTransactionError, TransactionService
 
 logger = logging.getLogger(__name__)
@@ -764,32 +766,55 @@ async def get_pipeline_metrics(
     month: int | None = None,
     year: int | None = None,
 ) -> dict[str, Any]:
-    """Return non-secret operational metrics for parser pipeline health."""
-    query = select(PipelineEvent).where(PipelineEvent.user_id == user_id)
-    if month and year:
-        query = query.where(
-            extract("month", PipelineEvent.created_at) == month,
-            extract("year", PipelineEvent.created_at) == year,
-        )
-    result = await db.execute(query)
-    events = list(result.scalars().all())
+    """Return non-secret operational metrics for parser pipeline health.
 
-    parsed_events = [event for event in events if event.event_type == "Parsed"]
-    created_events = [event for event in events if event.event_type == "TransactionCreated"]
-    failed_events = [
-        event for event in events if event.event_type in {"ParseFailed", "ValidationFailed"}
-    ]
-    duplicate_events = [event for event in events if event.event_type == "DuplicateDetected"]
-    fallback_events = [
-        event
-        for event in parsed_events
-        if _loads_payload(event.payload_json).get("fallback") is True
-    ]
-    unknown_merchant_events = [
-        event
-        for event in parsed_events
-        if _loads_payload(event.payload_json).get("merchant_source") in {None, "missing", "generic"}
-    ]
+    Counts and averages are aggregated in SQL so the cost stays bounded as a
+    user's pipeline history grows; only Parsed payloads are read for the
+    fallback and merchant-source rates.
+    """
+    filters: list[Any] = [PipelineEvent.user_id == user_id]
+    if month and year:
+        month_start, month_end = month_date_bounds(month, year)
+        filters.extend(
+            [
+                PipelineEvent.created_at >= datetime.combine(month_start, dt_time.min, UTC),
+                PipelineEvent.created_at < datetime.combine(month_end, dt_time.min, UTC),
+            ]
+        )
+    is_parsed = PipelineEvent.event_type == "Parsed"
+    is_failed = PipelineEvent.event_type.in_(("ParseFailed", "ValidationFailed"))
+    aggregates = (
+        await db.execute(
+            select(
+                func.count().filter(is_parsed),
+                func.count().filter(PipelineEvent.event_type == "TransactionCreated"),
+                func.count().filter(is_failed),
+                func.count().filter(PipelineEvent.event_type == "DuplicateDetected"),
+                func.count(distinct(PipelineEvent.email_id)).filter(or_(is_parsed, is_failed)),
+                func.avg(PipelineEvent.confidence_score).filter(is_parsed),
+                func.avg(PipelineEvent.duration_ms).filter(is_parsed),
+            ).where(*filters)
+        )
+    ).one()
+    parsed_count = int(aggregates[0] or 0)
+    created_count = int(aggregates[1] or 0)
+    failed_count = int(aggregates[2] or 0)
+    duplicate_count = int(aggregates[3] or 0)
+    attempted_email_count = int(aggregates[4] or 0)
+    average_confidence = aggregates[5]
+    average_duration = aggregates[6]
+
+    fallback_count = 0
+    unknown_merchant_count = 0
+    parsed_payloads = await db.scalars(
+        select(PipelineEvent.payload_json).where(*filters, is_parsed)
+    )
+    for payload_json in parsed_payloads:
+        payload = _loads_payload(payload_json)
+        if payload.get("fallback") is True:
+            fallback_count += 1
+        if payload.get("merchant_source") in {None, "missing", "generic"}:
+            unknown_merchant_count += 1
 
     failure_query = (
         select(func.count(ParseFailure.id))
@@ -805,35 +830,26 @@ async def get_pipeline_metrics(
     )
     retry_count = int((await db.execute(retry_query)).scalar() or 0)
 
-    attempted_email_ids = {
-        event.email_id for event in [*parsed_events, *failed_events] if event.email_id is not None
-    }
-    parse_attempts = len(attempted_email_ids) or len(parsed_events) + len(failed_events)
-    confidence_values = [
-        event.confidence_score for event in parsed_events if event.confidence_score is not None
-    ]
-    duration_values = [
-        event.duration_ms for event in parsed_events if event.duration_ms is not None
-    ]
+    parse_attempts = attempted_email_count or parsed_count + failed_count
 
     return {
         "user_id": user_id,
         "month": month,
         "year": year,
         "parse_attempts": parse_attempts,
-        "parsed_count": len(parsed_events),
-        "transaction_created_count": len(created_events),
-        "parse_success_rate": _pct(len(created_events), max(parse_attempts, 1)),
+        "parsed_count": parsed_count,
+        "transaction_created_count": created_count,
+        "parse_success_rate": _pct(created_count, max(parse_attempts, 1)),
         "average_confidence": (
-            round(sum(confidence_values) / len(confidence_values), 3) if confidence_values else 0.0
+            round(float(average_confidence), 3) if average_confidence is not None else 0.0
         ),
-        "fallback_rate": _pct(len(fallback_events), max(len(parsed_events), 1)),
-        "unknown_merchant_rate": _pct(len(unknown_merchant_events), max(len(parsed_events), 1)),
-        "duplicate_rate": _pct(len(duplicate_events), max(parse_attempts, 1)),
+        "fallback_rate": _pct(fallback_count, max(parsed_count, 1)),
+        "unknown_merchant_rate": _pct(unknown_merchant_count, max(parsed_count, 1)),
+        "duplicate_rate": _pct(duplicate_count, max(parse_attempts, 1)),
         "retry_count": retry_count,
         "dlq_size": dlq_size,
         "average_parse_time_ms": (
-            round(sum(duration_values) / len(duration_values), 3) if duration_values else 0.0
+            round(float(average_duration), 3) if average_duration is not None else 0.0
         ),
     }
 
