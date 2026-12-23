@@ -21,7 +21,6 @@ from app.database import get_db
 from app.models.auth import AuthSession
 from app.models.user import User
 
-PASSWORD_ITERATIONS = 100_000
 _PASSWORD_HASHER = PasswordHasher(time_cost=2, memory_cost=19 * 1024, parallelism=1)
 bearer_scheme = HTTPBearer(auto_error=False)
 

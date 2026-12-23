@@ -6,7 +6,7 @@ import hashlib
 import json
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -181,14 +181,6 @@ class BalanceProviderMappingService:
             ).all()
         )
         return {row.financial_account_id: row.provider_account_id for row in rows}
-
-    async def delete_user_mappings(self, user_id: str) -> int:
-        result = await self.db.execute(
-            delete(BalanceProviderAccountMapping).where(
-                BalanceProviderAccountMapping.user_id == user_id
-            )
-        )
-        return max(int(result.rowcount or 0), 0)
 
     @staticmethod
     def _identity_hash(provider_account_id: str) -> str:

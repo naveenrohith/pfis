@@ -362,17 +362,6 @@ async def resolve_merchant(
     )
 
 
-async def normalize_merchant(
-    db: AsyncSession,
-    raw_merchant: str,
-    *,
-    user_id: str | None = None,
-) -> tuple[str, str | None]:
-    """Compatibility wrapper returning ``(normalized_name, category_id)``."""
-    resolution = await resolve_merchant(db, raw_merchant, user_id=user_id)
-    return resolution.normalized_name, resolution.category_id
-
-
 async def infer_merchant_from_text(
     db: AsyncSession,
     text: str,
