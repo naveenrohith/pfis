@@ -5,7 +5,7 @@ import type { Transaction } from '@/lib/types';
 import { TransactionsSection } from './TransactionsSection';
 
 const dashboardState = vi.hoisted(() => ({
-  categoryDrill: null as null | { categoryId: string; label: string },
+  categoryDrill: null as null | { categoryId: string; label: string; spendOnly?: boolean },
   setCategoryDrill: vi.fn(),
   explorerSearch: '',
   setExplorerSearch: vi.fn((value: string) => {
@@ -72,6 +72,18 @@ describe('TransactionsSection unified ledger filters', () => {
     queryMocks.useTransactions.mockImplementation(() => queryResult);
   });
 
+  it('requests spend events by ID and persists the readable category on reload', () => {
+    dashboardState.categoryDrill = { categoryId: 'food', label: 'Food', spendOnly: true };
+    render(<TransactionsSection embedded />);
+    expect(queryMocks.useTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: 'food', spendOnly: true }),
+    );
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get('category')).toBe('food');
+    expect(params.get('categoryLabel')).toBe('Food');
+    expect(params.get('spend')).toBe('1');
+  });
+
   it('provides a single keyboard target for each export', () => {
     render(<TransactionsSection embedded />);
     for (const name of ['CSV', 'Report']) {
@@ -81,7 +93,11 @@ describe('TransactionsSection unified ledger filters', () => {
   });
 
   it('hydrates note and repeated tag filters from the URL and preserves the section hash', async () => {
-    window.history.replaceState(null, '', '/dashboard?type=debit&note=receipt&tag=cash#transactions');
+    window.history.replaceState(
+      null,
+      '',
+      '/dashboard?type=debit&note=receipt&tag=cash#transactions',
+    );
 
     render(<TransactionsSection embedded />);
 

@@ -4,10 +4,21 @@ import { useState } from 'react';
 import { DashboardUiProvider, useDashboardUi } from './DashboardUiContext';
 
 function Harness() {
-  const { activeWorkspace, activeSection, commandOpen, scrollTo } = useDashboardUi();
+  const {
+    activeWorkspace,
+    activeSection,
+    commandOpen,
+    scrollTo,
+    openCategorySpend,
+    explorerSearch,
+  } = useDashboardUi();
   const [cardsReady, setCardsReady] = useState(false);
   return (
     <>
+      <button type="button" onClick={() => openCategorySpend('Bills', 'bills-id')}>
+        Bills spending
+      </button>
+      <p data-testid="search">{explorerSearch}</p>
       <p data-testid="workspace">{activeWorkspace}</p>
       <p data-testid="section">{activeSection}</p>
       <p data-testid="command-state">{commandOpen ? 'open' : 'closed'}</p>
@@ -35,6 +46,36 @@ describe('DashboardUiProvider navigation', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '#overview');
     Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('opens a clean spend drill and restores the prior search on Back', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/dashboard/?q=Swiggy&tag=a&tag=b&note=test&type=credit&keep=yes#insights',
+    );
+    render(
+      <DashboardUiProvider>
+        <Harness />
+      </DashboardUiProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Bills spending' }));
+    expect(screen.getByTestId('search')).toBeEmptyDOMElement();
+    expect(window.location.hash).toBe('#transactions');
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+      category: 'bills-id',
+      categoryLabel: 'Bills',
+      spend: '1',
+      keep: 'yes',
+    });
+    window.history.back();
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('Swiggy'));
+    expect(window.location.hash).toBe('#insights');
+    expect(new URLSearchParams(window.location.search).getAll('tag')).toEqual(['a', 'b']);
+    window.history.forward();
+    await waitFor(() => expect(screen.getByTestId('section')).toHaveTextContent('transactions'));
+    expect(screen.getByTestId('search')).toBeEmptyDOMElement();
+    window.history.replaceState(null, '', '/dashboard/#overview');
   });
 
   it('activates the owning workspace before navigating to a section', async () => {

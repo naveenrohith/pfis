@@ -1,10 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, AUTH_SESSION_ENDED_EVENT } from './api';
+import { activityLedgerApi, api, ApiError, AUTH_SESSION_ENDED_EVENT } from './api';
 
 describe('API session handling', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     document.cookie = 'pfis_csrf=; Max-Age=0; Path=/';
+  });
+
+  it('loads all pages of a category spending drill using the matching count', async () => {
+    const fetchPage = vi.fn(async (url: string) => {
+      const query = new URL(url, 'http://localhost').searchParams;
+      expect(query.get('category_id')).toBe('food');
+      expect(query.get('spend_only')).toBe('true');
+      return Response.json([{ id: query.get('offset') ?? '0' }], {
+        headers: { 'X-Total-Count': '2' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchPage);
+    const rows = await activityLedgerApi.transactions('test', {
+      categoryId: 'food',
+      spendOnly: true,
+      limit: 1,
+    });
+    expect(rows.map((row) => row.id)).toEqual(['0', '1']);
+    expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 
   it('notifies the application when an authenticated request loses its session', async () => {

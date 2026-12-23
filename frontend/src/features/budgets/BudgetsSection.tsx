@@ -34,7 +34,7 @@ export function BudgetsSection({ embedded = false }: { embedded?: boolean } = {}
   const budgets = useBudgets();
   const categories = useCategories();
   const { notify } = useToast();
-  const { setCategoryDrill, scrollTo } = useDashboardUi();
+  const { openCategorySpend } = useDashboardUi();
   const queryClient = useQueryClient();
   const currency = user?.currency ?? 'INR';
 
@@ -171,10 +171,7 @@ export function BudgetsSection({ embedded = false }: { embedded?: boolean } = {}
                     <Button
                       variant="link"
                       size="sm"
-                      onClick={() => {
-                        setCategoryDrill({ categoryId: b.category, label: b.category });
-                        scrollTo('transactions');
-                      }}
+                      onClick={() => openCategorySpend(b.category, b.category_id)}
                     >
                       View
                     </Button>

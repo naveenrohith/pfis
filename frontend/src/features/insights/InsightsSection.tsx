@@ -44,7 +44,7 @@ import type { ExplainPayload, MonthlySnapshotResponse } from '@/lib/types';
 
 export function InsightsSection(_props: { embedded?: boolean } = {}) {
   const { user } = useAuth();
-  const { setCategoryDrill, scrollTo } = useDashboardUi();
+  const { openCategorySpend, scrollTo } = useDashboardUi();
   const { month, year } = useWorkspace();
   const summary = useSummary();
   const insights = useInsights();
@@ -258,10 +258,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                     <div className="grid gap-2 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                       <button
                         type="button"
-                        onClick={() => {
-                          setCategoryDrill({ categoryId: category.name, label: category.name });
-                          scrollTo('transactions', 'push');
-                        }}
+                        onClick={() => openCategorySpend(category.name, category.category_id)}
                         className="focus-ring grid min-h-14 w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded text-left"
                       >
                         <span className="text-xs font-extrabold text-muted-foreground">

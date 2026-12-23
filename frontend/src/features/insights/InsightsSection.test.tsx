@@ -11,8 +11,9 @@ vi.mock('@/features/auth/AuthContext', () => ({
   useAuth: () => ({ user: { currency: 'INR' } }),
 }));
 
+const openCategorySpend = vi.hoisted(() => vi.fn());
 vi.mock('@/app/DashboardUiContext', () => ({
-  useDashboardUi: () => ({ setCategoryDrill: vi.fn(), scrollTo: vi.fn() }),
+  useDashboardUi: () => ({ openCategorySpend, scrollTo: vi.fn() }),
 }));
 
 vi.mock('@/features/workspace/WorkspaceContext', () => ({
@@ -49,6 +50,7 @@ vi.mock('@/features/workspace/queries', () => ({
     data: {
       category_breakdown: [
         {
+          category_id: 'category-food',
           name: 'An unusually long category name for a narrow panel',
           total: 12000,
           count: 4,
@@ -172,6 +174,11 @@ describe('Insights investigation layout', () => {
     const leadingDriver = screen.getByRole('button', {
       name: /An unusually long category name for a narrow panel/,
     });
+    fireEvent.click(leadingDriver);
+    expect(openCategorySpend).toHaveBeenCalledWith(
+      'An unusually long category name for a narrow panel',
+      'category-food',
+    );
     expect(leadingDriver).toHaveTextContent('4 entries');
     expect(leadingDriver).toHaveTextContent('+65.8% vs prior month');
     expect(screen.queryByRole('heading', { name: 'Ranked drivers' })).not.toBeInTheDocument();

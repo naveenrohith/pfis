@@ -14,7 +14,7 @@ export function CategoryIntelligenceSection({ embedded = false }: { embedded?: b
   const { user } = useAuth();
   const categories = useCategoryIntelligence();
   const { month, year } = useWorkspace();
-  const { setCategoryDrill, scrollTo } = useDashboardUi();
+  const { openCategorySpend } = useDashboardUi();
   const currency = user?.currency ?? 'INR';
   const items = categories.data?.categories ?? [];
 
@@ -120,17 +120,7 @@ export function CategoryIntelligenceSection({ embedded = false }: { embedded?: b
                     />
                     <button
                       className="text-xs font-semibold text-primary hover:underline"
-                      onClick={() => {
-                        if (category.category_id) {
-                          setCategoryDrill({
-                            categoryId: category.category_id,
-                            label: category.name,
-                          });
-                        } else {
-                          setCategoryDrill({ categoryId: category.name, label: category.name });
-                        }
-                        scrollTo('transactions');
-                      }}
+                      onClick={() => openCategorySpend(category.name, category.category_id)}
                     >
                       Transactions
                     </button>

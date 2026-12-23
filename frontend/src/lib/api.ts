@@ -151,6 +151,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
+  onHeaders?: (headers: Headers) => void;
   method?: string;
   body?: unknown;
   query?: Record<string, string | number | boolean | undefined | null>;
@@ -225,6 +226,7 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   }
 
   if (response.status === 204) return undefined as T;
+  opts.onHeaders?.(response.headers);
   return (await response.json()) as T;
 }
 
@@ -1558,7 +1560,7 @@ export const monthlySnapshotApi = {
 // ---------------------------------------------------------------------------
 
 export const activityLedgerApi = {
-  transactions: (userId: string, params: import('./types').ActivityTransactionFilters) => {
+  transactions: async (userId: string, params: import('./types').ActivityTransactionFilters) => {
     const query = new URLSearchParams({ user_id: userId });
     const append = (key: string, value: string | number | boolean | undefined | null) => {
       if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
@@ -1567,6 +1569,7 @@ export const activityLedgerApi = {
     append('month', params.month);
     append('year', params.year);
     append('category_id', params.categoryId);
+    append('spend_only', params.spendOnly);
     append('limit', params.limit ?? 200);
     append('offset', params.offset);
     append('q', params.q);
@@ -1580,7 +1583,20 @@ export const activityLedgerApi = {
       if (tag.trim()) query.append('tag', tag.trim());
     }
 
-    return request<import('./types').Transaction[]>(`/transactions/?${query.toString()}`);
+    const rows: import('./types').Transaction[] = [];
+    let total = 0;
+    const offset = params.offset ?? 0;
+    do {
+      const page = await request<import('./types').Transaction[]>(`/transactions/?${query}`, {
+        onHeaders: (headers) => {
+          total = Number(headers.get('X-Total-Count'));
+        },
+      });
+      rows.push(...page);
+      if (!params.spendOnly || !page.length) break;
+      query.set('offset', String(offset + rows.length));
+    } while (offset + rows.length < total);
+    return rows;
   },
   cashPocketBalance: (userId: string, accountId: string) =>
     request<import('./types').CashPocketBalanceResponse>(

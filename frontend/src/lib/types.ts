@@ -90,6 +90,7 @@ export interface TransactionCreatePayload {
 }
 
 export interface CategoryBreakdown {
+  category_id?: string | null;
   name: string;
   icon?: string | null;
   total: number;
@@ -2942,6 +2943,7 @@ export interface MonthlySnapshotResponse {
 // ---------------------------------------------------------------------------
 
 export interface ActivityTransactionFilters {
+  spendOnly?: boolean;
   month?: number;
   year?: number;
   categoryId?: string;

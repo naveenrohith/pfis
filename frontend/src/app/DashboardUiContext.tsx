@@ -19,10 +19,23 @@ import {
 
 export interface CategoryDrill {
   categoryId: string;
+  spendOnly?: boolean;
   label: string;
 }
 
+function categoryFromUrl(params: URLSearchParams): CategoryDrill | null {
+  const id = params.get('category');
+  return id
+    ? {
+        categoryId: id,
+        label: params.get('categoryLabel') || id,
+        spendOnly: params.get('spend') === '1',
+      }
+    : null;
+}
+
 interface DashboardUiContextValue {
+  openCategorySpend: (label: string, categoryId?: string | null) => void;
   activeWorkspace: WorkspaceId;
   activeSection: DashboardSectionId;
   openWorkspace: (workspace: WorkspaceId) => void;
@@ -46,14 +59,13 @@ const DashboardUiContext = createContext<DashboardUiContextValue | null>(null);
 export function DashboardUiProvider({ children }: { children: React.ReactNode }) {
   const initialSection = sectionFromHash(window.location.hash) ?? 'overview';
   const initialParams = new URLSearchParams(window.location.search);
-  const initialCategory = initialParams.get('category');
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceId>(
     workspaceForSection(initialSection) ?? DEFAULT_WORKSPACE,
   );
   const [activeSection, setActiveSection] = useState(initialSection);
   const [pendingSection, setPendingSection] = useState<DashboardSectionId | null>(initialSection);
-  const [categoryDrill, setCategoryDrill] = useState<CategoryDrill | null>(
-    initialCategory ? { categoryId: initialCategory, label: initialCategory } : null,
+  const [categoryDrill, setCategoryDrill] = useState<CategoryDrill | null>(() =>
+    categoryFromUrl(initialParams),
   );
   const [explorerSearch, setExplorerSearch] = useState(initialParams.get('q') ?? '');
   const [focusedReviewId, setFocusedReviewId] = useState<string | null>(null);
@@ -94,6 +106,24 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
       }
     }
   }, []);
+
+  const openCategorySpend = useCallback(
+    (label: string, categoryId?: string | null) => {
+      const url = new URL(window.location.href);
+      for (const key of ['q', 'note', 'tag', 'type', 'sort', 'direction', 'offset', 'page']) {
+        url.searchParams.delete(key);
+      }
+      url.searchParams.set('category', categoryId || label);
+      url.searchParams.set('categoryLabel', label);
+      url.searchParams.set('spend', '1');
+      url.hash = 'transactions';
+      window.history.pushState(window.history.state, '', url);
+      setExplorerSearch('');
+      setCategoryDrill(categoryFromUrl(url.searchParams));
+      scrollTo('transactions');
+    },
+    [scrollTo],
+  );
 
   const openWorkspace = useCallback(
     (workspace: WorkspaceId) => scrollTo(firstSectionForWorkspace(workspace), 'push'),
@@ -147,6 +177,9 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     const onLocationChange = () => {
       const section = window.location.hash ? sectionFromHash(window.location.hash) : 'overview';
+      const params = new URLSearchParams(window.location.search);
+      setExplorerSearch(params.get('q') ?? '');
+      setCategoryDrill(categoryFromUrl(params));
       if (section) scrollTo(section);
     };
     window.addEventListener('hashchange', onLocationChange);
@@ -173,6 +206,7 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
       activeWorkspace,
       activeSection,
       openWorkspace,
+      openCategorySpend,
       categoryDrill,
       setCategoryDrill,
       explorerSearch,
@@ -197,6 +231,7 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
       explorerSearch,
       focusedReviewId,
       openWorkspace,
+      openCategorySpend,
       quickAddOpen,
       commandOpen,
       customizeOpen,

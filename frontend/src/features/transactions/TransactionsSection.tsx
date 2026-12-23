@@ -111,12 +111,20 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
     const direction = params.get('direction');
     return [{ id: field, desc: direction !== 'asc' }];
   });
-  const hasServerFilters = debouncedNoteSearch.trim() !== '' || selectedTags.length > 0;
+  const hasServerFilters =
+    categoryDrill?.spendOnly || debouncedNoteSearch.trim() !== '' || selectedTags.length > 0;
   const transactions = useTransactions(
     hasServerFilters
       ? {
           note: debouncedNoteSearch.trim() || undefined,
           tags: selectedTags,
+          ...(categoryDrill?.spendOnly && {
+            spendOnly: true,
+            categoryId:
+              categoryDrill.categoryId !== categoryDrill.label
+                ? categoryDrill.categoryId
+                : undefined,
+          }),
         }
       : undefined,
   );
@@ -147,6 +155,13 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
 
     if (categoryDrill?.categoryId) params.set('category', categoryDrill.categoryId);
     else params.delete('category');
+    if (categoryDrill?.spendOnly) {
+      params.set('spend', '1');
+      params.set('categoryLabel', categoryDrill.label);
+    } else {
+      params.delete('spend');
+      params.delete('categoryLabel');
+    }
 
     const sort = sorting[0];
     if (!sort || (sort.id === DEFAULT_SORT_FIELD && sort.desc)) {
@@ -181,7 +196,8 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
     if (categoryDrill) {
       list = list.filter(
         (t) =>
-          t.category_name === categoryDrill.label || t.category_id === categoryDrill.categoryId,
+          (t.category_name || 'Uncategorized') === categoryDrill.label ||
+          t.category_id === categoryDrill.categoryId,
       );
     }
     if (type === 'review') list = list.filter((t) => !t.reviewed_flag);
@@ -411,7 +427,7 @@ export function TransactionsSection({ embedded = false }: { embedded?: boolean }
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {categoryDrill && (
                 <FilterChip
-                  label={`Category: ${categoryDrill.label}`}
+                  label={`${categoryDrill.spendOnly ? 'Spending' : 'Category'}: ${categoryDrill.label}`}
                   onClear={() => setCategoryDrill(null)}
                 />
               )}
