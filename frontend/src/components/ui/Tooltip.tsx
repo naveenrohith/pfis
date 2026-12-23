@@ -5,8 +5,6 @@ import { cn } from '@/lib/utils';
 const popupClass =
   'max-w-xs rounded-lg bg-surface-strong px-3 py-2 text-xs leading-5 text-background shadow-overlay outline-none transition-opacity duration-[120ms] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0';
 
-export const TooltipProvider = BaseTooltip.Provider;
-
 /** Hover/focus hint for icon-only controls. Content must be non-essential. */
 export function Tooltip({
   content,

@@ -127,6 +127,68 @@ export const SECTION_ALIASES: Readonly<Partial<Record<DashboardSectionId, Dashbo
 
 export const DEFAULT_WORKSPACE: WorkspaceId = 'today';
 
+/** Labels for alias anchors so search can jump straight to them. */
+export const ALIAS_LABELS: Readonly<Partial<Record<DashboardSectionId, string>>> = {
+  recommendations: 'Action history',
+  guidance: 'Why it changed',
+  timeline: 'Transactions by day',
+  analytics: 'Forecast',
+  liabilities: 'What you owe',
+  household: 'Shared costs',
+};
+
+export interface NavigationTarget {
+  /** Section to open, or the destination itself when `workspace` is set. */
+  id: string;
+  workspace?: WorkspaceId;
+  /** "Destination › View" as shown in search results. */
+  trail: string;
+  hint?: string;
+  keywords: string;
+}
+
+/** Every destination, view and alias anchor, in navigation order. */
+export function navigationTargets(): NavigationTarget[] {
+  const aliasesByHost = new Map<DashboardSectionId, DashboardSectionId[]>();
+  for (const [alias, host] of Object.entries(SECTION_ALIASES) as Array<
+    [DashboardSectionId, DashboardSectionId]
+  >) {
+    aliasesByHost.set(host, [...(aliasesByHost.get(host) ?? []), alias]);
+  }
+  return WORKSPACES.flatMap((workspace) => {
+    const targets: NavigationTarget[] = [
+      {
+        id: workspace.id,
+        workspace: workspace.id,
+        trail: workspace.label,
+        hint: workspace.description,
+        keywords: workspace.description,
+      },
+    ];
+    for (const view of workspace.sections) {
+      if (workspace.sections.length > 1) {
+        targets.push({
+          id: view.id,
+          trail: `${workspace.label} › ${view.label}`,
+          keywords: view.id,
+        });
+      }
+      for (const alias of aliasesByHost.get(view.id) ?? []) {
+        const label = ALIAS_LABELS[alias] ?? alias;
+        targets.push({
+          id: alias,
+          trail:
+            workspace.sections.length > 1
+              ? `${workspace.label} › ${view.label} › ${label}`
+              : `${workspace.label} › ${label}`,
+          keywords: alias,
+        });
+      }
+    }
+    return targets;
+  });
+}
+
 const viewToWorkspace = new Map<DashboardSectionId, WorkspaceId>(
   WORKSPACES.flatMap((workspace) =>
     workspace.sections.map((section) => [section.id, workspace.id] as const),
@@ -193,4 +255,15 @@ export function sectionFromHash(hash: string): DashboardSectionId | null {
   } catch {
     return null;
   }
+}
+
+/** Plain left clicks navigate in-app; modified clicks keep native link behaviour. */
+export function isPlainClick(event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}) {
+  return !(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 }

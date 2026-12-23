@@ -52,6 +52,8 @@ interface DashboardUiContextValue {
   setCommandOpen: (open: boolean) => void;
   customizeOpen: boolean;
   setCustomizeOpen: (open: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
 }
 
 const DashboardUiContext = createContext<DashboardUiContextValue | null>(null);
@@ -73,6 +75,7 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
   const [commandOpen, setCommandOpenState] = useState(false);
   const commandScrollPosition = useRef(0);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const setCommandOpen = useCallback((open: boolean) => {
     if (open) commandScrollPosition.current = window.scrollY;
@@ -223,6 +226,8 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
       setCommandOpen,
       customizeOpen,
       setCustomizeOpen,
+      shortcutsOpen,
+      setShortcutsOpen,
     }),
     [
       activeSection,
@@ -235,6 +240,7 @@ export function DashboardUiProvider({ children }: { children: React.ReactNode })
       quickAddOpen,
       commandOpen,
       customizeOpen,
+      shortcutsOpen,
       setCommandOpen,
       scrollTo,
     ],

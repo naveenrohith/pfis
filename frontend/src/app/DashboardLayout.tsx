@@ -7,6 +7,9 @@ import { useDashboardPreferences } from '@/features/workspace/queries';
 import { cn } from '@/lib/utils';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { WorkspaceErrorBoundary } from '@/components/WorkspaceErrorBoundary';
+import { SectionSkeleton } from '@/components/ui/Skeleton';
+import { useGlobalShortcuts } from './useGlobalShortcuts';
+import { workspaceDefinition } from './workspaceNavigation';
 
 const QuickAddDialog = lazyWithRetry(
   () =>
@@ -50,15 +53,28 @@ const CustomizeDashboardDialog = lazyWithRetry(
     })),
   'customize',
 );
+const ShortcutsDialog = lazyWithRetry(
+  () => import('./ShortcutsDialog').then((module) => ({ default: module.ShortcutsDialog })),
+  'shortcuts',
+);
+
 function DashboardWorkspace() {
-  const { activeWorkspace, quickAddOpen, setQuickAddOpen, customizeOpen, setCustomizeOpen } =
-    useDashboardUi();
+  const {
+    activeWorkspace,
+    quickAddOpen,
+    setQuickAddOpen,
+    customizeOpen,
+    setCustomizeOpen,
+    shortcutsOpen,
+    setShortcutsOpen,
+  } = useDashboardUi();
   const preferences = useDashboardPreferences();
+  useGlobalShortcuts();
 
   return (
     <div
       className={cn(
-        'grid min-h-screen bg-background md:grid-cols-[96px_minmax(0,1fr)] lg:grid-cols-[192px_minmax(0,1fr)]',
+        'grid min-h-screen bg-background md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[240px_minmax(0,1fr)]',
         preferences.data?.density === 'compact' && 'dashboard-compact',
       )}
     >
@@ -74,35 +90,23 @@ function DashboardWorkspace() {
         <main
           id="workspace-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1320px] px-4 py-4 sm:px-6 lg:px-10 lg:py-7"
+          className="mx-auto w-full max-w-[1200px] px-4 py-5 outline-none sm:px-6 lg:px-8 lg:py-8"
         >
           <WorkspaceErrorBoundary>
             {activeWorkspace === 'today' ? (
-              <section id="overview" className="animate-fade-in scroll-mt-28">
+              <section id="overview" className="animate-fade-in">
                 <TodayExperience />
               </section>
-            ) : activeWorkspace === 'activity' ? (
-              <Suspense
-                fallback={
-                  <div
-                    role="status"
-                    aria-label="Loading Activity"
-                    className="h-96 animate-soft-pulse rounded-xl bg-muted"
-                  />
-                }
-              >
-                <ActivityExperience />
-              </Suspense>
             ) : (
               <Suspense
                 fallback={
-                  <div
-                    role="status"
-                    aria-label={`Loading ${activeWorkspace}`}
-                    className="h-96 animate-soft-pulse rounded-xl bg-muted"
+                  <SectionSkeleton
+                    label={workspaceDefinition(activeWorkspace).label}
+                    rows={6}
                   />
                 }
               >
+                {activeWorkspace === 'activity' ? <ActivityExperience /> : null}
                 {activeWorkspace === 'plan' ? <PlanExperience /> : null}
                 {activeWorkspace === 'insights' ? <InsightsExperience /> : null}
                 {activeWorkspace === 'data' ? <DataExperience /> : null}
@@ -116,6 +120,7 @@ function DashboardWorkspace() {
         {customizeOpen ? (
           <CustomizeDashboardDialog open onClose={() => setCustomizeOpen(false)} />
         ) : null}
+        {shortcutsOpen ? <ShortcutsDialog open onClose={() => setShortcutsOpen(false)} /> : null}
       </Suspense>
     </div>
   );

@@ -298,10 +298,9 @@ describe('Today Financial Horizon', () => {
     renderToday();
 
     expect(screen.queryByRole('navigation', { name: 'Today views' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Accepted actions and their outcomes' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Accepted actions and their outcomes' }),
+    ).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(screen.getByRole('button', { name: /Why it changed/ }));
     expect(scrollTo).toHaveBeenCalledWith('guidance');
@@ -501,10 +500,16 @@ describe('Today Financial Horizon', () => {
     });
 
     renderToday();
-    const review = await screen.findByRole('button', { name: 'Open review queue' });
+    const review = await screen.findByRole(
+      'button',
+      { name: 'Open review queue' },
+      { timeout: 5000 },
+    );
     fireEvent.click(review);
     expect(scrollTo).toHaveBeenCalledWith('review');
-    fireEvent.click(await screen.findByRole('button', { name: 'Use this action' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use this action' }, { timeout: 5000 }),
+    );
 
     await waitFor(() =>
       expect(setGuidanceState).toHaveBeenCalledWith(

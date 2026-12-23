@@ -53,7 +53,14 @@
     --radius-sm: 0.375rem;
     --radius-lg: 0.75rem;
     --shadow-color: 218 30% 14%;
-    --topbar-height: 3.5rem;
+    /* Top bar plus the mobile view-tab row; one row of 4rem from 1024px. */
+    --topbar-height: 6.25rem;
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --topbar-height: 4rem;
+    }
   }
 
   .dark {
@@ -218,13 +225,21 @@
     @apply px-3 pb-1 pt-3 text-xs font-semibold tracking-wide text-muted-foreground;
   }
 
-  .dashboard-compact .dashboard-surface [class*='p-5'],
-  .dashboard-compact .dashboard-surface [class*='p-6'] {
-    padding: 1rem;
+  /* Compact density (account preference): tighter section rhythm and container padding. */
+  .dashboard-compact main .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1.25rem;
   }
 
-  .dashboard-compact main > div.grid {
-    gap: 2rem;
+  .dashboard-compact main .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1rem;
+  }
+
+  .dashboard-compact main :is(.gap-6, .gap-8) {
+    gap: 1rem;
+  }
+
+  .dashboard-compact main :is(.p-5, .p-6, .sm\:p-6) {
+    padding: 1rem;
   }
 }
 

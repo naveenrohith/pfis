@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   firstSectionForWorkspace,
+  navigationTargets,
+  viewDefinition,
   sectionFromHash,
   workspaceForSection,
 } from './workspaceNavigation';
@@ -35,5 +37,20 @@ describe('workspace navigation model', () => {
     expect(sectionFromHash('#not-a-section')).toBeNull();
     expect(sectionFromHash('#%E0%A4%A')).toBeNull();
     expect(sectionFromHash('')).toBeNull();
+  });
+
+  it('lists every destination and view once for search, labelled with the sidebar wording', () => {
+    const targets = navigationTargets();
+    const trails = targets.map((target) => target.trail);
+    expect(new Set(trails).size).toBe(trails.length);
+    expect(trails).toContain('Plan › Safe to spend');
+    expect(trails).toContain('Settings › Advanced');
+    expect(targets.filter((target) => target.workspace)).toHaveLength(5);
+  });
+
+  it('scopes the period control per view', () => {
+    expect(viewDefinition('overview')?.period).toBe('month');
+    expect(viewDefinition('cards')?.period).toBe('as-of');
+    expect(viewDefinition('pipeline')?.period).toBe('none');
   });
 });

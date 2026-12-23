@@ -110,10 +110,7 @@ async function mockTodayVisualData(page: import('@playwright/test').Page) {
   );
 }
 
-async function mockPositionVisualData(
-  page: import('@playwright/test').Page,
-  includeCard = true,
-) {
+async function mockPositionVisualData(page: import('@playwright/test').Page, includeCard = true) {
   const liabilities = includeCard ? 16599 : 0;
   const accountFixtures = [
     {
@@ -704,13 +701,17 @@ test('Today is keyboard reachable, responsive, and free of serious accessibility
     const destinationNav = page.getByRole('navigation', { name: 'Primary financial destinations' });
     const quickAdd = page.getByRole('button', { name: 'Quick add activity' });
     const safeToSpendAction = page
-      .getByRole('button', { name: /Review Safe to spend|Connect or import activity|Open insights/i })
+      .getByRole('button', {
+        name: /Review Safe to spend|Connect or import activity|Open insights/i,
+      })
       .first();
     const navBox = await destinationNav.boundingBox();
     const addBox = await quickAdd.boundingBox();
     expect(navBox).not.toBeNull();
     expect(addBox).not.toBeNull();
-    await expect(page.locator('header').getByRole('button', { name: 'Quick add activity' })).toBeVisible();
+    await expect(
+      page.locator('header').getByRole('button', { name: 'Quick add activity' }),
+    ).toBeVisible();
     expect(addBox!.y + addBox!.height).toBeLessThanOrEqual(navBox!.y);
     await expect
       .poll(async () => {
@@ -803,7 +804,9 @@ test('Cards visual baselines @visual', async ({ page }) => {
 
   await page.getByRole('tab', { name: 'Evidence', exact: true }).click();
   await expect(page.getByText('DAILY PATH TO STATEMENT CLOSE')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: 'Where this outstanding could land' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Where this outstanding could land' }),
+  ).toBeVisible();
   await expect(page.getByText('Needs observed anchor')).toBeVisible();
   await expect(page.getByText(/Record a dated balance or connect an observation/)).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -857,10 +860,12 @@ test('Data diagnostics visual baseline @visual', async ({ page }) => {
     }),
   );
   await openDemoWorkspace(page);
-  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
-  await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Advanced', exact: true }).click();
   const serviceChecks = page.getByRole('region', { name: 'Service checks' });
-  await expect(serviceChecks).toContainText(/operator repair; self-service repair is not available/i);
+  await expect(serviceChecks).toContainText(
+    /operator repair; self-service repair is not available/i,
+  );
   await expect(serviceChecks.getByRole('button')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await expect(page).toHaveScreenshot('data-diagnostics-workspace.png', {
@@ -896,9 +901,9 @@ test('all five destinations and their primary views are deep-linkable', async ({
   await page.getByRole('link', { name: 'Categories', exact: true }).click();
   await expect(page).toHaveURL(/#categories$/);
 
-  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page).toHaveURL(/#inbox$/);
-  await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
+  await page.getByRole('link', { name: 'Advanced', exact: true }).click();
   await expect(page).toHaveURL(/#pipeline$/);
   await expectNoHorizontalOverflow(page);
 });
@@ -925,11 +930,13 @@ test('Activity review keeps keyboard selection, correction, and next-item progre
   await expect(detailHeading).toBeFocused();
 });
 
-test('Data repair status is honest and disconnected Gmail offers Connect', async ({
-  page,
-}) => {
+test('Data repair status is honest and disconnected Gmail offers Connect', async ({ page }) => {
   await page.route(/\/api\/gmail\/auto-sync(?:\?.*)?$/, (route) =>
-    route.fulfill({ status: 404, contentType: 'application/json', body: '{"detail":"Not connected"}' }),
+    route.fulfill({
+      status: 404,
+      contentType: 'application/json',
+      body: '{"detail":"Not connected"}',
+    }),
   );
   await page.route(/\/api\/health\/ops(?:\?.*)?$/, (route) =>
     route.fulfill({
@@ -944,12 +951,14 @@ test('Data repair status is honest and disconnected Gmail offers Connect', async
   );
   await openDemoWorkspace(page);
 
-  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Connect Gmail' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sync now' })).not.toBeVisible();
-  await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
+  await page.getByRole('link', { name: 'Advanced', exact: true }).click();
   const serviceChecks = page.getByRole('region', { name: 'Service checks' });
-  await expect(serviceChecks).toContainText(/operator repair; self-service repair is not available/i);
+  await expect(serviceChecks).toContainText(
+    /operator repair; self-service repair is not available/i,
+  );
   await expect(serviceChecks.getByRole('button')).toHaveCount(0);
   await expect(page).toHaveURL(/#pipeline$/);
 });
@@ -1075,7 +1084,6 @@ test('financial roadmap workspaces are responsive, keyboard reachable, and acces
     { name: /^Safe to spend$/, url: /#cash-plan$/ },
     { name: /^Accounts$/, url: /#networth$/ },
     { name: /^Commitments$/, url: /#obligations$/ },
-    { name: /^Outlook$/, url: /#analytics$/ },
     { name: /^Budgets$/, url: /#budgets$/ },
   ]) {
     const tab = page.getByRole('link', { name: step.name });
@@ -1115,21 +1123,24 @@ test('financial roadmap workspaces are responsive, keyboard reachable, and acces
   await expect(page).toHaveURL(/#cards$/);
   await page.getByRole('link', { name: /^Commitments$/ }).click();
   await expect(page).toHaveURL(/#obligations$/);
-  await page.getByRole('link', { name: 'Liabilities', exact: true }).click();
-  await expect(page).toHaveURL(/#liabilities$/);
+  await page.goto('/#liabilities');
+  await expect(page.getByRole('link', { name: /^Accounts$/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 
   await page.getByRole('link', { name: /^Commitments$/ }).click();
   await expect(page).toHaveURL(/#obligations$/);
 
-  await page.getByRole('link', { name: /^Outlook$/ }).click();
-  await expect(page).toHaveURL(/#analytics$/);
+  await page.getByRole('link', { name: /^Safe to spend$/ }).click();
+  await expect(page).toHaveURL(/#cash-plan$/);
   await page.getByRole('link', { name: 'Budgets' }).click();
   await expect(page).toHaveURL(/#budgets$/);
   await page.goBack();
-  await expect(page).toHaveURL(/#analytics$/);
+  await expect(page).toHaveURL(/#cash-plan$/);
   await expect(page.getByRole('link', { name: 'Budgets' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   const statementsTab = page.getByRole('link', { name: 'Statements', exact: true });
   await statementsTab.scrollIntoViewIfNeeded();
   await statementsTab.focus();
@@ -1227,21 +1238,22 @@ test('scenario preview and briefing rhythm stay user controlled', async ({ page 
   await openDemoWorkspace(page);
 
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('link', { name: /^Outlook$/ }).click();
+  await page.getByRole('link', { name: /^Safe to spend$/ }).click();
+  await page.getByRole('button', { name: 'Forecast and scenarios' }).click();
   await page.getByLabel('Add expected income', { exact: true }).fill('5000');
   await page.getByRole('button', { name: 'Preview change', exact: true }).click();
   const studio = page.getByRole('region', { name: 'Test one change before you commit to it.' });
   await expect(studio).toContainText('This scenario improves the month-end position by');
   await expect(studio).toContainText('₹5,000');
 
-  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
-  await page.getByRole('link', { name: 'Preferences & privacy', exact: true }).click();
-  await page.getByRole('button', { name: 'Customize dashboard', exact: true }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  await page.getByRole('button', { name: 'Customize', exact: true }).click();
   const cadence = page.getByLabel('Financial briefing rhythm');
   await cadence.selectOption('weekly');
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Customize dashboard', exact: true }).click();
+  await page.getByRole('button', { name: 'Customize', exact: true }).click();
   await expect(page.getByLabel('Financial briefing rhythm')).toHaveValue('weekly');
   await page.getByLabel('Financial briefing rhythm').selectOption('daily');
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();

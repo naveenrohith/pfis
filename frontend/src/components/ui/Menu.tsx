@@ -1,8 +1,13 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { cn } from '@/lib/utils';
 
-export const MenuRoot = BaseMenu.Root;
-export const MenuTrigger = BaseMenu.Trigger;
+export function MenuRoot(props: React.ComponentProps<typeof BaseMenu.Root>) {
+  return <BaseMenu.Root {...props} />;
+}
+
+export function MenuTrigger(props: React.ComponentProps<typeof BaseMenu.Trigger>) {
+  return <BaseMenu.Trigger {...props} />;
+}
 
 export function MenuContent({
   children,

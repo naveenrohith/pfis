@@ -12,11 +12,13 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useDashboardUi } from '@/app/DashboardUiContext';
-import { WORKSPACES } from '@/app/workspaceNavigation';
+import { navigationTargets } from '@/app/workspaceNavigation';
 import { useTransactions } from '@/features/workspace/queries';
 import { useSync } from '@/features/workspace/SyncContext';
 import { useWorkspace } from '@/features/workspace/WorkspaceContext';
 import { useTheme } from '@/components/theme/ThemeProvider';
+
+const NAVIGATION_TARGETS = navigationTargets();
 
 export function GlobalSearch({ triggerClassName }: { triggerClassName?: string }) {
   const transactions = useTransactions();
@@ -104,16 +106,22 @@ export function GlobalSearch({ triggerClassName }: { triggerClassName?: string }
               </PaletteItem>
             </Command.Group>
 
-            <Command.Group heading="Workspaces" className="command-group">
-              {WORKSPACES.map((workspace) => (
+            <Command.Group heading="Go to" className="command-group">
+              {NAVIGATION_TARGETS.map((target) => (
                 <PaletteItem
-                  key={workspace.id}
-                  value={`${workspace.label} ${workspace.description}`}
+                  key={target.workspace ? `destination-${target.id}` : target.id}
+                  value={`${target.trail} ${target.keywords}`}
                   icon={<WalletCards />}
-                  onSelect={() => run(() => openWorkspace(workspace.id))}
+                  onSelect={() =>
+                    run(() =>
+                      target.workspace ? openWorkspace(target.workspace) : scrollTo(target.id, 'push'),
+                    )
+                  }
                 >
-                  <span className="flex-1">{workspace.label}</span>
-                  <span className="text-xs text-muted-foreground">{workspace.description}</span>
+                  <span className="flex-1">{target.trail}</span>
+                  {target.hint ? (
+                    <span className="text-xs text-muted-foreground">{target.hint}</span>
+                  ) : null}
                 </PaletteItem>
               ))}
             </Command.Group>

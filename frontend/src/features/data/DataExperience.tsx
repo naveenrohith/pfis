@@ -74,8 +74,8 @@ export function DataExperience() {
               <div className="grid gap-6 xl:grid-cols-2">
                 <FinancialDaySettings />
                 <Section
-                  title="Dashboard layout"
-                  description="Choose which Today panels appear and how dense the layout is."
+                  title="Display"
+                  description="Density, theme and how your brief is framed."
                   as="h2"
                 >
                   <Button variant="outline" onClick={() => setCustomizeOpen(true)}>
