@@ -25,7 +25,6 @@ import type {
   GuidancePeriod,
   GuidanceQueryResult,
   IntelligenceReadinessResponse,
-  ReconciliationQualityResponse,
   RecommendationDecision,
   RecommendationEffectivenessReport,
   RecommendationOutcome,
@@ -69,9 +68,7 @@ import type {
   AccountPosition,
   AccountBalanceForecast,
   AccountBalanceForecastEvaluation,
-  AccountBalanceForecastOutcome,
   AccountBalanceForecastSnapshot,
-  BalanceReconciliation,
   CardDueRunway,
   AccountDeletionResponse,
   CardCalendarEvent,
@@ -559,10 +556,6 @@ export const api = {
     request<IntelligenceReadinessResponse>('/analytics/intelligence-readiness', {
       query: { user_id: userId },
     }),
-  reconciliationQuality: (userId: string) =>
-    request<ReconciliationQualityResponse>('/analytics/reconciliation-quality', {
-      query: { user_id: userId },
-    }),
   goals: (userId: string, month: number, year: number) =>
     request<Goal[]>('/goals/', { query: { user_id: userId, month, year } }),
   createGoal: (userId: string, payload: GoalCreatePayload) =>
@@ -738,24 +731,11 @@ export const api = {
     request<NetWorthSeries>('/net-worth', { query: { user_id: userId } }),
   balanceProviderStatus: (userId: string) =>
     request<BalanceProviderStatus>('/balance-provider/status', { query: { user_id: userId } }),
-  balanceProviderConnections: (userId: string) =>
-    request<BalanceProviderConnection[]>('/balance-provider/connections', {
-      query: { user_id: userId },
-    }),
   requestBalanceProviderConsent: (userId: string, providerType: string) =>
     request<BalanceProviderConnection>('/balance-provider/connections', {
       method: 'POST',
       query: { user_id: userId },
       body: { provider_type: providerType },
-    }),
-  revokeBalanceProviderConsent: (userId: string, providerType: string) =>
-    request<BalanceProviderConnection>(`/balance-provider/connections/${providerType}`, {
-      method: 'DELETE',
-      query: { user_id: userId },
-    }),
-  balanceProviderMappings: (userId: string, providerType?: string) =>
-    request<BalanceProviderAccountMapping[]>('/balance-provider/mappings', {
-      query: { user_id: userId, ...(providerType ? { provider_type: providerType } : {}) },
     }),
   balanceProviderDiscoveredAccounts: (userId: string, providerType: string) =>
     request<BalanceProviderAccountCandidate[]>('/balance-provider/discovered-accounts', {
@@ -770,11 +750,6 @@ export const api = {
       method: 'POST',
       query: { user_id: userId },
       body: payload,
-    }),
-  unmapBalanceProviderAccount: (userId: string, accountId: string, providerType: string) =>
-    request<void>(`/accounts/${accountId}/balance-provider-mapping/${providerType}`, {
-      method: 'DELETE',
-      query: { user_id: userId },
     }),
   enqueueBalanceRefresh: (
     userId: string,
@@ -965,10 +940,6 @@ export const api = {
     }),
   accountPosition: (userId: string, accountId: string) =>
     request<AccountPosition>(`/accounts/${accountId}/position`, { query: { user_id: userId } }),
-  accountBalanceReconciliations: (userId: string, accountId: string) =>
-    request<BalanceReconciliation[]>(`/accounts/${accountId}/balance-reconciliations`, {
-      query: { user_id: userId },
-    }),
   accountBalanceForecast: (userId: string, accountId: string, horizonDays = 30) =>
     request<AccountBalanceForecast>(`/accounts/${accountId}/balance-forecast`, {
       query: { user_id: userId, horizon_days: horizonDays },
@@ -984,19 +955,11 @@ export const api = {
       query: { user_id: userId },
       body: { horizon_days: horizonDays, cutoff_date: cutoffDate },
     }),
-  accountBalanceForecastSnapshots: (userId: string, accountId: string) =>
-    request<AccountBalanceForecastSnapshot[]>(`/accounts/${accountId}/balance-forecast/snapshots`, {
-      query: { user_id: userId },
-    }),
   evaluateAccountBalanceForecast: (userId: string, accountId: string) =>
     request<AccountBalanceForecastEvaluation>(
       `/accounts/${accountId}/balance-forecast/outcomes/evaluate`,
       { method: 'POST', query: { user_id: userId } },
     ),
-  accountBalanceForecastOutcomes: (userId: string, accountId: string) =>
-    request<AccountBalanceForecastOutcome[]>(`/accounts/${accountId}/balance-forecast/outcomes`, {
-      query: { user_id: userId },
-    }),
   commitments: (userId: string) =>
     request<Commitment[]>('/commitments', { query: { user_id: userId } }),
   createCommitment: (
