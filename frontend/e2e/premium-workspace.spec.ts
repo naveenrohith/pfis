@@ -21,10 +21,26 @@ async function openDemoWorkspace(page: import('@playwright/test').Page) {
   });
 }
 
-async function mockTodayVisualData(page: import('@playwright/test').Page) {
-  await page.route(/\/api\/dashboard\/workspace(?:\?.*)?$/, async (route) => {
+/**
+ * Fetches the real workspace payload for a route handler. A navigation can dispose the response while
+ * it is being read; that request is already stale, so it is aborted instead of failing the test.
+ */
+async function fetchWorkspace(route: import('@playwright/test').Route) {
+  try {
     const response = await route.fetch();
     const data = (await response.json()) as import('../src/lib/types').WorkspaceResponse;
+    return { response, data };
+  } catch {
+    await route.abort().catch(() => undefined);
+    return null;
+  }
+}
+
+async function mockTodayVisualData(page: import('@playwright/test').Page) {
+  await page.route(/\/api\/dashboard\/workspace(?:\?.*)?$/, async (route) => {
+    const fetched = await fetchWorkspace(route);
+    if (!fetched) return;
+    const { response, data } = fetched;
     await route.fulfill({
       response,
       json: {
@@ -506,8 +522,9 @@ async function mockCardVisualData(page: import('@playwright/test').Page) {
 
 async function mockInsightsVisualData(page: import('@playwright/test').Page) {
   await page.route(/\/api\/dashboard\/workspace(?:\?.*)?$/, async (route) => {
-    const response = await route.fetch();
-    const data = (await response.json()) as import('../src/lib/types').WorkspaceResponse;
+    const fetched = await fetchWorkspace(route);
+    if (!fetched) return;
+    const { response, data } = fetched;
     await route.fulfill({
       response,
       json: {
@@ -1104,12 +1121,12 @@ test('financial roadmap workspaces are responsive, keyboard reachable, and acces
     }
     const box = await tab.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    const placement = await tab.evaluate((element) => {
-      const tabRect = element.getBoundingClientRect();
-      const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
-      return { tabTop: tabRect.top, headerBottom };
+    const unobscured = await tab.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return hit !== null && (hit === element || element.contains(hit));
     });
-    expect(placement.tabTop).toBeGreaterThanOrEqual(placement.headerBottom - 1);
+    expect(unobscured).toBe(true);
     await expectNoHorizontalOverflow(page);
   }
 
