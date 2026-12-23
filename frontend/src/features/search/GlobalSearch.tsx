@@ -53,7 +53,7 @@ export function GlobalSearch({ triggerClassName }: { triggerClassName?: string }
         <span className="flex items-center gap-2">
           <Search className="h-4 w-4" /> Search or act
         </span>
-        <kbd className="hidden rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-bold sm:inline">
+        <kbd className="hidden rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-semibold sm:inline">
           ⌘K
         </kbd>
       </Button>
@@ -114,7 +114,9 @@ export function GlobalSearch({ triggerClassName }: { triggerClassName?: string }
                   icon={<WalletCards />}
                   onSelect={() =>
                     run(() =>
-                      target.workspace ? openWorkspace(target.workspace) : scrollTo(target.id, 'push'),
+                      target.workspace
+                        ? openWorkspace(target.workspace)
+                        : scrollTo(target.id, 'push'),
                     )
                   }
                 >

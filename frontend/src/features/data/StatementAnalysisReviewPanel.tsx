@@ -78,12 +78,10 @@ export function StatementAnalysisReviewPanel({
             <FileSearch className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              STATEMENT ANALYSIS REVIEW
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Statement analysis review</p>
             <h2
               id="statement-analysis-review-title"
-              className="mt-1 text-xl font-extrabold tracking-[-0.03em]"
+              className="mt-1 text-xl font-semibold tracking-tight"
             >
               Keep unfamiliar layouts reviewable
             </h2>
@@ -99,7 +97,7 @@ export function StatementAnalysisReviewPanel({
       {file ? (
         <div className="mt-4 flex flex-col gap-3 rounded-lg border border-intelligence/20 bg-intelligence/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-sm font-extrabold">
+            <p className="flex items-center gap-2 text-sm font-semibold">
               <FileCheck2 className="h-4 w-4 shrink-0 text-intelligence" aria-hidden="true" />
               {file.name}
             </p>
@@ -121,13 +119,13 @@ export function StatementAnalysisReviewPanel({
       ) : null}
 
       {saveReview.error ? (
-        <p role="alert" className="mt-3 text-sm font-bold text-danger">
+        <p role="alert" className="mt-3 text-sm font-semibold text-danger">
           Analysis could not be saved. Refresh the Statements workspace and try again; no ledger
           data changed.
         </p>
       ) : null}
       {saveReview.data ? (
-        <p role="status" className="mt-3 text-sm font-bold text-success" aria-live="polite">
+        <p role="status" className="mt-3 text-sm font-semibold text-success" aria-live="polite">
           Redacted analysis saved. Account mapping and import remain separate explicit steps.
         </p>
       ) : null}
@@ -143,7 +141,7 @@ export function StatementAnalysisReviewPanel({
         </div>
       ) : null}
       {reviews.error ? (
-        <p role="alert" className="mt-4 text-sm font-bold text-danger">
+        <p role="alert" className="mt-4 text-sm font-semibold text-danger">
           Saved analyses could not be loaded. No statement source or ledger row was exposed.
         </p>
       ) : null}
@@ -151,9 +149,7 @@ export function StatementAnalysisReviewPanel({
       {items.length ? (
         <div className="mt-5 space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              SAVED ANALYSIS ARTIFACTS
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Saved analysis artifacts</p>
             <p className="text-xs text-muted-foreground">{items.length} retained</p>
           </div>
           <ul className="space-y-3">
@@ -185,12 +181,12 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
         <summary className="focus-ring cursor-pointer rounded">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold">{productLabel(item)}</p>
+              <p className="truncate text-sm font-semibold">{productLabel(item)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {reviewStatusCopy[item.status]} / {supportCopy[item.support_status]}
               </p>
             </div>
-            <span className="shrink-0 text-xs font-extrabold text-muted-foreground">
+            <span className="shrink-0 text-xs font-semibold text-muted-foreground">
               {formatDate(item.created_at)} / {Math.round(item.confidence * 100)}% confidence
             </span>
           </div>
@@ -198,27 +194,27 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
         <div className="mt-4 border-t border-border/65 pt-4">
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
-              <dt className="text-xs font-bold text-muted-foreground">Analysis</dt>
-              <dd className="mt-1 text-sm font-extrabold">{analysisStatusCopy[analysis.status]}</dd>
+              <dt className="text-xs font-semibold text-muted-foreground">Analysis</dt>
+              <dd className="mt-1 text-sm font-semibold">{analysisStatusCopy[analysis.status]}</dd>
             </div>
             <div>
-              <dt className="text-xs font-bold text-muted-foreground">Period</dt>
-              <dd className="mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Period</dt>
+              <dd className="mt-1 text-sm font-semibold">
                 {analysis.period_start && analysis.period_end
                   ? `${formatDate(analysis.period_start)} - ${formatDate(analysis.period_end)}`
                   : 'Not available'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-bold text-muted-foreground">Debit / credit</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Debit / credit</dt>
+              <dd className="money-value mt-1 text-sm font-semibold">
                 {formatCurrency(analysis.debit_total, currency)} /{' '}
                 {formatCurrency(analysis.credit_total, currency)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-bold text-muted-foreground">Balance evidence</dt>
-              <dd className="mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Balance evidence</dt>
+              <dd className="mt-1 text-sm font-semibold">
                 {reconciliationLabel(analysis.reconciled)}
               </dd>
             </div>
@@ -240,19 +236,19 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
                 <caption className="sr-only">Redacted statement analysis preview</caption>
                 <thead>
                   <tr className="border-b border-border/65 text-xs text-muted-foreground">
-                    <th scope="col" className="px-3 py-2 font-bold">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       Date
                     </th>
-                    <th scope="col" className="px-3 py-2 font-bold">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       Description
                     </th>
-                    <th scope="col" className="px-3 py-2 font-bold">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       Direction / rail
                     </th>
-                    <th scope="col" className="px-3 py-2 font-bold">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       Amount
                     </th>
-                    <th scope="col" className="px-3 py-2 font-bold">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       Confidence
                     </th>
                   </tr>
@@ -260,7 +256,7 @@ function ReviewArtifact({ item, currency }: { item: StatementAnalysisReview; cur
                 <tbody>
                   {analysis.lines.slice(0, 25).map((line) => (
                     <tr key={line.line_number} className="border-b border-border/45 last:border-0">
-                      <td className="whitespace-nowrap px-3 py-2 font-bold">
+                      <td className="whitespace-nowrap px-3 py-2 font-semibold">
                         {formatDate(line.transaction_date)}
                       </td>
                       <td className="max-w-[22rem] break-words px-3 py-2">{line.description}</td>

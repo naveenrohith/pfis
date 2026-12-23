@@ -108,9 +108,7 @@ export function FinancialDaySettings() {
           </div>
 
           <div className="rounded-lg bg-muted/55 p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
-              Current boundary
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Current boundary</p>
             <p className="mt-1 text-sm font-semibold text-foreground">
               {boundary ?? 'Waiting for a valid timezone'}
             </p>

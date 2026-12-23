@@ -102,7 +102,7 @@ export function AccountIdentityDialog({
           <div className="flex gap-3">
             <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <div>
-              <p className="text-sm font-bold">You decide what this instrument is</p>
+              <p className="text-sm font-semibold">You decide what this instrument is</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 PFIS found the masked identifier {account?.masked_number}. Confirming it allows
                 future activity with the same unique identifier to use this product identity.
@@ -115,10 +115,8 @@ export function AccountIdentityDialog({
           aria-label="Identity evidence"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
-              Identity evidence
-            </p>
-            <p className="text-xs font-bold text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">Identity evidence</p>
+            <p className="text-xs font-semibold text-muted-foreground">
               {identityConfidence}% confidence · {identityStatus}
             </p>
           </div>
@@ -132,7 +130,7 @@ export function AccountIdentityDialog({
                 <li
                   key={`${item.source_type}-${item.source_id}-${item.role}-${item.observed_at ?? ''}`}
                 >
-                  <span className="font-bold">{item.role.replaceAll('_', ' ')}</span>
+                  <span className="font-semibold">{item.role.replaceAll('_', ' ')}</span>
                   {item.note ? <span className="text-muted-foreground"> · {item.note}</span> : null}
                 </li>
               ))}
@@ -144,7 +142,7 @@ export function AccountIdentityDialog({
           )}
           {history.data && history.data.length > 1 ? (
             <details className="mt-3 rounded-md border border-border/70 p-2">
-              <summary className="focus-ring cursor-pointer text-xs font-bold">
+              <summary className="focus-ring cursor-pointer text-xs font-semibold">
                 View identity changes
               </summary>
               <ul className="mt-2 grid gap-2 text-xs text-muted-foreground">
@@ -201,7 +199,7 @@ export function AccountIdentityDialog({
           </p>
         </div>
         {suffix.length !== 4 ? (
-          <p role="alert" className="text-xs font-bold text-warning">
+          <p role="alert" className="text-xs font-semibold text-warning">
             Include the last four digits so imported activity can be linked safely.
           </p>
         ) : null}

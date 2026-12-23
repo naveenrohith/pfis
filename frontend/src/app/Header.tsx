@@ -82,7 +82,7 @@ export function Header() {
               </span>
             </>
           ) : null}
-          <h1 className="truncate text-lg font-semibold tracking-[-0.01em]">
+          <h1 className="truncate text-lg font-semibold tracking-tight">
             {multiView ? view.label : workspace.label}
           </h1>
         </div>
@@ -138,8 +138,9 @@ export function Header() {
             className={cn(
               'flex min-h-11 items-center lg:justify-self-start lg:[grid-area:period]',
               multiView
-                ? 'justify-self-start [grid-area:period] max-sm:-ml-2 max-sm:min-h-10 sm:justify-self-end'
+                ? 'justify-self-start [grid-area:period] max-sm:min-h-10 sm:justify-self-end'
                 : '[grid-area:sub]',
+              multiView && period === 'month' && 'max-sm:-ml-2',
             )}
           >
             {period === 'month' ? <PeriodStepper /> : <AsOfToday />}

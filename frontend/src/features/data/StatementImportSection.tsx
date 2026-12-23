@@ -159,7 +159,7 @@ export function StatementImportSection() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Import a statement</h2>
+          <h2 className="text-xl font-semibold">Import a statement</h2>
           <p role="status" className="mt-1 text-sm text-muted-foreground">
             {result
               ? 'Import receipt'
@@ -178,7 +178,7 @@ export function StatementImportSection() {
           <div className="flex items-start gap-3">
             <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
             <div>
-              <p className="text-sm font-extrabold">Extract, then delete</p>
+              <p className="text-sm font-semibold">Extract, then delete</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 PDF bytes, passwords, full account numbers, addresses, and contact details are not
                 retained.
@@ -234,7 +234,7 @@ export function StatementImportSection() {
           className={`rounded-xl bg-card p-5 sm:p-6 ${source === 'gmail' ? 'hidden' : ''}`}
           aria-labelledby="statement-upload-title"
         >
-          <h2 id="statement-upload-title" className="text-lg font-extrabold tracking-[-0.025em]">
+          <h2 id="statement-upload-title" className="text-lg font-semibold tracking-tight">
             Import a statement
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -272,7 +272,7 @@ export function StatementImportSection() {
                 accept="application/pdf,.pdf"
                 name="statement_pdf"
                 autoComplete="off"
-                className="focus-ring min-h-11 w-full rounded-lg border border-input bg-card/80 px-3.5 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-bold"
+                className="focus-ring min-h-11 w-full rounded-lg border border-input bg-card/80 px-3.5 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-semibold"
                 onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
                 required
               />
@@ -292,12 +292,12 @@ export function StatementImportSection() {
               {importStatement.isPending ? 'Importing…' : 'Import verified statement'}
             </Button>
             {fileError || detectStatement.error || importStatement.error ? (
-              <p role="alert" className="text-sm font-bold text-danger">
+              <p role="alert" className="text-sm font-semibold text-danger">
                 {fileError || detectStatement.error?.message || importStatement.error?.message}
               </p>
             ) : null}
             {detectionBlocked ? (
-              <p role="status" className="text-sm font-bold text-warning">
+              <p role="status" className="text-sm font-semibold text-warning">
                 This statement family is recognized, but its exact layout is not write-enabled. No
                 ledger data changed; use a reviewed digital layout supported by PFIS.
               </p>
@@ -350,7 +350,10 @@ export function StatementImportSection() {
             className="rounded-xl bg-card p-5 sm:p-6"
             aria-labelledby="statement-result-title"
           >
-            <h2 id="statement-result-title" className="flex items-center gap-2 text-lg font-bold">
+            <h2
+              id="statement-result-title"
+              className="flex items-center gap-2 text-lg font-semibold"
+            >
               <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
               Import reconciled
             </h2>
@@ -359,18 +362,18 @@ export function StatementImportSection() {
             </p>
             <dl className="mt-5 grid grid-cols-2 gap-4 rounded-lg bg-muted/55 p-4 sm:grid-cols-3">
               <div>
-                <dt className="text-xs font-bold text-muted-foreground">
+                <dt className="text-xs font-semibold text-muted-foreground">
                   {cardStatement ? 'Statement date' : 'Period end'}
                 </dt>
-                <dd className="mt-1 text-sm font-extrabold">
+                <dd className="mt-1 text-sm font-semibold">
                   {formatDate(cardStatement?.statement_date ?? depositStatement!.period_end)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-bold text-muted-foreground">
+                <dt className="text-xs font-semibold text-muted-foreground">
                   {cardStatement ? 'Total due' : 'Closing balance'}
                 </dt>
-                <dd className="money-value mt-1 text-sm font-extrabold">
+                <dd className="money-value mt-1 text-sm font-semibold">
                   {cardStatement
                     ? cardStatement.total_due == null
                       ? '—'
@@ -379,10 +382,10 @@ export function StatementImportSection() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-bold text-muted-foreground">
+                <dt className="text-xs font-semibold text-muted-foreground">
                   {cardStatement ? 'Due date' : 'Opening balance'}
                 </dt>
-                <dd className="mt-1 text-sm font-extrabold">
+                <dd className="mt-1 text-sm font-semibold">
                   {cardStatement
                     ? cardStatement.due_date
                       ? formatDate(cardStatement.due_date)
@@ -399,7 +402,7 @@ export function StatementImportSection() {
                 ['Held', outcomes.ignored_by_rule ?? 0],
               ].map(([label, count]) => (
                 <div key={label} className="rounded-lg border border-border/65 p-3">
-                  <p className="money-value text-lg font-extrabold">{count}</p>
+                  <p className="money-value text-lg font-semibold">{count}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
                 </div>
               ))}
@@ -415,14 +418,14 @@ export function StatementImportSection() {
             </div>
             {cardStatement && (outcomes.needs_review ?? 0) > 0 && (
               <a
-                className="focus-ring mr-5 mt-3 inline-block py-3 font-bold text-primary"
+                className="focus-ring mr-5 mt-3 inline-block py-3 font-semibold text-primary"
                 href="#review"
               >
                 Review statement lines
               </a>
             )}
             <a
-              className="focus-ring mt-3 inline-block py-3 font-bold text-primary"
+              className="focus-ring mt-3 inline-block py-3 font-semibold text-primary"
               href="#transactions"
             >
               View transactions
@@ -449,10 +452,8 @@ function EvidenceStep({ icon, label, value }: { icon: ReactNode; label: string; 
     <div className="flex min-w-0 items-start gap-2">
       <span className="mt-0.5 shrink-0 text-intelligence">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-          {label}
-        </p>
-        <p className="truncate text-xs font-bold" title={value}>
+        <p className="text-[0.68rem] font-semibold text-muted-foreground">{label}</p>
+        <p className="truncate text-xs font-semibold" title={value}>
           {value}
         </p>
       </div>
@@ -510,7 +511,7 @@ function AccountLinkRulesSection() {
           <Link2 className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
-          <h2 id="account-link-title" className="text-lg font-extrabold tracking-[-0.025em]">
+          <h2 id="account-link-title" className="text-lg font-semibold tracking-tight">
             Approved account linking
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -555,13 +556,13 @@ function AccountLinkRulesSection() {
       )}
 
       {createRule.data ? (
-        <p role="status" className="mt-3 text-sm font-bold text-success">
+        <p role="status" className="mt-3 text-sm font-semibold text-success">
           Rule approved. {createRule.data.repaired_transaction_count} historical transaction
           {createRule.data.repaired_transaction_count === 1 ? '' : 's'} repaired.
         </p>
       ) : null}
       {createRule.error ? (
-        <p role="alert" className="mt-3 text-sm font-bold text-danger">
+        <p role="alert" className="mt-3 text-sm font-semibold text-danger">
           {createRule.error.message}
         </p>
       ) : null}
@@ -578,7 +579,7 @@ function AccountLinkRulesSection() {
                 className="flex min-w-0 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold">
+                  <p className="truncate text-sm font-semibold">
                     {account?.institution_name ?? 'Inactive product'} · ••••
                     {rule.evidence_value}
                   </p>

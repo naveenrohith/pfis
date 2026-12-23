@@ -123,7 +123,7 @@ function PortfolioEventTimeline({
 
   return (
     <details className="mt-4 rounded-lg border border-border/65 bg-card/45">
-      <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-sm font-extrabold [&::-webkit-details-marker]:hidden">
+      <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <span>Review {events.length} dated events</span>
         <span className="text-xs text-muted-foreground">
           {riskCount ? `${riskCount} risk signal${riskCount === 1 ? '' : 's'}` : 'No risk signals'}
@@ -135,16 +135,16 @@ function PortfolioEventTimeline({
             <li key={event.id} className={`rounded-lg border p-3 ${eventTone(event.status)}`}>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold tracking-[0.04em] text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     <time dateTime={event.date}>{formatDate(event.date)}</time> /{' '}
                     {relativeDayLabel(event.days_from_today)}
                   </p>
-                  <p className="mt-1 text-sm font-extrabold">
+                  <p className="mt-1 text-sm font-semibold">
                     {eventTypeCopy[event.event_type]}: {event.label}
                   </p>
                 </div>
                 <div className="shrink-0 text-left sm:text-right">
-                  <p className="text-xs font-extrabold">{eventStatusCopy[event.status]}</p>
+                  <p className="text-xs font-semibold">{eventStatusCopy[event.status]}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {eventSourceLabel(event.source_kind)} / {Math.round(event.confidence * 100)}%
                     confidence
@@ -153,7 +153,7 @@ function PortfolioEventTimeline({
               </div>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {event.amount != null ? (
-                  <span className="money-value font-bold">
+                  <span className="money-value font-semibold">
                     {formatCurrency(event.amount, currency)}
                   </span>
                 ) : null}
@@ -213,10 +213,8 @@ export function CardPortfolioUpcomingPanel({
         aria-labelledby="portfolio-upcoming-title"
         role="alert"
       >
-        <p className="text-xs font-extrabold tracking-[0.08em] text-warning">
-          PORTFOLIO NEXT STATE
-        </p>
-        <h2 id="portfolio-upcoming-title" className="mt-1 text-lg font-extrabold">
+        <p className="text-xs font-semibold text-warning">Portfolio next state</p>
+        <h2 id="portfolio-upcoming-title" className="mt-1 text-lg font-semibold">
           Portfolio timeline needs a refresh
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -244,27 +242,22 @@ export function CardPortfolioUpcomingPanel({
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              PORTFOLIO NEXT STATE
-            </p>
-            <h2
-              id="portfolio-upcoming-title"
-              className="mt-1 text-xl font-extrabold tracking-[-0.03em]"
-            >
+            <p className="text-xs font-semibold text-muted-foreground">Portfolio next state</p>
+            <h2 id="portfolio-upcoming-title" className="mt-1 text-xl font-semibold tracking-tight">
               {copy.label}
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.detail}</p>
           </div>
         </div>
-        <p className={`shrink-0 text-xs font-extrabold ${copy.tone}`}>
+        <p className={`shrink-0 text-xs font-semibold ${copy.tone}`}>
           {Math.round(portfolio.confidence * 100)}% confidence / {formatDate(portfolio.as_of)}
         </p>
       </div>
 
       <dl className="mt-5 grid gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 sm:grid-cols-3">
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-bold text-muted-foreground">Issuer total due</dt>
-          <dd className="money-value mt-1 text-lg font-extrabold">
+          <dt className="text-xs font-semibold text-muted-foreground">Issuer total due</dt>
+          <dd className="money-value mt-1 text-lg font-semibold">
             {portfolio.issuer_total_due == null
               ? 'Unavailable'
               : formatCurrency(portfolio.issuer_total_due, currency)}
@@ -274,8 +267,8 @@ export function CardPortfolioUpcomingPanel({
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-bold text-muted-foreground">Earliest dated event</dt>
-          <dd className="mt-1 text-sm font-extrabold">
+          <dt className="text-xs font-semibold text-muted-foreground">Earliest dated event</dt>
+          <dd className="mt-1 text-sm font-semibold">
             {nextEvent ? formatDate(nextEvent.date) : 'No dated event'}
           </dd>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -283,8 +276,8 @@ export function CardPortfolioUpcomingPanel({
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-bold text-muted-foreground">Evidence coverage</dt>
-          <dd className="mt-1 text-sm font-extrabold">
+          <dt className="text-xs font-semibold text-muted-foreground">Evidence coverage</dt>
+          <dd className="mt-1 text-sm font-semibold">
             {portfolio.cards_needing_review
               ? `${portfolio.cards_needing_review} card${portfolio.cards_needing_review === 1 ? '' : 's'} need review`
               : 'All cards have a next-state read'}
@@ -307,10 +300,8 @@ export function CardPortfolioUpcomingPanel({
             )}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              NEXT SHARED ATTENTION
-            </p>
-            <p className="mt-1 text-sm font-extrabold">{nextEvent.label}</p>
+            <p className="text-xs font-semibold text-muted-foreground">Next shared attention</p>
+            <p className="mt-1 text-sm font-semibold">{nextEvent.label}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               {formatDate(nextEvent.date)} / {eventSourceLabel(nextEvent.source_kind)} /{' '}
               {Math.round(nextEvent.confidence * 100)}% confidence
@@ -332,7 +323,7 @@ export function CardPortfolioUpcomingPanel({
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-extrabold">{card.label}</h3>
+                <h3 className="truncate text-sm font-semibold">{card.label}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {card.next_event
                     ? `${card.next_event.label} / ${formatDate(card.next_event.date)}`
@@ -342,12 +333,12 @@ export function CardPortfolioUpcomingPanel({
             </div>
             <div className="flex shrink-0 items-center gap-4 sm:text-right">
               <div>
-                <p className="text-xs font-bold text-muted-foreground">State</p>
-                <p className="mt-0.5 text-xs font-extrabold">{cardStateLabel[card.state]}</p>
+                <p className="text-xs font-semibold text-muted-foreground">State</p>
+                <p className="mt-0.5 text-xs font-semibold">{cardStateLabel[card.state]}</p>
               </div>
               <div>
-                <p className="text-xs font-bold text-muted-foreground">Due</p>
-                <p className="money-value mt-0.5 text-xs font-extrabold">
+                <p className="text-xs font-semibold text-muted-foreground">Due</p>
+                <p className="money-value mt-0.5 text-xs font-semibold">
                   {card.total_due == null
                     ? 'Not available'
                     : formatCurrency(card.total_due, currency)}

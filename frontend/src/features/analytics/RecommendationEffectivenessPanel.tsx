@@ -42,7 +42,7 @@ export function RecommendationEffectivenessPanel() {
           <div>
             <h3
               id="recommendation-effectiveness-title"
-              className="flex items-center gap-2 font-bold"
+              className="flex items-center gap-2 font-semibold"
             >
               <BarChart3 aria-hidden="true" className="h-4 w-4 text-intelligence" />
               Recommendation evidence
@@ -66,7 +66,7 @@ export function RecommendationEffectivenessPanel() {
           </p>
         ) : report.data.evidence_status === 'insufficient_sample' ? (
           <div className="rounded-xl border border-border bg-muted/30 p-4">
-            <p className="font-bold">Evidence is still accumulating</p>
+            <p className="font-semibold">Evidence is still accumulating</p>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               A recommendation type appears only after at least {report.data.minimum_sample_size}{' '}
               immutable outcomes from {report.data.minimum_unique_users} different users within the
@@ -83,7 +83,7 @@ export function RecommendationEffectivenessPanel() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h4 className="font-bold">{cohortLabel(cohort.recommendation_type)}</h4>
+                    <h4 className="font-semibold">{cohortLabel(cohort.recommendation_type)}</h4>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {cohort.sample_size} outcomes across {cohort.unique_users} users
                     </p>
@@ -123,7 +123,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-bold tabular-nums">{value}</dd>
+      <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

@@ -15,7 +15,7 @@ export function Stat({
   return (
     <div className={cn('min-w-0', className)}>
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 flex items-center gap-1 text-xl font-extrabold tabular-nums tracking-[-0.02em]">
+      <dd className="mt-1 flex items-center gap-1 text-xl font-semibold tabular-nums tracking-tight">
         {value}
       </dd>
       {hint ? <dd className="mt-0.5 text-sm text-muted-foreground">{hint}</dd> : null}
@@ -35,7 +35,10 @@ export function StatGroup({
   return (
     <dl
       aria-label={ariaLabel}
-      className={cn('grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]', className)}
+      className={cn(
+        'grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]',
+        className,
+      )}
     >
       {children}
     </dl>

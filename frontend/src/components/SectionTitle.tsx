@@ -22,9 +22,9 @@ export function SectionTitle({
     >
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-xs font-bold tracking-wide text-muted-foreground">{eyebrow}</p>
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground">{eyebrow}</p>
         )}
-        <h2 className="mt-1 text-xl font-extrabold leading-tight tracking-[-0.03em] sm:text-2xl">
+        <h2 className="mt-1 text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
           {title}
         </h2>
         {description && (

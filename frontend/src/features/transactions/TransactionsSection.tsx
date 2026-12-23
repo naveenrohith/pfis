@@ -241,7 +241,7 @@ export function TransactionsSection({ layoutToggle }: { layoutToggle?: React.Rea
         header: 'Merchant',
         cell: ({ row }) => (
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-xs font-bold text-accent-foreground">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-xs font-semibold text-accent-foreground">
               {initials(row.original.merchant_normalized || row.original.merchant_raw || '?')}
             </span>
             <div className="min-w-0">
@@ -557,7 +557,7 @@ export function TransactionsSection({ layoutToggle }: { layoutToggle?: React.Rea
                             onClick={() => focusReview(t.id)}
                             className="dashboard-row focus-ring grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
                           >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-foreground">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-semibold text-accent-foreground">
                               {initials(t.merchant_normalized || t.merchant_raw || '?')}
                             </span>
                             <div className="min-w-0 flex-1">

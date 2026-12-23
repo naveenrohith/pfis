@@ -52,7 +52,7 @@ export function CategoryIntelligenceSection({ embedded = false }: { embedded?: b
                 <CardContent className="grid gap-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate font-bold">
+                      <p className="truncate font-semibold">
                         {category.icon} {category.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -139,7 +139,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-muted/35 p-2">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate text-sm font-bold">{value}</p>
+      <p className="mt-1 truncate text-sm font-semibold">{value}</p>
     </div>
   );
 }

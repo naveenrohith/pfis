@@ -73,10 +73,10 @@ export function TemporalEvidencePanel() {
       <CardContent className="grid gap-4 p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <CalendarClock aria-hidden="true" className="h-4 w-4 text-primary" /> Dated evidence
             </p>
-            <h2 id="temporal-evidence-title" className="mt-1 text-xl font-extrabold">
+            <h2 id="temporal-evidence-title" className="mt-1 text-xl font-semibold">
               Confirm what is expected before it becomes a surprise.
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -139,7 +139,7 @@ function TemporalEventRow({
           ) : (
             <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
           )}
-          <h3 className="truncate font-bold">{event.label}</h3>
+          <h3 className="truncate font-semibold">{event.label}</h3>
           <Badge variant={event.state === 'conflict' ? 'warning' : 'outline'}>{event.state}</Badge>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">

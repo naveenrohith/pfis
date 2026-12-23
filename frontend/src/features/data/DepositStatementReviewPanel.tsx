@@ -87,10 +87,8 @@ export function DepositStatementReviewPanel() {
         aria-labelledby="deposit-review-title"
         role="alert"
       >
-        <p className="text-xs font-extrabold tracking-[0.08em] text-warning">
-          BANK STATEMENT REVIEW
-        </p>
-        <h2 id="deposit-review-title" className="mt-1 text-lg font-extrabold">
+        <p className="text-xs font-semibold text-warning">Bank statement review</p>
+        <h2 id="deposit-review-title" className="mt-1 text-lg font-semibold">
           Review queue needs a refresh
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -110,10 +108,8 @@ export function DepositStatementReviewPanel() {
           <ShieldAlert className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-            BANK STATEMENT REVIEW
-          </p>
-          <h2 id="deposit-review-title" className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+          <p className="text-xs font-semibold text-muted-foreground">Bank statement review</p>
+          <h2 id="deposit-review-title" className="mt-1 text-xl font-semibold tracking-tight">
             {items.length} row{items.length === 1 ? '' : 's'} need a payment rail
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -138,7 +134,7 @@ export function DepositStatementReviewPanel() {
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-extrabold">
+                      <p className="truncate text-sm font-semibold">
                         {item.account_label} · {item.masked_number}
                       </p>
                       <p className="mt-1 break-words text-sm text-foreground">{item.description}</p>
@@ -146,26 +142,30 @@ export function DepositStatementReviewPanel() {
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div>
-                      <dt className="text-xs font-bold text-muted-foreground">Transaction date</dt>
-                      <dd className="mt-0.5 text-xs font-extrabold">
+                      <dt className="text-xs font-semibold text-muted-foreground">
+                        Transaction date
+                      </dt>
+                      <dd className="mt-0.5 text-xs font-semibold">
                         {formatDate(item.transaction_date)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-bold text-muted-foreground">Amount</dt>
-                      <dd className="money-value mt-0.5 text-xs font-extrabold">
+                      <dt className="text-xs font-semibold text-muted-foreground">Amount</dt>
+                      <dd className="money-value mt-0.5 text-xs font-semibold">
                         {formatCurrency(item.amount, user?.currency ?? 'INR')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-bold text-muted-foreground">Direction</dt>
-                      <dd className="mt-0.5 text-xs font-extrabold">
+                      <dt className="text-xs font-semibold text-muted-foreground">Direction</dt>
+                      <dd className="mt-0.5 text-xs font-semibold">
                         {item.transaction_type === 'credit' ? 'Money in' : 'Money out'}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-bold text-muted-foreground">Statement period</dt>
-                      <dd className="mt-0.5 text-xs font-extrabold">
+                      <dt className="text-xs font-semibold text-muted-foreground">
+                        Statement period
+                      </dt>
+                      <dd className="mt-0.5 text-xs font-semibold">
                         {formatDate(item.period_start)} – {formatDate(item.period_end)}
                       </dd>
                     </div>
@@ -218,7 +218,7 @@ export function DepositStatementReviewPanel() {
                     </Button>
                   </div>
                   {errorByLine[item.id] ? (
-                    <p role="alert" className="text-xs font-bold text-danger">
+                    <p role="alert" className="text-xs font-semibold text-danger">
                       {errorByLine[item.id]}
                     </p>
                   ) : null}

@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { Skeleton, EmptyState } from '@/components/ui/Skeleton';
 import { SectionTitle } from '@/components/SectionTitle';
@@ -50,6 +51,7 @@ import {
   formatCurrency,
   formatDate,
   formatTime,
+  humanizeCode,
 } from '@/lib/format';
 import type {
   BalanceProviderAccountCandidate,
@@ -61,6 +63,8 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
   const { user } = useAuth();
   const accounts = useAccounts();
   const netWorth = useNetWorth();
+  // Show the unavailable state after the first failed attempt; retries continue in the background.
+  const netWorthUnavailable = !netWorth.data && (netWorth.isError || netWorth.failureCount > 0);
   const providerStatus = useBalanceProviderStatus();
   const { scrollTo } = useDashboardUi();
   const [accountOpen, setAccountOpen] = useState(false);
@@ -100,7 +104,7 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
       ) : (
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xl font-extrabold tracking-[-0.025em]">Your financial position</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Your financial position</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Owned balances only—no guessed market values.
             </p>
@@ -111,7 +115,7 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
         </div>
       )}
 
-      {netWorth.isLoading || accounts.isLoading ? (
+      {(netWorth.isLoading && !netWorthUnavailable) || accounts.isLoading ? (
         <Skeleton className="h-80" />
       ) : (accounts.data?.length ?? 0) === 0 ? (
         <Card>
@@ -125,19 +129,18 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
         </Card>
       ) : (
         <>
-          {netWorth.isError && !netWorth.data ? (
+          {netWorthUnavailable ? (
             <section
-              className="mb-4 flex flex-col gap-3 border-l-2 border-warning bg-warning/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
               role="alert"
               aria-labelledby="net-worth-error-title"
             >
               <div>
-                <h3 id="net-worth-error-title" className="text-sm font-extrabold">
+                <h3 id="net-worth-error-title" className="text-sm font-semibold">
                   Position data is unavailable
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  PFIS could not load the account totals. It will keep them unavailable rather than
-                  treating missing data as zero.
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Totals stay unavailable instead of showing zero.
                 </p>
               </div>
               <Button
@@ -152,7 +155,7 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
           ) : null}
           {unresolvedAccounts.length ? (
             <section
-              className="mb-4 border-l-2 border-warning bg-warning/5 px-4 py-3"
+              className="mb-4 rounded-xl border border-border bg-card p-4"
               aria-labelledby="unresolved-account-title"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -162,14 +165,13 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
                     aria-hidden="true"
                   />
                   <div>
-                    <h3 id="unresolved-account-title" className="text-sm font-extrabold">
+                    <h3 id="unresolved-account-title" className="text-sm font-semibold">
                       {unresolvedAccounts.length} account{' '}
                       {unresolvedAccounts.length === 1 ? 'identity needs' : 'identities need'}{' '}
                       confirmation
                     </h3>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      Confirm the product type before PFIS uses these instruments in position, debt,
-                      or Cash Plan calculations.
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Confirm each product type before it counts toward totals.
                     </p>
                   </div>
                 </div>
@@ -178,7 +180,7 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
                   variant="outline"
                   onClick={() => setIdentityAccountId(unresolvedAccounts[0].id)}
                 >
-                  Resolve first account
+                  Confirm first account
                 </Button>
               </div>
             </section>
@@ -203,19 +205,19 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
           >
             <div className="col-span-2 py-4 pr-4 sm:col-span-1 sm:pr-5">
               <dt className="text-xs font-semibold text-muted-foreground">Net worth</dt>
-              <dd className="money-value mt-1 text-3xl font-extrabold tracking-[-0.05em]">
+              <dd className="money-value mt-1 text-3xl font-semibold tracking-tight">
                 {netWorth.data ? formatCurrency(netWorth.data.net_worth, currency) : 'Unavailable'}
               </dd>
             </div>
             <div className="border-t border-border/70 py-3 pr-4 sm:border-l sm:border-t-0 sm:px-5">
               <dt className="text-xs font-semibold text-muted-foreground">Assets</dt>
-              <dd className="money-value mt-1 text-lg font-bold">
+              <dd className="money-value mt-1 text-lg font-semibold">
                 {netWorth.data ? formatCurrency(netWorth.data.assets, currency) : 'Unavailable'}
               </dd>
             </div>
             <div className="border-t border-border/70 py-3 sm:border-l sm:px-5 sm:py-4">
               <dt className="text-xs font-semibold text-muted-foreground">Liabilities</dt>
-              <dd className="money-value mt-1 text-lg font-bold">
+              <dd className="money-value mt-1 text-lg font-semibold">
                 {netWorth.data
                   ? formatCurrency(netWorth.data.liabilities, currency)
                   : 'Unavailable'}
@@ -223,18 +225,14 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
             </div>
           </dl>
           {currentPositionLabel ? (
-            <div
-              className="mt-4 border-l-2 border-primary/50 pl-4 text-xs text-muted-foreground"
-              role="status"
-              aria-live="polite"
-            >
-              <p className="font-extrabold uppercase tracking-[0.1em] text-foreground">
-                Current position · {currentPositionLabel}
+            <div className="mt-3 text-sm text-muted-foreground" role="status" aria-live="polite">
+              <p className="font-medium text-foreground">
+                {currentPositionLabel}
                 {netWorth.data?.current_position_as_of
                   ? ` · as of ${netWorth.data.current_position_as_of}`
                   : ''}
               </p>
-              <p className="mt-1 leading-5">
+              <p className="mt-0.5">
                 {currentPositionStatus === 'needs_review' || currentPositionStatus === 'stale'
                   ? 'Totals remain on the latest recorded snapshot until every account has a fresh, reconciled position.'
                   : 'Totals include only eligible settled movement after each account’s dated balance observation.'}
@@ -242,20 +240,17 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
             </div>
           ) : null}
 
-          <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)]">
-            <section
-              className="min-w-0 border-y border-border/70 py-5"
-              aria-label="Net-worth history"
-            >
+          <div className="mt-8 grid gap-8 xl:grid-cols-2">
+            <section className="min-w-0 xl:order-last" aria-label="Net-worth history">
               {historyPoints.length === 0 ? (
                 <>
-                  <h3 className="font-bold">Net-worth history</h3>
+                  <h3 className="font-semibold">Net-worth history</h3>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {netWorth.isError && !netWorth.data
+                    {netWorthUnavailable
                       ? 'History is unavailable until account positions can be loaded.'
                       : 'Append-only balance snapshots; no market-price estimates.'}
                   </p>
-                  {!netWorth.isError || netWorth.data ? (
+                  {!netWorthUnavailable ? (
                     <div className="mt-4">
                       <EmptyState
                         icon={<TrendingUp />}
@@ -292,7 +287,7 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
                       <tbody>
                         {historyPoints.map((point) => (
                           <tr key={point.date} className="border-b border-border/45 last:border-0">
-                            <th scope="row" className="whitespace-nowrap px-2 py-2 font-bold">
+                            <th scope="row" className="whitespace-nowrap px-2 py-2 font-semibold">
                               {formatDate(point.date)}
                             </th>
                             <td className="money-value px-2 py-2">
@@ -301,7 +296,7 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
                             <td className="money-value px-2 py-2">
                               {formatCurrency(point.liabilities, currency)}
                             </td>
-                            <td className="money-value px-2 py-2 font-bold">
+                            <td className="money-value px-2 py-2 font-semibold">
                               {formatCurrency(point.net_worth, currency)}
                             </td>
                           </tr>
@@ -353,86 +348,101 @@ export function NetWorthSection({ embedded = false }: { embedded?: boolean } = {
               )}
             </section>
 
-            <Card>
-              <CardContent className="grid gap-3 p-5">
-                <h3 className="font-bold">Your accounts</h3>
-                {(accounts.data ?? []).map((account) => (
-                  <div
-                    key={account.id}
-                    className="dashboard-row grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:gap-3"
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted">
-                      <Building2 className="h-4 w-4 text-primary" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold">
-                        {account.institution_name}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {account.account_type} · {account.masked_number}
-                      </span>
-                    </span>
-                    <span className="min-w-0 text-right" aria-live="polite">
-                      <span className="block text-sm font-bold">
-                        {account.current_balance != null
-                          ? formatCurrency(account.current_balance, account.currency)
-                          : account.latest_balance == null
-                            ? 'Add balance'
-                            : formatCurrency(account.latest_balance, account.currency)}
-                      </span>
-                      {account.current_balance != null ? (
-                        <span
-                          className={`block text-[0.68rem] ${
-                            account.current_balance_status === 'needs_review' ||
-                            account.current_balance_status === 'stale' ||
-                            account.current_balance_status === 'incomplete'
-                              ? 'text-warning'
-                              : 'text-muted-foreground'
-                          }`}
-                          title={
-                            account.current_balance_reason_codes?.length
-                              ? account.current_balance_reason_codes.join(', ')
-                              : undefined
-                          }
-                        >
-                          {accountPositionLabel(
-                            account.current_balance_status,
-                            account.account_type,
-                          )}
-                          {' · '}
-                          {account.current_balance_as_of ?? 'today'}
-                        </span>
-                      ) : null}
-                      {account.current_balance == null && account.latest_balance != null ? (
-                        <span className="block text-[0.68rem] text-muted-foreground">
-                          Observed · {account.balance_as_of ?? 'date unknown'}
-                        </span>
-                      ) : null}
-                      <div className="flex flex-wrap justify-end gap-1">
-                        <Badge variant={account.balance_kind === 'asset' ? 'success' : 'warning'}>
-                          {account.balance_kind}
-                        </Badge>
-                        {identityStatus(account) !== 'confirmed' ? (
-                          <Badge variant="outline">{identityStatus(account)}</Badge>
-                        ) : null}
-                      </div>
-                    </span>
-                    <Button
-                      size="sm"
-                      variant={identityStatus(account) !== 'confirmed' ? 'outline' : 'ghost'}
-                      className="col-span-3 justify-self-end sm:ml-auto sm:col-span-1"
-                      onClick={() =>
-                        identityStatus(account) !== 'confirmed'
-                          ? setIdentityAccountId(account.id)
-                          : setBalanceAccountId(account.id)
-                      }
-                    >
-                      {identityStatus(account) !== 'confirmed' ? 'Review identity' : 'Position'}
-                    </Button>
+            <section aria-labelledby="your-accounts-title" className="min-w-0">
+              <h3 id="your-accounts-title" className="font-semibold">
+                Your accounts
+              </h3>
+              {[
+                {
+                  key: 'own',
+                  label: 'Own',
+                  items: (accounts.data ?? []).filter((a) => a.balance_kind === 'asset'),
+                },
+                {
+                  key: 'owe',
+                  label: 'Owe',
+                  items: (accounts.data ?? []).filter((a) => a.balance_kind !== 'asset'),
+                },
+              ].map((group) =>
+                group.items.length ? (
+                  <div key={group.key} className="mt-4">
+                    <p className="text-xs font-medium text-muted-foreground">{group.label}</p>
+                    <ul className="mt-1 divide-y divide-border border-y border-border">
+                      {group.items.map((account) => {
+                        const unconfirmed = identityStatus(account) !== 'confirmed';
+                        const flagged =
+                          account.current_balance_status === 'needs_review' ||
+                          account.current_balance_status === 'stale' ||
+                          account.current_balance_status === 'incomplete';
+                        const amount = account.current_balance ?? account.latest_balance;
+                        return (
+                          <li key={account.id} className="flex items-center gap-3 py-3">
+                            <Building2
+                              className="h-4 w-4 shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium">
+                                {account.institution_name === 'Unknown'
+                                  ? 'Unidentified account'
+                                  : account.institution_name}
+                              </span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {humanizeCode(account.account_type)} · {account.masked_number}
+                                {unconfirmed ? ' · needs confirmation' : ''}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-right" aria-live="polite">
+                              <span
+                                className={`block text-sm tabular-nums ${amount == null ? 'text-muted-foreground' : 'font-semibold'}`}
+                              >
+                                {amount != null
+                                  ? formatCurrency(amount, account.currency)
+                                  : 'No balance'}
+                              </span>
+                              {account.current_balance != null ? (
+                                <span
+                                  className={`block text-xs ${flagged ? 'text-warning' : 'text-muted-foreground'}`}
+                                  title={
+                                    account.current_balance_reason_codes?.length
+                                      ? account.current_balance_reason_codes.join(', ')
+                                      : undefined
+                                  }
+                                >
+                                  {accountPositionLabel(
+                                    account.current_balance_status,
+                                    account.account_type,
+                                  )}
+                                  {' · '}
+                                  {account.current_balance_as_of ?? 'today'}
+                                </span>
+                              ) : account.latest_balance != null ? (
+                                <span className="block text-xs text-muted-foreground">
+                                  Observed · {account.balance_as_of ?? 'date unknown'}
+                                </span>
+                              ) : null}
+                            </span>
+                            <Button
+                              size="sm"
+                              variant={unconfirmed ? 'outline' : 'ghost'}
+                              className="shrink-0"
+                              aria-label={`${unconfirmed ? 'Confirm' : 'Position for'} ${account.institution_name} ${account.masked_number}`}
+                              onClick={() =>
+                                unconfirmed
+                                  ? setIdentityAccountId(account.id)
+                                  : setBalanceAccountId(account.id)
+                              }
+                            >
+                              {unconfirmed ? 'Confirm' : 'Position'}
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                ) : null,
+              )}
+            </section>
           </div>
         </>
       )}
@@ -568,13 +578,7 @@ function BalanceProviderNotice({
             ? 'Provider consent is pending'
             : consentExpired
               ? 'Provider consent has expired'
-              : 'Automatic bank and card refresh is not available in this deployment';
-  const tone =
-    status.status === 'ready'
-      ? 'border-success/25 bg-success/[0.035]'
-      : status.status === 'blocked' || status.status === 'not_configured'
-        ? 'border-intelligence/25 bg-intelligence/[0.035]'
-        : 'border-warning/35 bg-warning/[0.035]';
+              : 'Automatic bank and card refresh isn’t connected';
   const badgeVariant = status.status === 'ready' ? 'success' : 'warning';
 
   const requestConsentForProvider = async () => {
@@ -604,7 +608,7 @@ function BalanceProviderNotice({
 
   return (
     <section
-      className={`mt-4 border p-4 ${tone}`}
+      className="mt-4 rounded-xl border border-border bg-card p-4"
       aria-labelledby="balance-provider-status-title"
       role="status"
       aria-live="polite"
@@ -612,28 +616,28 @@ function BalanceProviderNotice({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 rounded-lg bg-card/80 p-2 text-intelligence shadow-sm">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
-              Bank & card refresh
-            </p>
-            <h3 id="balance-provider-status-title" className="mt-1 text-sm font-extrabold">
+          <ShieldCheck
+            className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <h3 id="balance-provider-status-title" className="text-sm font-semibold">
               {title}
             </h3>
-            <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">
-              {status.refresh_supported
-                ? 'A consented connector can refresh these accounts; verify coverage before treating an amount as current truth.'
-                : consentPending
-                  ? `The ${providerLabel} consent handoff is pending. PFIS will not change a balance until the provider returns a complete, dated observation.`
-                  : consentExpired
-                    ? `The ${providerLabel} consent has expired. Reconnect before using a provider amount as current truth.`
-                    : transportConfigured
-                      ? `A ${providerLabel} connector is available, but consent is not active. Request consent before using provider amounts as current truth.`
-                      : 'PFIS can roll eligible settled activity forward, but this deployment has no consented provider transport. Current amounts remain explicitly observed or estimated, never live.'}
-            </p>
-            <p className="mt-2 text-xs font-bold text-foreground">Next: {status.next_step}</p>
+            <Disclosure summary="Details" className="mt-1">
+              <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+                {status.refresh_supported
+                  ? 'A consented connector can refresh these accounts; verify coverage before treating an amount as current truth.'
+                  : consentPending
+                    ? `The ${providerLabel} consent handoff is pending. PFIS will not change a balance until the provider returns a complete, dated observation.`
+                    : consentExpired
+                      ? `The ${providerLabel} consent has expired. Reconnect before using a provider amount as current truth.`
+                      : transportConfigured
+                        ? `A ${providerLabel} connector is available, but consent is not active. Request consent before using provider amounts as current truth.`
+                        : 'PFIS can roll eligible settled activity forward, but this deployment has no consented provider transport. Current amounts remain explicitly observed or estimated, never live.'}
+              </p>
+              <p className="mt-2 text-sm text-foreground">Next: {status.next_step}</p>
+            </Disclosure>
             {providerType ? (
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                 <span>
@@ -786,14 +790,14 @@ function BalanceProviderMappingDialog({
         </div>
       ) : discovered.isError ? (
         <div className="rounded-lg border border-warning/30 bg-warning/[0.06] p-4" role="alert">
-          <p className="text-sm font-bold">Provider account discovery is unavailable</p>
+          <p className="text-sm font-semibold">Provider account discovery is unavailable</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             {(discovered.error as Error).message}. No mapping was changed.
           </p>
         </div>
       ) : candidates.length === 0 ? (
         <div className="rounded-lg border border-border/70 bg-muted/25 p-4">
-          <p className="text-sm font-bold">No provider accounts returned</p>
+          <p className="text-sm font-semibold">No provider accounts returned</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Finish the provider consent handoff, then reopen this mapping step.
           </p>
@@ -812,7 +816,7 @@ function BalanceProviderMappingDialog({
                 className="grid gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:items-end"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">{account.institution_name}</p>
+                  <p className="truncate text-sm font-semibold">{account.institution_name}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {account.account_type.replace('_', ' ')} · {account.masked_number}
                   </p>
@@ -1019,8 +1023,10 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
           <section className="rounded-lg bg-muted/55 p-4" aria-labelledby="position-conclusion">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-muted-foreground">LATEST RECORDED POSITION</p>
-                <h3 id="position-conclusion" className="money-value mt-1 text-xl font-extrabold">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Latest recorded position
+                </p>
+                <h3 id="position-conclusion" className="money-value mt-1 text-xl font-semibold">
                   {position.data.verified_balance == null
                     ? 'No balance recorded'
                     : formatCurrency(position.data.verified_balance, position.data.currency)}
@@ -1052,12 +1058,12 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {providerObserved
-                      ? 'CURRENT POSITION · PROVIDER OBSERVED'
-                      : 'CURRENT POSITION · ESTIMATE'}
+                      ? 'Current position · provider observed'
+                      : 'Current position · estimate'}
                   </p>
-                  <p className="mt-1 text-sm font-extrabold">
+                  <p className="mt-1 text-sm font-semibold">
                     {position.data.position_status === 'needs_review'
                       ? 'Estimate needs review'
                       : position.data.position_status === 'estimated'
@@ -1067,7 +1073,7 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
                           : 'Needs an observed anchor'}
                   </p>
                 </div>
-                <p className="money-value text-xl font-extrabold">
+                <p className="money-value text-xl font-semibold">
                   {position.data.estimated_balance == null
                     ? 'Needs anchor'
                     : formatCurrency(position.data.estimated_balance, position.data.currency)}
@@ -1089,13 +1095,13 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
             <dl className="mt-4 grid grid-cols-2 gap-3">
               <div>
                 <dt className="text-xs text-muted-foreground">Known inflows</dt>
-                <dd className="money-value mt-1 text-sm font-extrabold text-success">
+                <dd className="money-value mt-1 text-sm font-semibold text-success">
                   {formatCurrency(position.data.inflows, position.data.currency)}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Known outflows</dt>
-                <dd className="money-value mt-1 text-sm font-extrabold">
+                <dd className="money-value mt-1 text-sm font-semibold">
                   {formatCurrency(position.data.outflows, position.data.currency)}
                 </dd>
               </div>
@@ -1104,33 +1110,33 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
             position.data.known_movement != null &&
             position.data.verified_balance != null ? (
               <div className="mt-4 border-t border-border/70 pt-4">
-                <p className="text-xs font-bold text-muted-foreground">
-                  SNAPSHOT-TO-SNAPSHOT PROOF
+                <p className="text-xs font-semibold text-muted-foreground">
+                  SNAPSHOT-TO-Snapshot proof
                 </p>
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
                   <div>
                     <dt className="text-muted-foreground">
                       Opening · {position.data.opening_as_of}
                     </dt>
-                    <dd className="money-value mt-1 font-extrabold">
+                    <dd className="money-value mt-1 font-semibold">
                       {formatCurrency(position.data.opening_balance, position.data.currency)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Known movement</dt>
-                    <dd className="money-value mt-1 font-extrabold">
+                    <dd className="money-value mt-1 font-semibold">
                       {formatCurrency(position.data.known_movement, position.data.currency)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Closing</dt>
-                    <dd className="money-value mt-1 font-extrabold">
+                    <dd className="money-value mt-1 font-semibold">
                       {formatCurrency(position.data.verified_balance, position.data.currency)}
                     </dd>
                   </div>
                 </dl>
                 {position.data.unexplained_amount ? (
-                  <p className="mt-3 text-xs font-bold text-warning">
+                  <p className="mt-3 text-xs font-semibold text-warning">
                     {formatCurrency(
                       Math.abs(position.data.unexplained_amount),
                       position.data.currency,
@@ -1138,7 +1144,7 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
                     remains unexplained.
                   </p>
                 ) : (
-                  <p className="mt-3 text-xs font-bold text-success">
+                  <p className="mt-3 text-xs font-semibold text-success">
                     Opening balance plus known movement equals the closing snapshot.
                   </p>
                 )}
@@ -1146,7 +1152,9 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
             ) : null}
             {Object.keys(position.data.rail_breakdown).length ? (
               <div className="mt-4 border-t border-border/70 pt-4">
-                <p className="text-xs font-bold text-muted-foreground">OUTFLOW EVIDENCE BY RAIL</p>
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Outflow evidence by rail
+                </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {Object.entries(position.data.rail_breakdown).map(([rail, value]) => (
                     <Badge key={rail} variant="outline">
@@ -1158,14 +1166,14 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
             ) : null}
             {position.data.review_count ? (
               <div className="mt-4 border-t border-border/70 pt-4">
-                <p className="text-xs font-bold text-warning">
+                <p className="text-xs font-semibold text-warning">
                   {position.data.review_count} focused reconciliation item
                   {position.data.review_count === 1 ? '' : 's'} need review.
                 </p>
                 <div className="mt-2 grid gap-2">
                   {position.data.reconciliation_items.map((item) => (
                     <details key={item.id} className="rounded-lg border border-border/70 p-3">
-                      <summary className="focus-ring cursor-pointer rounded text-xs font-bold">
+                      <summary className="focus-ring cursor-pointer rounded text-xs font-semibold">
                         {item.title}
                         {item.amount != null
                           ? ` · ${formatCurrency(item.amount, position.data.currency)}`
@@ -1193,7 +1201,7 @@ function BalanceDialog({ accountId, onClose }: { accountId: string | null; onClo
             ) : null}
           </section>
         ) : null}
-        <h3 className="mt-1 font-extrabold">Record an observed balance</h3>
+        <h3 className="mt-1 font-semibold">Record an observed balance</h3>
         <div className="grid gap-1">
           <Label htmlFor="balance-amount">Balance amount</Label>
           <Input

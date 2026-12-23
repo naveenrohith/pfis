@@ -63,7 +63,7 @@ export function PlanExperience() {
     <div id={view} className="space-y-8">
       <Suspense fallback={<SectionSkeleton label={view} />}>
         {view === 'cash-plan' && (
-          <>
+          <div className="max-w-3xl space-y-8">
             <FinancialPositionSection view="cash-plan" />
             <HorizonSummary />
             <Disclosure
@@ -77,7 +77,7 @@ export function PlanExperience() {
                 <AnalyticsSection embedded />
               </Suspense>
             </Disclosure>
-          </>
+          </div>
         )}
         {view === 'budgets' && <BudgetsSection embedded />}
         {view === 'networth' && (
@@ -129,17 +129,13 @@ function HorizonSummary() {
   const stale = data.source_health.find((source) => source.status !== 'fresh');
   const currency = data.current_position.currency;
   const notes = [
-    risk ? `${risk.label} · ${risk.detail}` : null,
-    stale ? `${humanizeCode(stale.source)} · ${humanizeCode(stale.status)}` : null,
-    data.missing_evidence[0] ? `Missing · ${humanizeCode(data.missing_evidence[0])}` : null,
+    risk ? `${risk.label}: ${risk.detail}` : null,
+    stale ? `${sentence(humanizeCode(stale.source))}: ${humanizeCode(stale.status)}` : null,
+    data.missing_evidence[0] ? `Missing: ${humanizeCode(data.missing_evidence[0])}` : null,
   ].filter((note): note is string => Boolean(note));
 
   return (
-    <Section
-      title="Next 30 days"
-      description={formatHorizonStatus(data.status)}
-      className="max-w-3xl"
-    >
+    <Section title="Next 30 days" description={formatHorizonStatus(data.status)}>
       <Panel padded={false} className="px-4 sm:px-5">
         <KeyValueList
           aria-label="30-day outlook"
@@ -174,14 +170,18 @@ function HorizonSummary() {
             },
           ]}
         />
+        {notes.length ? (
+          <ul className="space-y-1 border-t border-border py-3 text-sm text-muted-foreground">
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        ) : null}
       </Panel>
-      {notes.length ? (
-        <ul className="space-y-1 text-sm text-muted-foreground">
-          {notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-      ) : null}
     </Section>
   );
+}
+
+function sentence(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }

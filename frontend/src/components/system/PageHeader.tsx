@@ -28,7 +28,7 @@ export function PageHeader({
       <div className="min-w-0">
         <h1
           id={titleId}
-          className="text-balance text-2xl font-extrabold leading-tight tracking-[-0.02em] sm:text-[1.75rem]"
+          className="text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem]"
         >
           {title}
         </h1>
@@ -65,7 +65,7 @@ export function Section({
           <Heading
             id={headingId}
             className={cn(
-              'font-semibold tracking-[-0.01em]',
+              'font-semibold tracking-tight',
               Heading === 'h2' ? 'text-base sm:text-lg' : 'text-base',
             )}
           >

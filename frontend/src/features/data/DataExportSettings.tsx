@@ -65,7 +65,7 @@ export function DataExportSettings() {
               </CardDescription>
             </div>
           </div>
-          <span className="w-fit rounded-full border border-border bg-muted/55 px-3 py-1 text-xs font-bold text-muted-foreground">
+          <span className="w-fit rounded-full border border-border bg-muted/55 px-3 py-1 text-xs font-semibold text-muted-foreground">
             Schema version 6
           </span>
         </div>
@@ -74,7 +74,7 @@ export function DataExportSettings() {
       <CardContent className="pt-5 sm:pt-6">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
           <section aria-labelledby="portable-included">
-            <h4 id="portable-included" className="text-sm font-extrabold text-foreground">
+            <h4 id="portable-included" className="text-sm font-semibold text-foreground">
               Included record groups
             </h4>
             <ul className="mt-3 space-y-2">
@@ -91,7 +91,7 @@ export function DataExportSettings() {
             aria-labelledby="portable-excluded"
             className="border-t border-border/70 pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
           >
-            <h4 id="portable-excluded" className="flex items-center gap-2 text-sm font-extrabold">
+            <h4 id="portable-excluded" className="flex items-center gap-2 text-sm font-semibold">
               <ShieldCheck aria-hidden="true" className="h-4 w-4 text-success" />
               Always excluded
             </h4>

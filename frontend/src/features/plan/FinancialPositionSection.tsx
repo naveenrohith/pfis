@@ -7,13 +7,13 @@ import {
   PiggyBank,
   Plus,
   Receipt,
-  ShieldCheck,
   WalletCards,
 } from 'lucide-react';
 import { useDashboardUi } from '@/app/DashboardUiContext';
 import { FinancialHero, InsightSurface, LedgerRow } from '@/components/system';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -175,22 +175,19 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
   if (!bankAccounts.length) {
     return (
       <>
-        <section className="mx-auto max-w-3xl border-y border-border/70 py-6">
+        <section className="max-w-3xl">
           <div className="flex gap-4">
-            <span className="bg-intelligence/12 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-intelligence">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
               <WalletCards className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xs font-extrabold tracking-[0.1em] text-muted-foreground">
-                CASH PLAN · STEP 1 OF 3
-              </p>
-              <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+              <p className="text-xs font-medium text-muted-foreground">Step 1 of 3</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight">
                 Confirm which account funds daily life
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                PFIS found account evidence, but it will not call an instrument a bank account until
-                you confirm it. This keeps card liabilities and cash balances out of the
-                spendable-money calculation.
+                Confirm which imported accounts are bank accounts so cards stay out of safe to
+                spend.
               </p>
             </div>
           </div>
@@ -202,9 +199,9 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
                   className="flex min-h-14 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
-                    <p className="text-sm font-bold">
+                    <p className="text-sm font-semibold">
                       {account.institution_name === 'Unknown'
-                        ? `Unidentified instrument ${account.masked_number}`
+                        ? `Unidentified account ${account.masked_number}`
                         : account.institution_name}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -246,21 +243,18 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
   }
 
   return (
-    <section className="mx-auto max-w-3xl border-y border-border/70 py-6">
+    <section className="max-w-3xl">
       <div className="flex gap-4">
-        <span className="bg-intelligence/12 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-intelligence">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
           <WalletCards className="h-5 w-5" aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-extrabold tracking-[0.1em] text-muted-foreground">
-            CASH PLAN · EVIDENCE SETUP
-          </p>
-          <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+          <p className="text-xs font-medium text-muted-foreground">Setup</p>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight">
             Establish the money PFIS can safely plan
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Confirm one funding account, a recent observed balance, and the next income date. These
-            are facts you control—not salary or live-balance guesses.
+            One funding account, a recent balance, and your next income date.
           </p>
         </div>
       </div>
@@ -275,7 +269,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
             cutoff. PFIS is showing the evidence, but it will not call the amount spendable until
             that activity is resolved.
             {plan?.estimated_balance != null ? (
-              <span className="block font-bold text-foreground">
+              <span className="block font-semibold text-foreground">
                 Estimated current position: {formatCurrency(plan.estimated_balance, plan.currency)}
                 {plan.estimated_balance_as_of
                   ? ` · as of ${formatDate(plan.estimated_balance_as_of)}`
@@ -320,7 +314,7 @@ function CashPlanSetup({ plan, accounts }: { plan?: CashPlan; accounts: Financia
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <p className="text-sm font-bold">2. Recent observed balance</p>
+                <p className="text-sm font-semibold">2. Recent observed balance</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   {selectedAccount?.latest_balance == null
                     ? 'No balance observation has been recorded.'
@@ -559,10 +553,10 @@ function CashPlanWorkspace({
       <FinancialHero>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              FLEXIBLE MONEY UNTIL {formatDate(plan.next_income_date)}
+            <p className="text-xs font-semibold text-muted-foreground">
+              Flexible money until {formatDate(plan.next_income_date)}
             </p>
-            <p className="money-value mt-2 text-4xl font-extrabold tracking-[-0.06em] sm:text-5xl">
+            <p className="money-value mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
               {plan.flexible_money == null
                 ? 'Not calculated'
                 : formatCurrency(plan.flexible_money, plan.currency)}
@@ -575,7 +569,7 @@ function CashPlanWorkspace({
               className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground"
               aria-live="polite"
             >
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-extrabold uppercase tracking-[0.1em] text-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-foreground">
                 <span>{positionBasis}</span>
                 <span className="text-muted-foreground/60">·</span>
                 <span>
@@ -608,7 +602,7 @@ function CashPlanWorkspace({
         <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="commitments-title">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 id="commitments-title" className="text-lg font-extrabold tracking-[-0.025em]">
+              <h2 id="commitments-title" className="text-lg font-semibold tracking-tight">
                 Before the next income
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -633,7 +627,7 @@ function CashPlanWorkspace({
             </p>
           )}
           <details className="mt-5 rounded-lg border border-border/70 p-4">
-            <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+            <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
               Add a confirmed commitment
             </summary>
             <form
@@ -714,7 +708,7 @@ function CashPlanWorkspace({
                   className="h-5 w-5 accent-primary"
                 />
                 <span>
-                  <span className="block font-bold">Include in flexible money now</span>
+                  <span className="block font-semibold">Include in flexible money now</span>
                   <span className="block text-xs leading-5 text-muted-foreground">
                     Leave this clear to save an unconfirmed draft that does not reduce spendable
                     money.
@@ -728,7 +722,7 @@ function CashPlanWorkspace({
           </details>
           {commitments.length ? (
             <details className="mt-3 rounded-lg border border-border/70 p-4">
-              <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+              <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
                 Manage all commitments ({commitments.filter((item) => item.is_active).length}{' '}
                 active)
               </summary>
@@ -740,7 +734,7 @@ function CashPlanWorkspace({
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-bold">{item.label}</p>
+                        <p className="text-sm font-semibold">{item.label}</p>
                         <Badge
                           variant={
                             !item.is_active ? 'outline' : item.confirmed ? 'success' : 'warning'
@@ -825,7 +819,7 @@ function CashPlanWorkspace({
             <PiggyBank className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h2 id="reserves-title" className="text-lg font-extrabold tracking-[-0.025em]">
+            <h2 id="reserves-title" className="text-lg font-semibold tracking-tight">
               Future reserves
             </h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -844,7 +838,7 @@ function CashPlanWorkspace({
                   <PiggyBank className="h-4 w-4 shrink-0 text-intelligence" aria-hidden="true" />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-bold">{item.label}</p>
+                      <p className="truncate text-sm font-semibold">{item.label}</p>
                       <Badge
                         variant={
                           !item.is_active ? 'outline' : item.approved ? 'success' : 'warning'
@@ -899,7 +893,7 @@ function CashPlanWorkspace({
           )}
         </div>
         <details className="mt-5 rounded-lg border border-border/70 p-4">
-          <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+          <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
             Add a future reserve
           </summary>
           <form
@@ -981,7 +975,7 @@ function CashPlanWorkspace({
                 className="h-5 w-5 accent-primary"
               />
               <span>
-                <span className="block font-bold">Approve this monthly allocation</span>
+                <span className="block font-semibold">Approve this monthly allocation</span>
                 <span className="block text-xs leading-5 text-muted-foreground">
                   Approval immediately reduces flexible money. Clear it to save the reserve as a
                   draft.
@@ -1039,11 +1033,11 @@ export function BalancePathPanel({
     <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="balance-path-title">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
+          <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <CalendarClock className="h-4 w-4 text-intelligence" aria-hidden="true" />
             NEXT {forecast.horizon_days} DAYS · {isLiability ? 'OUTSTANDING' : 'BALANCE'} PATH
           </p>
-          <h2 id="balance-path-title" className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+          <h2 id="balance-path-title" className="mt-1 text-xl font-semibold tracking-tight">
             Where this {balanceLabel} could land
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -1063,8 +1057,8 @@ export function BalancePathPanel({
         <>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
             <div className="rounded-lg bg-muted/55 p-4">
-              <p className="text-xs font-bold text-muted-foreground">Expected end</p>
-              <p className="money-value mt-1 text-xl font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Expected end</p>
+              <p className="money-value mt-1 text-xl font-semibold">
                 {forecast.expected_ending_balance == null
                   ? '—'
                   : formatCurrency(forecast.expected_ending_balance, forecast.currency)}
@@ -1074,8 +1068,8 @@ export function BalancePathPanel({
               </p>
             </div>
             <div className="rounded-lg bg-muted/55 p-4">
-              <p className="text-xs font-bold text-muted-foreground">Lowest expected</p>
-              <p className="money-value mt-1 text-xl font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Lowest expected</p>
+              <p className="money-value mt-1 text-xl font-semibold">
                 {forecast.lowest_expected_balance == null
                   ? '—'
                   : formatCurrency(forecast.lowest_expected_balance, forecast.currency)}
@@ -1087,10 +1081,8 @@ export function BalancePathPanel({
               </p>
             </div>
             <div className="rounded-lg bg-muted/55 p-4">
-              <p className="text-xs font-bold text-muted-foreground">Uncertainty</p>
-              <p className="mt-1 text-xl font-extrabold">
-                {Math.round(forecast.confidence * 100)}%
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">Uncertainty</p>
+              <p className="mt-1 text-xl font-semibold">{Math.round(forecast.confidence * 100)}%</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {forecast.data_sufficiency} evidence · {forecast.event_count} dated events
               </p>
@@ -1098,7 +1090,7 @@ export function BalancePathPanel({
           </div>
 
           {forecast.first_shortfall_date ? (
-            <p className="mt-4 rounded-lg bg-danger/10 px-4 py-3 text-sm font-bold leading-6 text-danger">
+            <p className="mt-4 rounded-lg bg-danger/10 px-4 py-3 text-sm font-semibold leading-6 text-danger">
               The lower band crosses below zero by {formatDate(forecast.first_shortfall_date)}.
               Review the dated outflows before treating flexible money as safe.
             </p>
@@ -1111,7 +1103,7 @@ export function BalancePathPanel({
                 className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="text-sm font-bold">{formatDate(point.date)}</p>
+                  <p className="text-sm font-semibold">{formatDate(point.date)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {point.event_count
                       ? `${point.event_count} dated event${point.event_count === 1 ? '' : 's'}`
@@ -1120,7 +1112,7 @@ export function BalancePathPanel({
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-                  <p className="money-value text-sm font-extrabold">
+                  <p className="money-value text-sm font-semibold">
                     {point.expected_balance == null
                       ? '—'
                       : formatCurrency(point.expected_balance, forecast.currency)}
@@ -1218,61 +1210,41 @@ function LiabilityWorkspace({
   });
 
   return (
-    <div className="space-y-7">
-      <FinancialHero>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(16rem,0.75fr)] lg:items-end">
-          <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              KNOWN MONTHLY DEBT PRESSURE
-            </p>
-            <p className="money-value mt-2 text-4xl font-extrabold tracking-[-0.06em] sm:text-5xl">
-              {formatCurrency(overview.known_monthly_debt, currency)}
-            </p>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Confirmed schedules and issuer-observed EMI components are separated below. PFIS does
-              not turn an EMI label into a guessed balance, rate, or completion date.
-            </p>
-          </div>
-          <dl className="divide-y divide-border/70 border-y border-border/70 text-sm">
-            <DebtSummaryLine
-              label="Confirmed schedules"
-              value={formatCurrency(overview.confirmed_monthly_debt, currency)}
-            />
-            <DebtSummaryLine
-              label="Observed card EMI"
-              value={formatCurrency(overview.observed_card_emi_monthly, currency)}
-              intelligence
-            />
-            <DebtSummaryLine
-              label="Next sourced due"
-              value={
-                overview.next_due_date && overview.next_due_amount
-                  ? `${formatCurrency(overview.next_due_amount, currency)} · ${formatDate(
-                      overview.next_due_date,
-                    )}`
-                  : 'Not known'
-              }
-            />
-          </dl>
-        </div>
-      </FinancialHero>
-
-      <section
-        className="overflow-hidden rounded-xl border border-border/70 bg-card"
-        aria-labelledby="liability-title"
-      >
-        <header className="border-b border-border/70 px-5 py-5 sm:px-7">
-          <p className="text-xs font-extrabold tracking-[0.08em] text-intelligence">
-            SOURCE → OBLIGATION TRACE
-          </p>
-          <h2 id="liability-title" className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
-            What the debt evidence actually says
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Observed facts, calculated totals, and missing schedule fields stay in one continuous
-            ledger.
-          </p>
-        </header>
+    <section className="space-y-4" aria-labelledby="liability-title">
+      <div>
+        <h2 id="liability-title" className="text-lg font-semibold tracking-tight">
+          Debts and EMIs
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Only complete schedules become Cash Plan commitments.
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 border-y border-border sm:grid-cols-4 sm:divide-x sm:divide-border">
+        <DebtSummaryLine
+          label="Monthly debt"
+          value={formatCurrency(overview.known_monthly_debt, currency)}
+          emphasis
+        />
+        <DebtSummaryLine
+          label="Confirmed schedules"
+          value={formatCurrency(overview.confirmed_monthly_debt, currency)}
+        />
+        <DebtSummaryLine
+          label="Observed card EMI"
+          value={formatCurrency(overview.observed_card_emi_monthly, currency)}
+        />
+        <DebtSummaryLine
+          label="Next sourced due"
+          value={
+            overview.next_due_date && overview.next_due_amount
+              ? `${formatCurrency(overview.next_due_amount, currency)} · ${formatDate(
+                  overview.next_due_date,
+                )}`
+              : 'Not known'
+          }
+        />
+      </dl>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {liabilities.length ? (
           <div>
             {liabilities.map((liability) => (
@@ -1280,190 +1252,172 @@ function LiabilityWorkspace({
             ))}
           </div>
         ) : (
-          <div className="p-5 sm:p-7">
-            <EmptyState
-              icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
-              title="No obligation evidence yet"
-              description="Import a supported card statement or add a sourced loan. EMI-labelled lines become evidence, never a guessed schedule."
-            />
-          </div>
+          <p className="px-4 py-5 text-sm text-muted-foreground sm:px-5">
+            No debts yet. Import a card statement or add a loan below.
+          </p>
         )}
-        <details className="border-t border-border/70 px-5 py-2 sm:px-7">
-          <summary className="focus-ring min-h-11 cursor-pointer rounded py-4 text-sm font-extrabold">
-            Add a sourced liability
-          </summary>
-          <form
-            className="mt-4 grid gap-4 sm:grid-cols-2"
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              if (
-                draft.label.trim() &&
-                Number(draft.outstanding_principal) > 0 &&
-                Number(draft.monthly_due) > 0
-              ) {
-                create.mutate();
-              }
-            }}
-          >
-            <Field label="Liability label" htmlFor="liability-label">
-              <Input
-                id="liability-label"
-                name="liability_label"
-                autoComplete="off"
-                value={draft.label}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, label: event.target.value }))
-                }
-                required
-              />
-            </Field>
-            <Field label="Product" htmlFor="liability-type">
-              <Select
-                id="liability-type"
-                name="liability_type"
-                autoComplete="off"
-                value={draft.liability_type}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    liability_type: event.target.value as Liability['liability_type'],
-                  }))
-                }
-              >
-                <option value="loan">Loan</option>
-                <option value="pay_later">Pay later</option>
-                <option value="card_emi">Card EMI</option>
-                <option value="credit_card">Credit card</option>
-              </Select>
-            </Field>
-            <Field label="Linked account (optional)" htmlFor="liability-account">
-              <Select
-                id="liability-account"
-                name="liability_account"
-                autoComplete="off"
-                value={draft.financial_account_id}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    financial_account_id: event.target.value,
-                  }))
-                }
-              >
-                <option value="">No linked account</option>
-                {liabilityAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.institution_name} · {account.masked_number}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Outstanding balance" htmlFor="liability-balance">
-              <Input
-                id="liability-balance"
-                name="liability_balance"
-                autoComplete="off"
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={draft.outstanding_principal}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    outstanding_principal: event.target.value,
-                  }))
-                }
-                required
-              />
-            </Field>
-            <Field label="Monthly due" htmlFor="liability-monthly">
-              <Input
-                id="liability-monthly"
-                name="liability_monthly_due"
-                autoComplete="off"
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={draft.monthly_due}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, monthly_due: event.target.value }))
-                }
-                required
-              />
-            </Field>
-            <Field label="Annual rate (optional)" htmlFor="liability-rate">
-              <Input
-                id="liability-rate"
-                name="liability_annual_rate"
-                autoComplete="off"
-                type="number"
-                min="0"
-                step="0.0001"
-                value={draft.interest_rate}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    interest_rate: event.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <Field label="Next due date (optional)" htmlFor="liability-date">
-              <Input
-                id="liability-date"
-                name="liability_next_due_date"
-                autoComplete="off"
-                type="date"
-                value={draft.next_due_date}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    next_due_date: event.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <div className="flex items-end">
-              <Button type="submit" disabled={create.isPending}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Save liability
-              </Button>
-            </div>
-            {create.error ? (
-              <p role="alert" className="text-sm font-bold text-danger sm:col-span-2">
-                {create.error.message}
-              </p>
-            ) : null}
-          </form>
-        </details>
-      </section>
-      <div className="flex items-start gap-3 border-l-2 border-intelligence/35 pl-4">
-        <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-intelligence" aria-hidden="true" />
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-          Only complete schedules create confirmed Cash Plan commitments. Observed card EMI amounts
-          explain the current statement but do not pretend to know the future.
-        </p>
       </div>
-    </div>
+      <Disclosure variant="panel" summary="Add a sourced liability">
+        <form
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            if (
+              draft.label.trim() &&
+              Number(draft.outstanding_principal) > 0 &&
+              Number(draft.monthly_due) > 0
+            ) {
+              create.mutate();
+            }
+          }}
+        >
+          <Field label="Liability label" htmlFor="liability-label">
+            <Input
+              id="liability-label"
+              name="liability_label"
+              autoComplete="off"
+              value={draft.label}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, label: event.target.value }))
+              }
+              required
+            />
+          </Field>
+          <Field label="Product" htmlFor="liability-type">
+            <Select
+              id="liability-type"
+              name="liability_type"
+              autoComplete="off"
+              value={draft.liability_type}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  liability_type: event.target.value as Liability['liability_type'],
+                }))
+              }
+            >
+              <option value="loan">Loan</option>
+              <option value="pay_later">Pay later</option>
+              <option value="card_emi">Card EMI</option>
+              <option value="credit_card">Credit card</option>
+            </Select>
+          </Field>
+          <Field label="Linked account (optional)" htmlFor="liability-account">
+            <Select
+              id="liability-account"
+              name="liability_account"
+              autoComplete="off"
+              value={draft.financial_account_id}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  financial_account_id: event.target.value,
+                }))
+              }
+            >
+              <option value="">No linked account</option>
+              {liabilityAccounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.institution_name} · {account.masked_number}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Outstanding balance" htmlFor="liability-balance">
+            <Input
+              id="liability-balance"
+              name="liability_balance"
+              autoComplete="off"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={draft.outstanding_principal}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  outstanding_principal: event.target.value,
+                }))
+              }
+              required
+            />
+          </Field>
+          <Field label="Monthly due" htmlFor="liability-monthly">
+            <Input
+              id="liability-monthly"
+              name="liability_monthly_due"
+              autoComplete="off"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={draft.monthly_due}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, monthly_due: event.target.value }))
+              }
+              required
+            />
+          </Field>
+          <Field label="Annual rate (optional)" htmlFor="liability-rate">
+            <Input
+              id="liability-rate"
+              name="liability_annual_rate"
+              autoComplete="off"
+              type="number"
+              min="0"
+              step="0.0001"
+              value={draft.interest_rate}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  interest_rate: event.target.value,
+                }))
+              }
+            />
+          </Field>
+          <Field label="Next due date (optional)" htmlFor="liability-date">
+            <Input
+              id="liability-date"
+              name="liability_next_due_date"
+              autoComplete="off"
+              type="date"
+              value={draft.next_due_date}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  next_due_date: event.target.value,
+                }))
+              }
+            />
+          </Field>
+          <div className="flex items-end">
+            <Button type="submit" disabled={create.isPending}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Save liability
+            </Button>
+          </div>
+          {create.error ? (
+            <p role="alert" className="text-sm font-semibold text-danger sm:col-span-2">
+              {create.error.message}
+            </p>
+          ) : null}
+        </form>
+      </Disclosure>
+    </section>
   );
 }
 
 function DebtSummaryLine({
   label,
   value,
-  intelligence = false,
+  emphasis = false,
 }: {
   label: string;
   value: string;
-  intelligence?: boolean;
+  emphasis?: boolean;
 }) {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-4 py-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd
-        className={`money-value text-right font-extrabold ${
-          intelligence ? 'text-intelligence' : ''
-        }`}
-      >
+    <div className="py-3 pr-4 sm:px-4 sm:first:pl-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={`money-value mt-1 font-semibold ${emphasis ? 'text-xl' : 'text-sm'}`}>
         {value}
       </dd>
     </div>
@@ -1477,9 +1431,7 @@ function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; c
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-extrabold tracking-[-0.02em]">
-              {liability.label}
-            </h3>
+            <h3 className="truncate text-base font-semibold tracking-tight">{liability.label}</h3>
             <Badge variant={liability.complete_schedule ? 'success' : 'info'}>
               {liability.complete_schedule
                 ? 'Schedule confirmed'
@@ -1499,10 +1451,10 @@ function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; c
           </p>
         </div>
         <div className="lg:text-right">
-          <p className="text-xs font-extrabold tracking-[0.07em] text-muted-foreground">
-            {observed ? 'LATEST OBSERVED INSTALMENT' : 'MONTHLY DUE'}
+          <p className="text-xs font-semibold text-muted-foreground">
+            {observed ? 'Latest observed instalment' : 'Monthly due'}
           </p>
-          <p className="money-value mt-1 text-2xl font-extrabold tracking-[-0.04em]">
+          <p className="money-value mt-1 text-2xl font-semibold tracking-tight">
             {liability.monthly_due ? formatCurrency(liability.monthly_due, currency) : 'Not known'}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -1571,7 +1523,7 @@ function LiabilityEvidenceRow({ liability, currency }: { liability: Liability; c
       </div>
 
       <details className="mt-4 border-l-2 border-intelligence/35 pl-4">
-        <summary className="focus-ring min-h-11 cursor-pointer rounded py-3 text-sm font-extrabold">
+        <summary className="focus-ring min-h-11 cursor-pointer rounded py-3 text-sm font-semibold">
           Inspect source and schedule limits
         </summary>
         <p className="pb-3 text-sm leading-6 text-muted-foreground">
@@ -1603,10 +1555,8 @@ function EvidenceAmount({
 }) {
   return (
     <div className="min-w-0 border-border/70 px-3 py-3 even:border-l sm:border-l sm:first:border-l-0">
-      <p className="text-[0.68rem] font-extrabold tracking-[0.07em] text-muted-foreground">
-        {label.toUpperCase()}
-      </p>
-      <p className="money-value mt-1 truncate text-sm font-extrabold">
+      <p className="text-[0.68rem] font-semibold text-muted-foreground">{label.toUpperCase()}</p>
+      <p className="money-value mt-1 truncate text-sm font-semibold">
         {value !== null && value !== undefined ? formatCurrency(value, currency) : 'Unknown'}
       </p>
     </div>
@@ -1654,7 +1604,7 @@ function ConfirmedSchedule({ liability, currency }: { liability: Liability; curr
 
   return (
     <details className="mt-4 rounded-lg border border-border/70 p-4">
-      <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+      <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
         Manage confirmed schedule ({liability.remaining_installments ?? 0} remaining)
       </summary>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
@@ -1669,7 +1619,7 @@ function ConfirmedSchedule({ liability, currency }: { liability: Liability; curr
           >
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-bold">{formatDate(item.due_date)}</p>
+                <p className="text-sm font-semibold">{formatDate(item.due_date)}</p>
                 <Badge
                   variant={
                     item.status === 'paid'
@@ -1767,7 +1717,7 @@ function ScheduleConfirmation({ liability }: { liability: Liability }) {
 
   return (
     <details className="mb-4 rounded-lg border border-border/70 bg-background/40 p-4">
-      <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+      <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
         Confirm complete instalment schedule
       </summary>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -1861,7 +1811,7 @@ function ScheduleConfirmation({ liability }: { liability: Liability }) {
           </Button>
         </div>
         {mutation.error ? (
-          <p role="alert" className="text-sm font-bold text-danger">
+          <p role="alert" className="text-sm font-semibold text-danger">
             {mutation.error.message}
           </p>
         ) : null}

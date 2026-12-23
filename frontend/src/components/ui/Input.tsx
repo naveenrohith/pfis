@@ -34,7 +34,11 @@ Select.displayName = 'Select';
 
 export const Label = forwardRef<HTMLLabelElement, React.LabelHTMLAttributes<HTMLLabelElement>>(
   ({ className, ...props }, ref) => (
-    <label ref={ref} className={cn('text-sm font-bold text-foreground', className)} {...props} />
+    <label
+      ref={ref}
+      className={cn('text-sm font-medium text-foreground', className)}
+      {...props}
+    />
   ),
 );
 Label.displayName = 'Label';

@@ -33,7 +33,7 @@ export function SelectField({
         if (typeof nextValue === 'string') onValueChange(nextValue);
       }}
     >
-      <BaseSelect.Label className="mb-1.5 block text-sm font-bold text-foreground">
+      <BaseSelect.Label className="mb-1.5 block text-sm font-medium text-foreground">
         {label}
       </BaseSelect.Label>
       <BaseSelect.Trigger

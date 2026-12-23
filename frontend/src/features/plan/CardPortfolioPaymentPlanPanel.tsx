@@ -80,7 +80,7 @@ function strategyAmount(
 
 function StrategyStatus({ strategy }: { strategy: CardPortfolioPaymentPlanStrategy }) {
   return (
-    <span className={`text-xs font-extrabold ${statusTone(strategy.status)}`}>
+    <span className={`text-xs font-semibold ${statusTone(strategy.status)}`}>
       {strategyStatusCopy[strategy.status]}
     </span>
   );
@@ -120,10 +120,8 @@ export function CardPortfolioPaymentPlanPanel({
         aria-labelledby="portfolio-payment-plan-title"
         role="alert"
       >
-        <p className="text-xs font-extrabold tracking-[0.08em] text-warning">
-          PAYMENT PLAN COMPASS
-        </p>
-        <h2 id="portfolio-payment-plan-title" className="mt-1 text-lg font-extrabold">
+        <p className="text-xs font-semibold text-warning">Payment plan compass</p>
+        <h2 id="portfolio-payment-plan-title" className="mt-1 text-lg font-semibold">
           Payment comparison needs a refresh
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -153,27 +151,25 @@ export function CardPortfolioPaymentPlanPanel({
             <WalletCards className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              PAYMENT PLAN COMPASS
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Payment plan compass</p>
             <h2
               id="portfolio-payment-plan-title"
-              className="mt-1 text-xl font-extrabold tracking-[-0.03em]"
+              className="mt-1 text-xl font-semibold tracking-tight"
             >
               Minimum due or total due?
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{copy.detail}</p>
           </div>
         </div>
-        <p className={`shrink-0 text-xs font-extrabold ${copy.tone}`}>
+        <p className={`shrink-0 text-xs font-semibold ${copy.tone}`}>
           {copy.label} / {Math.round(plan.confidence * 100)}% confidence / {formatDate(plan.as_of)}
         </p>
       </div>
 
       <dl className="mt-5 grid gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 sm:grid-cols-3">
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-bold text-muted-foreground">Minimum due target</dt>
-          <dd className="money-value mt-1 text-lg font-extrabold">
+          <dt className="text-xs font-semibold text-muted-foreground">Minimum due target</dt>
+          <dd className="money-value mt-1 text-lg font-semibold">
             {strategyAmount(minimum, 'issuer_payment_target_total', currency)}
           </dd>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -181,8 +177,8 @@ export function CardPortfolioPaymentPlanPanel({
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-bold text-muted-foreground">Total due target</dt>
-          <dd className="money-value mt-1 text-lg font-extrabold">
+          <dt className="text-xs font-semibold text-muted-foreground">Total due target</dt>
+          <dd className="money-value mt-1 text-lg font-semibold">
             {strategyAmount(total, 'issuer_payment_target_total', currency)}
           </dd>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -190,8 +186,8 @@ export function CardPortfolioPaymentPlanPanel({
           </p>
         </div>
         <div className="bg-card px-4 py-3.5">
-          <dt className="text-xs font-bold text-muted-foreground">Funding paths</dt>
-          <dd className="mt-1 text-sm font-extrabold">
+          <dt className="text-xs font-semibold text-muted-foreground">Funding paths</dt>
+          <dd className="mt-1 text-sm font-semibold">
             {total.cards_with_funding_path} of {plan.card_count} cards mapped
           </dd>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -208,7 +204,7 @@ export function CardPortfolioPaymentPlanPanel({
           aria-label="Payment plan comparison"
         >
           <caption className="sr-only">Minimum due and total due payment scenarios</caption>
-          <thead className="border-b border-border/65 text-xs font-extrabold text-muted-foreground">
+          <thead className="border-b border-border/65 text-xs font-semibold text-muted-foreground">
             <tr>
               <th scope="col" className="px-4 py-3">
                 Plan
@@ -230,16 +226,16 @@ export function CardPortfolioPaymentPlanPanel({
           <tbody className="divide-y divide-border/65">
             {[minimum, total].map((strategy) => (
               <tr key={strategy.strategy}>
-                <th scope="row" className="px-4 py-3 font-extrabold">
+                <th scope="row" className="px-4 py-3 font-semibold">
                   {strategy.strategy === 'minimum_due' ? 'Minimum due' : 'Total due'}
                 </th>
-                <td className="money-value px-4 py-3 font-extrabold">
+                <td className="money-value px-4 py-3 font-semibold">
                   {strategyAmount(strategy, 'issuer_payment_target_total', currency)}
                 </td>
-                <td className="money-value px-4 py-3 font-extrabold">
+                <td className="money-value px-4 py-3 font-semibold">
                   {strategyAmount(strategy, 'additional_payment_total', currency)}
                 </td>
-                <td className="px-4 py-3 text-xs font-bold">
+                <td className="px-4 py-3 text-xs font-semibold">
                   {strategy.cards_covered_on_lower_band} covered / {strategy.cards_at_risk} at risk
                 </td>
                 <td className="px-4 py-3">
@@ -264,10 +260,8 @@ export function CardPortfolioPaymentPlanPanel({
               )}
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                TOTAL-DUE DECISION
-              </p>
-              <p className="mt-1 text-sm font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Total-due decision</p>
+              <p className="mt-1 text-sm font-semibold">
                 {total.effective_payment_total == null
                   ? strategyStatusCopy[total.status]
                   : `${formatCurrency(total.effective_payment_total, currency)} planned in total`}
@@ -286,10 +280,8 @@ export function CardPortfolioPaymentPlanPanel({
               <Banknote className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                FUNDING EVIDENCE
-              </p>
-              <p className="mt-1 text-sm font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Funding evidence</p>
+              <p className="mt-1 text-sm font-semibold">
                 {paths.length
                   ? `${paths.length} shared funding path${paths.length === 1 ? '' : 's'}`
                   : 'No mapped funding path'}
@@ -317,7 +309,7 @@ export function CardPortfolioPaymentPlanPanel({
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <h3 className="truncate text-sm font-extrabold">{path.funding_account_label}</h3>
+                  <h3 className="truncate text-sm font-semibold">{path.funding_account_label}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {pathStatusLabel(path)} / {path.cards_covered_on_lower_band} covered /{' '}
                     {path.cards_at_risk} at risk
@@ -326,22 +318,22 @@ export function CardPortfolioPaymentPlanPanel({
               </div>
               <div className="grid shrink-0 grid-cols-2 gap-x-5 gap-y-2 text-right sm:grid-cols-3">
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground">Lowest lower band</p>
-                  <p className="money-value mt-0.5 text-xs font-extrabold">
+                  <p className="text-xs font-semibold text-muted-foreground">Lowest lower band</p>
+                  <p className="money-value mt-0.5 text-xs font-semibold">
                     {amount(path.lowest_lower_band_balance_after, currency)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground">Cash gap</p>
-                  <p className="money-value mt-0.5 text-xs font-extrabold">
+                  <p className="text-xs font-semibold text-muted-foreground">Cash gap</p>
+                  <p className="money-value mt-0.5 text-xs font-semibold">
                     {path.lower_band_cash_gap
                       ? formatCurrency(path.lower_band_cash_gap, currency)
                       : 'None'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground">Shortfall date</p>
-                  <p className="mt-0.5 text-xs font-extrabold">
+                  <p className="text-xs font-semibold text-muted-foreground">Shortfall date</p>
+                  <p className="mt-0.5 text-xs font-semibold">
                     {path.first_lower_band_shortfall_date
                       ? formatDate(path.first_lower_band_shortfall_date)
                       : 'None'}
@@ -354,7 +346,7 @@ export function CardPortfolioPaymentPlanPanel({
       ) : null}
 
       <details className="group mt-4 rounded-lg border border-border/65 bg-card/55">
-        <summary className="focus-ring flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-extrabold [&::-webkit-details-marker]:hidden">
+        <summary className="focus-ring flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             Review per-card payment evidence
@@ -367,7 +359,7 @@ export function CardPortfolioPaymentPlanPanel({
             aria-label="Per-card payment evidence"
           >
             <caption className="sr-only">Per-card dues, funding account, and runway status</caption>
-            <thead className="border-b border-border/65 text-xs font-extrabold text-muted-foreground">
+            <thead className="border-b border-border/65 text-xs font-semibold text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3">
                   Card
@@ -389,20 +381,20 @@ export function CardPortfolioPaymentPlanPanel({
             <tbody className="divide-y divide-border/65">
               {cards.map((card) => (
                 <tr key={card.financial_account_id}>
-                  <th scope="row" className="px-4 py-3 font-extrabold">
+                  <th scope="row" className="px-4 py-3 font-semibold">
                     {card.label}
                   </th>
-                  <td className="px-4 py-3 text-xs font-bold">
+                  <td className="px-4 py-3 text-xs font-semibold">
                     {card.due_date ? formatDate(card.due_date) : 'Not available'}
                   </td>
-                  <td className="money-value px-4 py-3 text-xs font-extrabold">
+                  <td className="money-value px-4 py-3 text-xs font-semibold">
                     {amount(card.minimum_due, card.currency)} /{' '}
                     {amount(card.total_due, card.currency)}
                   </td>
-                  <td className="px-4 py-3 text-xs font-bold">
+                  <td className="px-4 py-3 text-xs font-semibold">
                     {card.funding_account_label ?? 'Not selected'}
                   </td>
-                  <td className="px-4 py-3 text-xs font-extrabold">
+                  <td className="px-4 py-3 text-xs font-semibold">
                     {runwayStatusCopy[card.runway_status]}
                   </td>
                 </tr>

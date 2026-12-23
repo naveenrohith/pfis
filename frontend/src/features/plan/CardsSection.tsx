@@ -9,10 +9,10 @@ import {
   Landmark,
   ReceiptText,
   RotateCcw,
-  ShieldCheck,
 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FinancialHero, LedgerRow, PageIntro } from '@/components/system';
+import { LedgerRow, PageIntro } from '@/components/system';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Label, Select } from '@/components/ui/Input';
@@ -254,7 +254,7 @@ function CalendarEventRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span className="block min-w-0 truncate text-sm font-extrabold tracking-[-0.015em]">
+            <span className="block min-w-0 truncate text-sm font-semibold tracking-tight">
               {event.label}
             </span>
             <time className="money-value shrink-0 text-sm" dateTime={event.event_date}>
@@ -290,7 +290,7 @@ function CalendarEventRow({
           {progress ? (
             <span className="mt-3 block rounded-lg bg-muted/45 p-3 text-xs text-muted-foreground">
               {progress.status === 'insufficient' ? (
-                <span className="block font-bold text-warning">
+                <span className="block font-semibold text-warning">
                   Insufficient: {progress.reason ?? 'progress evidence is not ready.'}
                 </span>
               ) : (
@@ -391,13 +391,13 @@ function StatementAmount({
       {operator ? (
         <span
           aria-hidden="true"
-          className="absolute -left-2.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-muted text-xs font-extrabold text-muted-foreground sm:grid"
+          className="absolute -left-2.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground sm:grid"
         >
           {operator === 'minus' ? '−' : operator === 'plus' ? '+' : '='}
         </span>
       ) : null}
-      <p className="text-xs font-bold leading-5 text-muted-foreground">{label}</p>
-      <p className="money-value mt-1 text-base font-extrabold">
+      <p className="text-xs font-semibold leading-5 text-muted-foreground">{label}</p>
+      <p className="money-value mt-1 text-base font-semibold">
         {value == null ? '—' : formatCurrency(value, currency)}
       </p>
     </div>
@@ -427,10 +427,8 @@ function CardStatementProjectionPanel({
             <CalendarDays className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              NEXT STATEMENT FORECAST
-            </p>
-            <h2 id="next-statement-forecast" className="mt-1 text-lg font-extrabold">
+            <p className="text-xs font-semibold text-muted-foreground">Next statement forecast</p>
+            <h2 id="next-statement-forecast" className="mt-1 text-lg font-semibold">
               {copy.title}
             </h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">{copy.detail}</p>
@@ -468,12 +466,10 @@ function CardStatementProjectionPanel({
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              NEXT STATEMENT FORECAST
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Next statement forecast</p>
             <h2
               id="next-statement-forecast"
-              className="money-value mt-1 text-2xl font-extrabold tracking-[-0.035em] sm:text-3xl"
+              className="money-value mt-1 text-2xl font-semibold tracking-tight sm:text-3xl"
             >
               {projection.projected_balance == null
                 ? 'Projection unavailable'
@@ -487,33 +483,33 @@ function CardStatementProjectionPanel({
               . Pace-based estimate, not an issuer amount.
             </p>
           </div>
-          <span className={`text-sm font-extrabold ${targetCopy.tone}`}>{targetCopy.label}</span>
+          <span className={`text-sm font-semibold ${targetCopy.tone}`}>{targetCopy.label}</span>
         </div>
         <dl className="mt-4 grid gap-3 border-t border-border/65 pt-4 sm:grid-cols-3 sm:divide-x sm:divide-border/65">
           <div className="sm:pr-4">
-            <dt className="text-xs font-bold text-muted-foreground">Estimated range</dt>
-            <dd className="money-value mt-1 text-sm font-extrabold">
+            <dt className="text-xs font-semibold text-muted-foreground">Estimated range</dt>
+            <dd className="money-value mt-1 text-sm font-semibold">
               {projection.range_low == null || projection.range_high == null
                 ? 'Unavailable'
                 : `${formatCurrency(projection.range_low, currency)}–${formatCurrency(projection.range_high, currency)}`}
             </dd>
           </div>
           <div className="sm:px-4">
-            <dt className="text-xs font-bold text-muted-foreground">Projected utilization</dt>
-            <dd className="money-value mt-1 text-sm font-extrabold">
+            <dt className="text-xs font-semibold text-muted-foreground">Projected utilization</dt>
+            <dd className="money-value mt-1 text-sm font-semibold">
               {projection.projected_utilization_pct == null
                 ? 'Unavailable'
                 : `${projection.projected_utilization_pct.toFixed(1)}%`}
             </dd>
           </div>
           <div className="sm:pl-4">
-            <dt className="text-xs font-bold text-muted-foreground">Confidence</dt>
-            <dd className="money-value mt-1 text-sm font-extrabold">
+            <dt className="text-xs font-semibold text-muted-foreground">Confidence</dt>
+            <dd className="money-value mt-1 text-sm font-semibold">
               {Math.round(projection.confidence * 100)}%
             </dd>
           </div>
         </dl>
-        <p className="mt-4 text-sm font-bold leading-6">
+        <p className="mt-4 text-sm font-semibold leading-6">
           {projectionActionCopy[projection.next_state]}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -530,13 +526,8 @@ function CardStatementProjectionPanel({
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.55fr)] lg:items-start">
         <div>
-          <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-            NEXT STATEMENT FORECAST
-          </p>
-          <h2
-            id="next-statement-forecast"
-            className="mt-1 text-xl font-extrabold tracking-[-0.03em]"
-          >
+          <p className="text-xs font-semibold text-muted-foreground">Next statement forecast</p>
+          <h2 id="next-statement-forecast" className="mt-1 text-xl font-semibold tracking-tight">
             {projection.projected_balance == null
               ? 'Projection unavailable'
               : formatCurrency(projection.projected_balance, currency)}
@@ -581,10 +572,10 @@ function CardStatementProjectionPanel({
               aria-label="Recurring charge candidates"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                  PREDICTABLE CARD CHARGES
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Predictable card charges
                 </p>
-                <p className="text-xs font-bold text-muted-foreground">Estimate only</p>
+                <p className="text-xs font-semibold text-muted-foreground">Estimate only</p>
               </div>
               <ul className="mt-2 space-y-2">
                 {projection.recurring_charge_candidates.slice(0, 4).map((candidate) => (
@@ -593,7 +584,7 @@ function CardStatementProjectionPanel({
                     className="flex items-start justify-between gap-3 text-sm"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate font-bold">{candidate.merchant}</span>
+                      <span className="block truncate font-semibold">{candidate.merchant}</span>
                       <span className="block text-xs text-muted-foreground">
                         {candidate.expected_date_low !== candidate.expected_date_high
                           ? `Expected ${formatDate(candidate.expected_date_low)}–${formatDate(candidate.expected_date_high)}`
@@ -602,7 +593,7 @@ function CardStatementProjectionPanel({
                         {Math.round(candidate.confidence * 100)}% confidence
                       </span>
                     </span>
-                    <span className="money-value shrink-0 font-extrabold">
+                    <span className="money-value shrink-0 font-semibold">
                       {candidate.expected_amount_low !== candidate.expected_amount ||
                       candidate.expected_amount_high !== candidate.expected_amount
                         ? `${formatCurrency(candidate.expected_amount_low, currency)}–${formatCurrency(candidate.expected_amount_high, currency)}`
@@ -622,24 +613,24 @@ function CardStatementProjectionPanel({
           ) : null}
           <dl className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg bg-card/80 p-3">
-              <dt className="text-xs font-bold text-muted-foreground">Uncertainty range</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Uncertainty range</dt>
+              <dd className="money-value mt-1 text-sm font-semibold">
                 {projection.range_low == null || projection.range_high == null
                   ? 'Unavailable'
                   : `${formatCurrency(projection.range_low, currency)} - ${formatCurrency(projection.range_high, currency)}`}
               </dd>
             </div>
             <div className="rounded-lg bg-card/80 p-3">
-              <dt className="text-xs font-bold text-muted-foreground">Projected utilisation</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Projected utilisation</dt>
+              <dd className="money-value mt-1 text-sm font-semibold">
                 {projection.projected_utilization_pct == null
                   ? 'Unavailable'
                   : `${projection.projected_utilization_pct.toFixed(1)}%`}
               </dd>
             </div>
             <div className="rounded-lg bg-card/80 p-3">
-              <dt className="text-xs font-bold text-muted-foreground">Confidence</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Confidence</dt>
+              <dd className="money-value mt-1 text-sm font-semibold">
                 {Math.round(projection.confidence * 100)}%
               </dd>
             </div>
@@ -649,27 +640,25 @@ function CardStatementProjectionPanel({
             aria-label="Utilization target runway"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                UTILIZATION TARGET RUNWAY
+              <p className="text-xs font-semibold text-muted-foreground">
+                Utilization target runway
               </p>
-              <p className={`text-xs font-extrabold ${targetCopy.tone}`}>{targetCopy.label}</p>
+              <p className={`text-xs font-semibold ${targetCopy.tone}`}>{targetCopy.label}</p>
             </div>
-            <p className="mt-1 text-sm font-bold leading-6">{targetRunwayDetail}</p>
+            <p className="mt-1 text-sm font-semibold leading-6">{targetRunwayDetail}</p>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{targetBreachDetail}</p>
           </div>
         </div>
         <aside className="rounded-lg bg-card/85 p-4" aria-label="Forecast evidence and next action">
-          <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-            RECOMMENDED NEXT STATE
-          </p>
-          <p className="mt-2 text-sm font-extrabold leading-6">
+          <p className="text-xs font-semibold text-muted-foreground">Recommended next state</p>
+          <p className="mt-2 text-sm font-semibold leading-6">
             {projectionActionCopy[projection.next_state]}
           </p>
           <dl className="mt-4 space-y-3 border-t border-border/65 pt-4">
             {projection.evidence.map((item) => (
               <div key={item.label}>
-                <dt className="text-xs font-bold text-muted-foreground">{item.label}</dt>
-                <dd className="mt-0.5 text-sm font-extrabold">{item.value}</dd>
+                <dt className="text-xs font-semibold text-muted-foreground">{item.label}</dt>
+                <dd className="mt-0.5 text-sm font-semibold">{item.value}</dd>
               </div>
             ))}
           </dl>
@@ -688,7 +677,7 @@ function OutcomeBadge({ outcome }: { outcome: CardStatementLine['review_outcome'
         : 'bg-muted text-muted-foreground';
   return (
     <span
-      className={`inline-flex min-h-6 items-center rounded-full px-2 text-xs font-bold ${className}`}
+      className={`inline-flex min-h-6 items-center rounded-full px-2 text-xs font-semibold ${className}`}
     >
       {outcomeLabels[outcome]}
     </span>
@@ -739,28 +728,26 @@ function CardRefundTrackerPanel({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                REFUND LIFECYCLE
-              </p>
-              <h3 id="refund-tracker-title" className="mt-1 text-base font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Refund lifecycle</p>
+              <h3 id="refund-tracker-title" className="mt-1 text-base font-semibold">
                 Refund tracker
               </h3>
             </div>
-            <span className={`text-xs font-extrabold ${copy.tone}`}>{copy.label}</span>
+            <span className={`text-xs font-semibold ${copy.tone}`}>{copy.label}</span>
           </div>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">{pendingDetail}</p>
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
             <div className="rounded-md bg-card/75 p-3">
-              <dt className="text-xs font-bold text-muted-foreground">Pending credit</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Pending credit</dt>
+              <dd className="money-value mt-1 text-sm font-semibold">
                 {tracker.pending_amount > 0
                   ? formatCurrency(tracker.pending_amount, currency)
                   : 'None identified'}
               </dd>
             </div>
             <div className="rounded-md bg-card/75 p-3">
-              <dt className="text-xs font-bold text-muted-foreground">Posted, last 90 days</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">Posted, last 90 days</dt>
+              <dd className="money-value mt-1 text-sm font-semibold">
                 {tracker.posted_amount_90d > 0
                   ? formatCurrency(tracker.posted_amount_90d, currency)
                   : 'None identified'}
@@ -804,7 +791,7 @@ function DueRunwayBadge({ status }: { status: CardDueRunway['status'] }) {
         : 'bg-intelligence/12 text-intelligence';
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full px-2.5 text-xs font-bold ${className}`}
+      className={`inline-flex min-h-7 items-center rounded-full px-2.5 text-xs font-semibold ${className}`}
     >
       {dueRunwayStatusLabel(status)}
     </span>
@@ -825,10 +812,8 @@ function CardDueRunwayPanel({ runway, isLoading }: { runway?: CardDueRunway; isL
             <CreditCard className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              PAYMENT RUNWAY
-            </p>
-            <h2 id="card-due-runway" className="mt-1 text-lg font-extrabold">
+            <p className="text-xs font-semibold text-muted-foreground">Payment runway</p>
+            <h2 id="card-due-runway" className="mt-1 text-lg font-semibold">
               Checking the funding path…
             </h2>
           </div>
@@ -855,10 +840,8 @@ function CardDueRunwayPanel({ runway, isLoading }: { runway?: CardDueRunway; isL
             <CreditCard className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              PAYMENT RUNWAY
-            </p>
-            <h2 id="card-due-runway" className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+            <p className="text-xs font-semibold text-muted-foreground">Payment runway</p>
+            <h2 id="card-due-runway" className="mt-1 text-xl font-semibold tracking-tight">
               Fund the issuer due from a known bank path
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -872,8 +855,8 @@ function CardDueRunwayPanel({ runway, isLoading }: { runway?: CardDueRunway; isL
 
       <div className="mt-5 grid gap-3 border-y border-border/65 py-4 sm:grid-cols-3">
         <div>
-          <p className="text-xs font-bold text-muted-foreground">Issuer total due</p>
-          <p className="money-value mt-1 text-2xl font-extrabold">
+          <p className="text-xs font-semibold text-muted-foreground">Issuer total due</p>
+          <p className="money-value mt-1 text-2xl font-semibold">
             {runwayMoney(runway.total_due, runway.currency)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -883,15 +866,15 @@ function CardDueRunwayPanel({ runway, isLoading }: { runway?: CardDueRunway; isL
           </p>
         </div>
         <div>
-          <p className="text-xs font-bold text-muted-foreground">Payment timing</p>
-          <p className="mt-1 text-base font-extrabold">{dueLabel}</p>
+          <p className="text-xs font-semibold text-muted-foreground">Payment timing</p>
+          <p className="mt-1 text-base font-semibold">{dueLabel}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {runway.due_date ? formatDate(runway.due_date) : 'Import an issuer statement'}
           </p>
         </div>
         <div>
-          <p className="text-xs font-bold text-muted-foreground">Funding account</p>
-          <p className="mt-1 truncate text-base font-extrabold">
+          <p className="text-xs font-semibold text-muted-foreground">Funding account</p>
+          <p className="mt-1 truncate text-base font-semibold">
             {runway.funding_account_label ?? 'Not selected'}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -907,14 +890,14 @@ function CardDueRunwayPanel({ runway, isLoading }: { runway?: CardDueRunway; isL
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg bg-muted/55 p-3">
               <p className="text-xs text-muted-foreground">Cash before due</p>
-              <p className="money-value mt-1 text-lg font-extrabold">
+              <p className="money-value mt-1 text-lg font-semibold">
                 {runwayMoney(runway.funding_balance_before_due_low, runway.currency)}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">lower forecast band</p>
             </div>
             <div className="rounded-lg bg-muted/55 p-3">
               <p className="text-xs text-muted-foreground">After total due</p>
-              <p className="money-value mt-1 text-lg font-extrabold">
+              <p className="money-value mt-1 text-lg font-semibold">
                 {runwayMoney(runway.expected_balance_after_total_due, runway.currency)}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">expected funding balance</p>
@@ -922,7 +905,7 @@ function CardDueRunwayPanel({ runway, isLoading }: { runway?: CardDueRunway; isL
             <div className="rounded-lg bg-muted/55 p-3">
               <p className="text-xs text-muted-foreground">Conservative gap</p>
               <p
-                className={`money-value mt-1 text-lg font-extrabold ${runway.lower_band_cash_gap ? 'text-warning' : 'text-success'}`}
+                className={`money-value mt-1 text-lg font-semibold ${runway.lower_band_cash_gap ? 'text-warning' : 'text-success'}`}
               >
                 {runway.lower_band_cash_gap
                   ? formatCurrency(runway.lower_band_cash_gap, runway.currency)
@@ -939,7 +922,7 @@ function CardDueRunwayPanel({ runway, isLoading }: { runway?: CardDueRunway; isL
         </>
       ) : (
         <div className="mt-4 rounded-lg bg-muted/55 p-4 text-sm leading-6 text-muted-foreground">
-          <p className="font-extrabold text-foreground">{dueRunwayStatusLabel(runway.status)}</p>
+          <p className="font-semibold text-foreground">{dueRunwayStatusLabel(runway.status)}</p>
           <p className="mt-1">
             {runway.status === 'needs_statement'
               ? 'Import or confirm the latest issuer statement to establish total due and due date.'
@@ -969,8 +952,8 @@ function EmiEvidenceRow({ plan, currency }: { plan: CardEmiPlan; currency: strin
       <summary className="focus-ring grid min-h-16 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded py-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-extrabold">{plan.merchant}</span>
-            <span className="bg-intelligence/12 rounded-full px-2 py-0.5 text-xs font-bold text-intelligence">
+            <span className="truncate font-semibold">{plan.merchant}</span>
+            <span className="bg-intelligence/12 rounded-full px-2 py-0.5 text-xs font-semibold text-intelligence">
               {plan.status}
             </span>
           </span>
@@ -982,15 +965,15 @@ function EmiEvidenceRow({ plan, currency }: { plan: CardEmiPlan; currency: strin
           </span>
         </span>
         <span className="text-right">
-          <span className="money-value block font-extrabold">
+          <span className="money-value block font-semibold">
             {formatCurrency(plan.latest_installment_amount, currency)}
           </span>
           <span className="text-xs text-muted-foreground">latest principal + charges</span>
         </span>
       </summary>
       <div className="pb-5">
-        <p className="text-xs font-extrabold tracking-[0.07em] text-muted-foreground">
-          LATEST STATEMENT ANATOMY
+        <p className="text-xs font-semibold text-muted-foreground">
+          Latest statement anatomy
           {plan.latest_statement_date ? ` · ${formatDate(plan.latest_statement_date)}` : ''}
         </p>
         <dl className="mt-2 grid grid-cols-2 border-y border-border/65 sm:grid-cols-4">
@@ -1004,8 +987,8 @@ function EmiEvidenceRow({ plan, currency }: { plan: CardEmiPlan; currency: strin
               key={String(label)}
               className="border-border/65 px-3 py-3 even:border-l sm:border-l sm:first:border-l-0"
             >
-              <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+              <dd className="money-value mt-1 text-sm font-semibold">
                 {value == null ? '—' : formatCurrency(Number(value), currency)}
               </dd>
             </div>
@@ -1049,7 +1032,7 @@ function EmiEvidenceRow({ plan, currency }: { plan: CardEmiPlan; currency: strin
               className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-2 text-sm"
             >
               <span className="min-w-0">
-                <span className="block font-bold">
+                <span className="block font-semibold">
                   {component.component_kind.replace(/^emi_/, '').replaceAll('_', ' ')}
                   {component.installment_number
                     ? ` · instalment ${component.installment_number}`
@@ -1059,7 +1042,7 @@ function EmiEvidenceRow({ plan, currency }: { plan: CardEmiPlan; currency: strin
                   {formatDate(component.transaction_date)} · {component.description}
                 </span>
               </span>
-              <span className="money-value whitespace-nowrap font-extrabold">
+              <span className="money-value whitespace-nowrap font-semibold">
                 {formatCurrency(component.amount, currency)}
               </span>
             </div>
@@ -1367,9 +1350,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
         aria-label="Card context"
       >
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <span className="px-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-            Card
-          </span>
+          <span className="px-2 text-xs font-semibold text-muted-foreground">Card</span>
           {cards.map((item) => (
             <button
               type="button"
@@ -1378,7 +1359,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 navigateCard(item.id, 'now');
               }}
               aria-pressed={item.id === cardId}
-              className={`focus-ring min-h-10 rounded-md px-3 text-sm font-bold transition-colors ${
+              className={`focus-ring min-h-10 rounded-md px-3 text-sm font-semibold transition-colors ${
                 item.id === cardId
                   ? 'bg-secondary text-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -1389,7 +1370,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 px-2 pb-1 sm:pb-0">
-          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-muted-foreground">
+          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-muted-foreground">
             {providerObserved ? 'Observed' : 'Estimated'}
           </span>
           <Button
@@ -1452,7 +1433,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
             />
           </div>
           {savePosition.error ? (
-            <p role="alert" className="text-sm font-bold text-danger">
+            <p role="alert" className="text-sm font-semibold text-danger">
               {savePosition.error.message}
             </p>
           ) : null}
@@ -1472,73 +1453,79 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
         </form>
       </Dialog>
 
-      <FinancialHero className="bg-intelligence/10">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] lg:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-intelligence" aria-hidden="true" />
-              STATEMENT AMOUNT DUE
-            </div>
-            <p className="money-value mt-3 text-4xl font-extrabold tracking-[-0.06em] sm:text-5xl">
-              {card.total_due == null
-                ? 'No statement imported'
-                : formatCurrency(card.total_due, card.currency)}
-            </p>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              {card.due_date
-                ? `Due by ${formatDate(card.due_date)} · Statement amount`
-                : 'Import a supported statement to see due dates, limits, and reconciled coverage.'}
-            </p>
+      <section
+        aria-label="Card summary"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
+      >
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Statement amount due</p>
+            {card.total_due == null ? (
+              <>
+                <p className="mt-1 text-lg font-semibold">No statement yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Import a statement to see the due date, limit and coverage.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="money-value mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
+                  {formatCurrency(card.total_due, card.currency)}
+                </p>
+                {card.due_date ? (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Due {formatDate(card.due_date)}
+                  </p>
+                ) : null}
+              </>
+            )}
             <div
-              className="mt-5 border-t border-border/70 pt-4"
+              className="mt-5 border-t border-border pt-4"
               aria-live="polite"
               aria-label="Estimated current card position"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <div>
-                  <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {providerObserved
-                      ? 'CURRENT POSITION · PROVIDER OBSERVED'
-                      : 'CURRENT POSITION · ESTIMATE'}
+                      ? 'Current outstanding · provider observed'
+                      : 'Current outstanding · estimate'}
                   </p>
-                  <p className="mt-1 text-sm font-extrabold">{balanceStatusLabel(card)}</p>
+                  <p className="mt-0.5 text-sm font-medium">{balanceStatusLabel(card)}</p>
                 </div>
-                <p className="money-value text-2xl font-extrabold tracking-[-0.04em]">
+                <p className="money-value text-xl font-semibold tracking-tight">
                   {providerOutstanding == null && card.estimated_current_balance == null
-                    ? 'Balance unavailable'
+                    ? 'Unavailable'
                     : formatCurrency(
                         providerOutstanding ?? card.estimated_current_balance!,
                         card.currency,
                       )}
                 </p>
               </div>
-              <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
-                {observedProof}
-                {(card.pending_increase ?? 0) > 0 || (card.pending_decrease ?? 0) > 0
-                  ? ` Pending activity of ${formatCurrency((card.pending_increase ?? 0) + (card.pending_decrease ?? 0), card.currency)} is shown separately.`
-                  : ''}
-                {card.coverage_status === 'overdue'
-                  ? ' Provider refresh overdue. This balance may be out of date.'
-                  : card.coverage_complete === false
-                    ? ' Incomplete provider history. Verify this balance before relying on it.'
-                    : ''}
-              </p>
-              {card.billed_total_due != null || card.provider_current_outstanding != null ? (
-                <details className="mt-4 border-t border-border/65 pt-4">
-                  <summary className="focus-ring cursor-pointer rounded text-xs font-extrabold text-muted-foreground hover:text-foreground">
-                    Show position evidence
-                  </summary>
-                  <div className="space-y-4 pt-3">
+              {card.coverage_status === 'overdue' || card.coverage_complete === false ? (
+                <p className="mt-2 text-sm text-warning">
+                  {card.coverage_status === 'overdue'
+                    ? 'Provider refresh overdue. This balance may be out of date.'
+                    : 'Incomplete provider history. Verify this balance before relying on it.'}
+                </p>
+              ) : null}
+              <Disclosure summary="Show position evidence" className="mt-2">
+                <div className="space-y-4">
+                  <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                    {observedProof}
+                    {(card.pending_increase ?? 0) > 0 || (card.pending_decrease ?? 0) > 0
+                      ? ` Pending activity of ${formatCurrency((card.pending_increase ?? 0) + (card.pending_decrease ?? 0), card.currency)} is shown separately.`
+                      : ''}
+                  </p>
+                  <div className="space-y-4">
                     {card.billed_total_due != null ? (
                       <dl
                         className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                         aria-label="Current outstanding proof"
                       >
                         <div>
-                          <dt className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-                            Billed at statement
-                          </dt>
-                          <dd className="mt-1 text-sm font-extrabold">
+                          <dt className="text-xs text-muted-foreground">Billed at statement</dt>
+                          <dd className="mt-1 text-sm font-semibold">
                             {formatCurrency(card.billed_total_due, card.currency)}
                             {card.billed_total_due_as_of
                               ? ` · ${formatDate(card.billed_total_due_as_of)}`
@@ -1546,20 +1533,16 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-                            Paid since statement
-                          </dt>
-                          <dd className="mt-1 text-sm font-extrabold">
+                          <dt className="text-xs text-muted-foreground">Paid since statement</dt>
+                          <dd className="mt-1 text-sm font-semibold">
                             {card.paid_since_statement == null
                               ? '—'
                               : formatCurrency(card.paid_since_statement, card.currency)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-                            Net unbilled activity
-                          </dt>
-                          <dd className="mt-1 text-sm font-extrabold">
+                          <dt className="text-xs text-muted-foreground">Net unbilled activity</dt>
+                          <dd className="mt-1 text-sm font-semibold">
                             {card.unbilled_activity == null
                               ? '—'
                               : formatCurrency(card.unbilled_activity, card.currency)}
@@ -1573,38 +1556,30 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                         aria-label="Issuer card facts"
                       >
                         <div>
-                          <dt className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-                            Issuer outstanding
-                          </dt>
-                          <dd className="mt-1 text-sm font-extrabold">
+                          <dt className="text-xs text-muted-foreground">Issuer outstanding</dt>
+                          <dd className="mt-1 text-sm font-semibold">
                             {formatCurrency(card.provider_current_outstanding, card.currency)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-                            Issuer pending
-                          </dt>
-                          <dd className="mt-1 text-sm font-extrabold">
+                          <dt className="text-xs text-muted-foreground">Issuer pending</dt>
+                          <dd className="mt-1 text-sm font-semibold">
                             {card.provider_pending_amount == null
                               ? '—'
                               : formatCurrency(card.provider_pending_amount, card.currency)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-                            Available credit
-                          </dt>
-                          <dd className="mt-1 text-sm font-extrabold">
+                          <dt className="text-xs text-muted-foreground">Available credit</dt>
+                          <dd className="mt-1 text-sm font-semibold">
                             {card.provider_available_credit == null
                               ? '—'
                               : formatCurrency(card.provider_available_credit, card.currency)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-                            Issuer limit
-                          </dt>
-                          <dd className="mt-1 text-sm font-extrabold">
+                          <dt className="text-xs text-muted-foreground">Issuer limit</dt>
+                          <dd className="mt-1 text-sm font-semibold">
                             {card.provider_credit_limit == null
                               ? '—'
                               : formatCurrency(card.provider_credit_limit, card.currency)}
@@ -1613,34 +1588,34 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                       </dl>
                     ) : null}
                   </div>
-                </details>
-              ) : null}
+                </div>
+              </Disclosure>
             </div>
           </div>
-          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 border-t border-border/70 pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <dl className="grid grid-cols-2 content-start gap-x-5 gap-y-4 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
             <div>
-              <dt className="text-xs font-bold text-muted-foreground">Minimum due</dt>
-              <dd className="money-value mt-1 text-sm font-extrabold">
+              <dt className="text-xs text-muted-foreground">Minimum due</dt>
+              <dd className="money-value mt-1 text-sm font-medium">
                 {card.minimum_due == null ? '—' : formatCurrency(card.minimum_due, card.currency)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-bold text-muted-foreground">Statement date</dt>
-              <dd className="mt-1 text-sm font-extrabold">
+              <dt className="text-xs text-muted-foreground">Statement date</dt>
+              <dd className="mt-1 text-sm font-medium">
                 {card.statement_date ? formatDate(card.statement_date) : '—'}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-xs font-bold text-muted-foreground">Billing period</dt>
-              <dd className="mt-1 text-sm font-extrabold">
+              <dt className="text-xs text-muted-foreground">Billing period</dt>
+              <dd className="mt-1 text-sm font-medium">
                 {card.period_start && card.period_end
                   ? `${formatDate(card.period_start)} – ${formatDate(card.period_end)}`
                   : '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-bold text-muted-foreground">Utilization</dt>
-              <dd className="mt-1 text-sm font-extrabold">
+              <dt className="text-xs text-muted-foreground">Utilization</dt>
+              <dd className="mt-1 text-sm font-medium">
                 {card.estimated_utilization_pct == null && card.statement_utilization_pct == null
                   ? 'Not available'
                   : `${(card.estimated_utilization_pct ?? card.statement_utilization_pct!).toFixed(1)}%`}
@@ -1651,7 +1626,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
             </div>
           </dl>
         </div>
-      </FinancialHero>
+      </section>
 
       <Tabs
         ariaLabel="Card workspace views"
@@ -1725,13 +1700,8 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
           <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="statement-anatomy">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                  ISSUER CALCULATION
-                </p>
-                <h2
-                  id="statement-anatomy"
-                  className="mt-1 text-xl font-extrabold tracking-[-0.03em]"
-                >
+                <p className="text-xs font-semibold text-muted-foreground">Issuer calculation</p>
+                <h2 id="statement-anatomy" className="mt-1 text-xl font-semibold tracking-tight">
                   How this statement arrived at the due
                 </h2>
               </div>
@@ -1782,10 +1752,8 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                   <Landmark className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                    EMI EVIDENCE
-                  </p>
-                  <h2 id="emi-anatomy" className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+                  <p className="text-xs font-semibold text-muted-foreground">EMI evidence</p>
+                  <h2 id="emi-anatomy" className="mt-1 text-xl font-semibold tracking-tight">
                     Principal, interest, tax and fees—separated
                   </h2>
                   <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -1810,13 +1778,8 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
             <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="statement-coverage">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                    RECONCILIATION
-                  </p>
-                  <h2
-                    id="statement-coverage"
-                    className="mt-1 text-lg font-extrabold tracking-[-0.025em]"
-                  >
+                  <p className="text-xs font-semibold text-muted-foreground">Reconciliation</p>
+                  <h2 id="statement-coverage" className="mt-1 text-lg font-semibold tracking-tight">
                     {settledCount} of {coverageTotal} lines settled
                   </h2>
                 </div>
@@ -1842,7 +1805,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                   ['Ignored', card.coverage.ignored_by_rule],
                 ].map(([label, count]) => (
                   <div key={label} className="rounded-lg bg-muted/55 p-3">
-                    <p className="money-value text-lg font-extrabold">{count}</p>
+                    <p className="money-value text-lg font-semibold">{count}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
                   </div>
                 ))}
@@ -1854,10 +1817,8 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
             </section>
 
             <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="limit-snapshot">
-              <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                STATEMENT-DATE LIMITS
-              </p>
-              <h2 id="limit-snapshot" className="mt-1 text-lg font-extrabold tracking-[-0.025em]">
+              <p className="text-xs font-semibold text-muted-foreground">STATEMENT-Date limits</p>
+              <h2 id="limit-snapshot" className="mt-1 text-lg font-semibold tracking-tight">
                 {card.statement_utilization_pct == null
                   ? 'Utilisation unavailable'
                   : `${card.statement_utilization_pct.toFixed(1)}% utilised`}
@@ -1882,7 +1843,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
               <dl className="mt-5 space-y-3 text-sm">
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">Total credit limit</dt>
-                  <dd className="money-value font-extrabold">
+                  <dd className="money-value font-semibold">
                     {card.credit_limit == null
                       ? '—'
                       : formatCurrency(card.credit_limit, card.currency)}
@@ -1890,7 +1851,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">Available credit</dt>
-                  <dd className="money-value font-extrabold">
+                  <dd className="money-value font-semibold">
                     {card.available_credit_limit == null
                       ? '—'
                       : formatCurrency(card.available_credit_limit, card.currency)}
@@ -1898,7 +1859,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">Available cash</dt>
-                  <dd className="money-value font-extrabold">
+                  <dd className="money-value font-semibold">
                     {card.available_cash_limit == null
                       ? '—'
                       : formatCurrency(card.available_cash_limit, card.currency)}
@@ -1906,7 +1867,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">Estimated utilisation</dt>
-                  <dd className="money-value font-extrabold">
+                  <dd className="money-value font-semibold">
                     {card.estimated_utilization_pct == null
                       ? '—'
                       : `${card.estimated_utilization_pct.toFixed(1)}%`}
@@ -1918,7 +1879,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 uses the settled position and may differ from issuer holds or blocked EMI limit.
               </p>
               <details className="mt-4 border-t border-border/65 pt-4">
-                <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+                <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
                   Set a utilization and reward rule
                 </summary>
                 <form
@@ -2005,7 +1966,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                   <ReceiptText className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 id="statement-ledger" className="text-lg font-extrabold tracking-[-0.025em]">
+                  <h2 id="statement-ledger" className="text-lg font-semibold tracking-tight">
                     Latest statement ledger
                   </h2>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -2028,7 +1989,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                           </span>
                           <OutcomeBadge outcome={line.review_outcome} />
                         </div>
-                        <p className="mt-3 break-words text-sm font-extrabold leading-6">
+                        <p className="mt-3 break-words text-sm font-semibold leading-6">
                           {line.merchant_normalized || line.description}
                         </p>
                         {line.merchant_normalized &&
@@ -2043,7 +2004,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                             {statementEventLabel(line)}
                           </span>
                           <span
-                            className={`money-value text-sm font-extrabold ${
+                            className={`money-value text-sm font-semibold ${
                               reducesLiability ? 'text-success' : ''
                             }`}
                           >
@@ -2059,19 +2020,19 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                   <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-border/65 text-xs text-muted-foreground">
-                        <th scope="col" className="px-5 py-3 font-bold sm:px-6">
+                        <th scope="col" className="px-5 py-3 font-semibold sm:px-6">
                           Date
                         </th>
-                        <th scope="col" className="px-3 py-3 font-bold">
+                        <th scope="col" className="px-3 py-3 font-semibold">
                           Merchant / statement evidence
                         </th>
-                        <th scope="col" className="px-3 py-3 font-bold">
+                        <th scope="col" className="px-3 py-3 font-semibold">
                           Event
                         </th>
-                        <th scope="col" className="px-3 py-3 font-bold">
+                        <th scope="col" className="px-3 py-3 font-semibold">
                           Outcome
                         </th>
-                        <th scope="col" className="px-5 py-3 text-right font-bold sm:px-6">
+                        <th scope="col" className="px-5 py-3 text-right font-semibold sm:px-6">
                           Amount
                         </th>
                       </tr>
@@ -2086,7 +2047,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                               {formatDate(line.transaction_date)}
                             </td>
                             <td className="max-w-md px-3 py-4">
-                              <span className="block font-bold">
+                              <span className="block font-semibold">
                                 {line.merchant_normalized || line.description}
                               </span>
                               {line.merchant_normalized &&
@@ -2103,7 +2064,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                             <td className="px-3 py-4">
                               <OutcomeBadge outcome={line.review_outcome} />
                             </td>
-                            <td className="money-value whitespace-nowrap px-5 py-4 text-right font-extrabold sm:px-6">
+                            <td className="money-value whitespace-nowrap px-5 py-4 text-right font-semibold sm:px-6">
                               <span className={reducesLiability ? 'text-success' : undefined}>
                                 {reducesLiability ? '−' : '+'}
                                 {formatCurrency(line.amount, card.currency)}
@@ -2130,7 +2091,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                   <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 id="statement-history" className="text-lg font-extrabold tracking-[-0.025em]">
+                  <h2 id="statement-history" className="text-lg font-semibold tracking-tight">
                     Statement history
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -2145,7 +2106,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                     className="grid gap-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-6"
                   >
                     <div>
-                      <p className="font-extrabold">{formatDate(statement.statement_date)}</p>
+                      <p className="font-semibold">{formatDate(statement.statement_date)}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {statement.line_count} lines · {statement.needs_review_count} need review
                       </p>
@@ -2153,7 +2114,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                     <p className="text-xs text-muted-foreground">
                       {statement.due_date ? `Due ${formatDate(statement.due_date)}` : 'No due date'}
                     </p>
-                    <p className="money-value font-extrabold">
+                    <p className="money-value font-semibold">
                       {statement.total_due == null
                         ? '—'
                         : formatCurrency(statement.total_due, card.currency)}
@@ -2165,7 +2126,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
           ) : null}
 
           <section className="rounded-xl bg-card p-5 sm:p-6">
-            <h2 className="text-lg font-extrabold tracking-[-0.025em]">Activity centre</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Activity centre</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Deterministic checks from PFIS evidence. Review with your issuer; PFIS cannot block,
               reverse, or dispute card activity.
@@ -2189,7 +2150,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h3 className="font-extrabold tracking-[-0.015em]">{signal.title}</h3>
+                          <h3 className="font-semibold tracking-tight">{signal.title}</h3>
                           <span className="money-value text-sm">
                             {formatCurrency(signal.amount, card.currency)}
                           </span>
@@ -2226,10 +2187,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                   <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2
-                    id="card-calendar-title"
-                    className="text-lg font-extrabold tracking-[-0.025em]"
-                  >
+                  <h2 id="card-calendar-title" className="text-lg font-semibold tracking-tight">
                     Fees and milestones
                   </h2>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -2258,7 +2216,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 )}
               </div>
               <details className="mt-4 rounded-lg border border-border/70 p-4">
-                <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+                <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
                   {editingCalendarId
                     ? 'Edit fee or milestone reminder'
                     : 'Add a fee or milestone reminder'}
@@ -2505,7 +2463,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                     ) : null}
                   </div>
                   {saveCalendar.error || deleteCalendar.error ? (
-                    <p role="alert" className="text-sm font-bold text-danger">
+                    <p role="alert" className="text-sm font-semibold text-danger">
                       {(saveCalendar.error ?? deleteCalendar.error)?.message}
                     </p>
                   ) : null}
@@ -2551,13 +2509,8 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
               aria-labelledby="card-disputes-title"
             >
               <div>
-                <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                  USER-RECORDED CASES
-                </p>
-                <h2
-                  id="card-disputes-title"
-                  className="mt-1 text-lg font-extrabold tracking-[-0.025em]"
-                >
+                <p className="text-xs font-semibold text-muted-foreground">USER-Recorded cases</p>
+                <h2 id="card-disputes-title" className="mt-1 text-lg font-semibold tracking-tight">
                   Dispute tracker
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -2568,8 +2521,8 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 {(disputes.data ?? []).map((dispute) => (
                   <div key={dispute.id} className="py-4 first:pt-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="font-extrabold">{dispute.label}</p>
-                      <span className="money-value text-sm font-extrabold">
+                      <p className="font-semibold">{dispute.label}</p>
+                      <span className="money-value text-sm font-semibold">
                         {formatCurrency(dispute.amount, card.currency)}
                       </span>
                     </div>
@@ -2592,7 +2545,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                 ))}
               </div>
               <details className="mt-4 rounded-lg border border-border/70 p-4">
-                <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+                <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
                   Record an issuer dispute
                 </summary>
                 <form
@@ -2690,7 +2643,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
                     </Button>
                   </div>
                   {createDispute.error ? (
-                    <p role="alert" className="text-sm font-bold text-danger sm:col-span-2">
+                    <p role="alert" className="text-sm font-semibold text-danger sm:col-span-2">
                       {createDispute.error.message}
                     </p>
                   ) : null}
@@ -2704,7 +2657,7 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
       {cardView === 'pay' ? (
         <div className="space-y-6">
           <section className="rounded-xl bg-card p-5 sm:p-6">
-            <h2 className="text-lg font-extrabold tracking-[-0.025em]">
+            <h2 className="text-lg font-semibold tracking-tight">
               Payment intentions & manual records
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -2778,12 +2731,12 @@ export function CardsSection({ hideIntro = false }: { hideIntro?: boolean } = {}
               )}
             </div>
             {updatePayment.error ? (
-              <p role="alert" className="mt-3 text-sm font-bold text-danger">
+              <p role="alert" className="mt-3 text-sm font-semibold text-danger">
                 {updatePayment.error.message}
               </p>
             ) : null}
             <details className="mt-4 rounded-lg border border-border/70 p-4">
-              <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
+              <summary className="focus-ring cursor-pointer rounded text-sm font-semibold">
                 Plan a manual payment
               </summary>
               <form

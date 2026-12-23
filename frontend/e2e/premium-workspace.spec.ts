@@ -803,7 +803,7 @@ test('Cards visual baselines @visual', async ({ page }) => {
   });
 
   await page.getByRole('tab', { name: 'Evidence', exact: true }).click();
-  await expect(page.getByText('DAILY PATH TO STATEMENT CLOSE')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Daily path to statement close')).toBeVisible({ timeout: 20_000 });
   await expect(
     page.getByRole('heading', { name: 'Where this outstanding could land' }),
   ).toBeVisible();

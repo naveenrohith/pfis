@@ -64,7 +64,7 @@ export function MerchantIntelligenceSection({ embedded = false }: { embedded?: b
           <ShieldCheck className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h2 id="merchant-knowledge-title" className="text-pretty font-extrabold">
+          <h2 id="merchant-knowledge-title" className="text-pretty font-semibold">
             One evidence trail, from bank description to financial pattern
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -91,8 +91,8 @@ export function MerchantIntelligenceSection({ embedded = false }: { embedded?: b
         <section aria-labelledby="merchant-patterns-title">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-muted-foreground">Pattern ledger</p>
-              <h2 id="merchant-patterns-title" className="mt-1 text-xl font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Pattern ledger</p>
+              <h2 id="merchant-patterns-title" className="mt-1 text-xl font-semibold">
                 Merchant behavior this month
               </h2>
             </div>
@@ -104,7 +104,7 @@ export function MerchantIntelligenceSection({ embedded = false }: { embedded?: b
                 <CardContent className="grid h-full min-w-0 gap-4 p-4 sm:p-5">
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-extrabold">{merchant.name}</p>
+                      <p className="truncate font-semibold">{merchant.name}</p>
                       <p className="mt-1 truncate text-xs text-muted-foreground">
                         {merchant.category || 'Uncategorized'} · {merchant.transaction_count}{' '}
                         transactions
@@ -170,7 +170,7 @@ export function MerchantIntelligenceSection({ embedded = false }: { embedded?: b
             <Brain className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h2 id="learned-rules-title" className="font-extrabold">
+            <h2 id="learned-rules-title" className="font-semibold">
               Learned From Your Corrections
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -190,7 +190,7 @@ export function MerchantIntelligenceSection({ embedded = false }: { embedded?: b
                 className="grid min-w-0 gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">
+                  <p className="truncate text-sm font-semibold">
                     {rule.raw_descriptor} <span className="text-muted-foreground">→</span>{' '}
                     {rule.normalized_name}
                   </p>
@@ -230,7 +230,7 @@ export function MerchantIntelligenceSection({ embedded = false }: { embedded?: b
         description="Future imports will stop using this exact correction. Existing transactions keep their current values."
       >
         <div className="rounded-xl border border-warning/25 bg-warning/5 p-4 text-sm">
-          <p className="font-bold">{pendingRule?.descriptor}</p>
+          <p className="font-semibold">{pendingRule?.descriptor}</p>
           <p className="mt-1 text-muted-foreground">
             This only removes the private rule; it does not delete ledger evidence.
           </p>
@@ -260,7 +260,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 truncate font-bold tabular-nums" title={value}>
+      <dd className="mt-1 truncate font-semibold tabular-nums" title={value}>
         {value}
       </dd>
     </div>

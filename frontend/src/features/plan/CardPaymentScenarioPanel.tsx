@@ -44,12 +44,10 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
             <CreditCard className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              PAYMENT SCENARIOS
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Payment scenarios</p>
             <h2
               id="card-payment-scenarios-title"
-              className="mt-1 text-xl font-extrabold tracking-[-0.03em]"
+              className="mt-1 text-xl font-semibold tracking-tight"
             >
               Minimum due vs total due
             </h2>
@@ -59,9 +57,7 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
             </p>
           </div>
         </div>
-        <p className="shrink-0 text-xs font-extrabold text-muted-foreground">
-          READ-ONLY COMPARISON
-        </p>
+        <p className="shrink-0 text-xs font-semibold text-muted-foreground">Read-only comparison</p>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
@@ -88,25 +84,25 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
           <caption className="sr-only">Card payment scenario comparison</caption>
           <thead>
             <tr className="border-b border-border/65 text-xs text-muted-foreground">
-              <th scope="col" className="px-3 py-3 font-bold">
+              <th scope="col" className="px-3 py-3 font-semibold">
                 Strategy
               </th>
-              <th scope="col" className="px-3 py-3 font-bold">
+              <th scope="col" className="px-3 py-3 font-semibold">
                 Issuer target
               </th>
-              <th scope="col" className="px-3 py-3 font-bold">
+              <th scope="col" className="px-3 py-3 font-semibold">
                 Additional beyond planned
               </th>
-              <th scope="col" className="px-3 py-3 font-bold">
+              <th scope="col" className="px-3 py-3 font-semibold">
                 Effective cash leaving
               </th>
-              <th scope="col" className="px-3 py-3 font-bold">
+              <th scope="col" className="px-3 py-3 font-semibold">
                 Billed due remaining
               </th>
-              <th scope="col" className="px-3 py-3 font-bold">
+              <th scope="col" className="px-3 py-3 font-semibold">
                 Lower-band funding after
               </th>
-              <th scope="col" className="px-3 py-3 font-bold">
+              <th scope="col" className="px-3 py-3 font-semibold">
                 Coverage
               </th>
             </tr>
@@ -117,19 +113,19 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
               return (
                 <tr key={scenario.scenario} className="border-b border-border/45 last:border-0">
                   <th scope="row" className="px-3 py-3">
-                    <span className="block font-extrabold">{scenarioCopy[scenario.scenario]}</span>
+                    <span className="block font-semibold">{scenarioCopy[scenario.scenario]}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {money(scenario.planned_payment_applied, runway.currency)} credited from
                       intention
                     </span>
                   </th>
-                  <td className="money-value whitespace-nowrap px-3 py-3 font-extrabold">
+                  <td className="money-value whitespace-nowrap px-3 py-3 font-semibold">
                     {money(scenario.payment_amount, runway.currency)}
                   </td>
                   <td className="money-value whitespace-nowrap px-3 py-3">
                     {money(scenario.additional_payment_amount, runway.currency)}
                   </td>
-                  <td className="money-value whitespace-nowrap px-3 py-3 font-extrabold">
+                  <td className="money-value whitespace-nowrap px-3 py-3 font-semibold">
                     {money(scenario.effective_payment_amount, runway.currency)}
                   </td>
                   <td className="money-value whitespace-nowrap px-3 py-3">
@@ -145,7 +141,7 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
                       </span>
                     ) : null}
                   </td>
-                  <td className={`px-3 py-3 text-xs font-extrabold ${status.tone}`}>
+                  <td className={`px-3 py-3 text-xs font-semibold ${status.tone}`}>
                     {lowerBandSummary(scenario, runway.currency)}
                   </td>
                 </tr>
@@ -161,10 +157,10 @@ export function CardPaymentScenarioPanel({ runway }: { runway?: CardDueRunway })
           const StatusIcon = scenario.status === 'covered' ? ShieldCheck : AlertTriangle;
           return (
             <div key={`${scenario.scenario}-readout`} className="rounded-lg bg-muted/35 p-3">
-              <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {scenarioCopy[scenario.scenario].toUpperCase()} READOUT
               </p>
-              <p className={`mt-1 flex items-start gap-2 text-sm font-extrabold ${status.tone}`}>
+              <p className={`mt-1 flex items-start gap-2 text-sm font-semibold ${status.tone}`}>
                 <StatusIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 {status.label}
               </p>

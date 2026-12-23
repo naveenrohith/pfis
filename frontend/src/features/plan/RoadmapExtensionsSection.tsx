@@ -1,16 +1,8 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  CheckCircle2,
-  ChevronRight,
-  HeartPulse,
-  Home,
-  Receipt,
-  Scale,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
-import { FinancialHero, LedgerRow } from '@/components/system';
+import { CheckCircle2, Home, Receipt, Scale, ShieldCheck, Users } from 'lucide-react';
+import { LedgerRow } from '@/components/system';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input, Label, Select } from '@/components/ui/Input';
@@ -139,44 +131,42 @@ function ObligationsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <FinancialHero>
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1.25fr)_minmax(16rem,0.75fr)] md:items-end">
-          <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              CONFIRMED OBLIGATIONS
-            </p>
-            <p className="money-value mt-2 text-4xl font-extrabold tracking-[-0.06em] sm:text-5xl">
+      <div>
+        <dl className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-card">
+          <div className="p-4 sm:p-5">
+            <dt className="text-sm text-muted-foreground">Confirmed obligations</dt>
+            <dd className="money-value mt-1 text-2xl font-semibold tracking-tight">
               {formatCurrency(dueTotal, currency)}
-            </p>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              Due bills are explicit reminders. Only confirmed commitments affect the Cash Plan.
-            </p>
+            </dd>
           </div>
-          <dl className="grid grid-cols-2 gap-4 border-t border-border/70 pt-5 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-            <div>
-              <dt className="text-xs font-bold text-muted-foreground">Open bills</dt>
-              <dd className="money-value mt-1 text-xl font-extrabold">{dueBills.length}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-bold text-muted-foreground">Safety checks</dt>
-              <dd className="money-value mt-1 text-xl font-extrabold">
-                {completedHealth}/{checklistDefaults.length}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </FinancialHero>
+          <div className="p-4 sm:p-5">
+            <dt className="text-sm text-muted-foreground">Open bills</dt>
+            <dd className="money-value mt-1 text-2xl font-semibold tracking-tight">
+              {dueBills.length}
+            </dd>
+          </div>
+          <div className="p-4 sm:p-5">
+            <dt className="text-sm text-muted-foreground">Safety checks</dt>
+            <dd className="money-value mt-1 text-2xl font-semibold tracking-tight">
+              {completedHealth}/{checklistDefaults.length}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Only confirmed commitments affect the Cash Plan.
+        </p>
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(19rem,0.75fr)]">
-        <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="bill-ledger-title">
+        <section
+          className="rounded-xl border border-border bg-card p-5 sm:p-6"
+          aria-labelledby="bill-ledger-title"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="bill-ledger-title" className="text-lg font-extrabold tracking-[-0.025em]">
+              <h2 id="bill-ledger-title" className="text-lg font-semibold tracking-tight">
                 Bills and subscriptions
               </h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Record due, paid, or skipped status without inventing recurrence.
-              </p>
             </div>
             <Badge variant={dueBills.length ? 'warning' : 'success'}>
               {dueBills.length ? `${dueBills.length} open` : 'Up to date'}
@@ -195,8 +185,8 @@ function ObligationsWorkspace() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="font-extrabold">{bill.label}</h3>
-                        <span className="money-value text-sm font-extrabold">
+                        <h3 className="font-semibold">{bill.label}</h3>
+                        <span className="money-value text-sm font-semibold">
                           {formatCurrency(bill.amount, currency)}
                         </span>
                       </div>
@@ -229,16 +219,11 @@ function ObligationsWorkspace() {
                 </article>
               ))
             ) : (
-              <p className="rounded-lg bg-muted/55 p-4 text-sm text-muted-foreground">
-                No bills recorded yet.
-              </p>
+              <p className="text-sm text-muted-foreground">No bills yet. Add one below.</p>
             )}
           </div>
-          <details className="mt-5 rounded-lg border border-border/70 p-4">
-            <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
-              Add a confirmed bill
-            </summary>
-            <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={submitBill}>
+          <Disclosure variant="panel" summary="Add a confirmed bill" className="mt-5">
+            <form className="grid gap-4 sm:grid-cols-2" onSubmit={submitBill}>
               <Field label="Bill label" htmlFor="bill-label">
                 <Input
                   id="bill-label"
@@ -302,23 +287,19 @@ function ObligationsWorkspace() {
               </div>
               <InlineError error={mutationError(createBill.error)} />
             </form>
-          </details>
+          </Disclosure>
         </section>
 
-        <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="health-check-title">
-          <div className="flex items-start gap-3">
-            <span className="bg-success/12 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-success">
-              <HeartPulse className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="health-check-title" className="text-lg font-extrabold tracking-[-0.025em]">
-                Financial safety checklist
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                User-confirmed status only; PFIS does not infer coverage.
-              </p>
-            </div>
-          </div>
+        <section
+          className="rounded-xl border border-border bg-card p-5 sm:p-6"
+          aria-labelledby="health-check-title"
+        >
+          <h2 id="health-check-title" className="text-lg font-semibold tracking-tight">
+            Financial safety checklist
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You mark these. PFIS doesn’t infer coverage.
+          </p>
           <ul className="mt-4 divide-y divide-border/65">
             {checklistDefaults.map((definition) => {
               const saved = health.data?.find((item) => item.item_type === definition.item_type);
@@ -340,7 +321,7 @@ function ObligationsWorkspace() {
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <div className="min-w-0">
-                    <p className="text-sm font-extrabold">{definition.label}</p>
+                    <p className="text-sm font-semibold">{definition.label}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{statusLabel[status]}</p>
                   </div>
                 </li>
@@ -350,18 +331,12 @@ function ObligationsWorkspace() {
         </section>
       </div>
 
-      <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="payoff-title">
+      <Disclosure variant="panel" summary="Compare debt payoff strategies" id="payoff-title">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              OPTIONAL ANALYSIS
-            </p>
-            <h2 id="payoff-title" className="mt-1 text-lg font-extrabold tracking-[-0.025em]">
-              Deterministic payoff comparison
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Compare highest-interest-first with smallest-balance-first using only explicit
-              balances, rates, and minimums.
+            <p className="text-sm text-muted-foreground">
+              Highest interest first vs smallest balance first, using only explicit balances, rates
+              and minimums.
             </p>
             <div className="mt-4 max-w-xs">
               <Field label="Monthly debt budget" htmlFor="payoff-budget">
@@ -401,13 +376,13 @@ function ObligationsWorkspace() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {payoff.data.scenarios.map((scenario) => (
-                  <article key={scenario.method} className="rounded-lg bg-muted/55 p-4">
-                    <p className="text-xs font-extrabold tracking-[0.06em] text-muted-foreground">
+                  <article key={scenario.method} className="rounded-lg border border-border p-4">
+                    <p className="text-xs font-semibold text-muted-foreground">
                       {scenario.method === 'highest_interest_first'
-                        ? 'HIGHEST INTEREST FIRST'
-                        : 'SMALLEST BALANCE FIRST'}
+                        ? 'Highest interest first'
+                        : 'Smallest balance first'}
                     </p>
-                    <p className="money-value mt-2 text-2xl font-extrabold">
+                    <p className="money-value mt-2 text-2xl font-semibold">
                       {scenario.estimated_months ?? '—'} months
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -425,7 +400,7 @@ function ObligationsWorkspace() {
             )}
           </div>
         </div>
-      </section>
+      </Disclosure>
     </div>
   );
 }
@@ -607,7 +582,7 @@ function HouseholdWorkspace() {
         <span className="bg-intelligence/12 grid h-11 w-11 place-items-center rounded-lg text-intelligence">
           <Home className="h-5 w-5" aria-hidden="true" />
         </span>
-        <h2 className="mt-4 text-xl font-extrabold tracking-[-0.03em]">
+        <h2 className="mt-4 text-xl font-semibold tracking-tight">
           Start a privacy-safe household
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -642,26 +617,23 @@ function HouseholdWorkspace() {
 
   return (
     <div className="space-y-6">
-      <FinancialHero className="bg-intelligence/10">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)] lg:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              <Users className="h-4 w-4 text-intelligence" aria-hidden="true" />
-              SHARED ANNOTATIONS ONLY
-            </div>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em]">{selected?.name}</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              Private financial evidence is never shared. Settlements are records of intent or
-              completion; PFIS does not move money.
-            </p>
-          </div>
-          <dl className="grid grid-cols-3 gap-3 border-t border-border/70 pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-            <Metric label="Members" value={selected?.member_count ?? 0} />
-            <Metric label="Expenses" value={selected?.expense_count ?? 0} />
-            <Metric label="Open" value={selected?.open_settlement_count ?? 0} />
-          </dl>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Shared annotations only
+          </p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight">{selected?.name}</h2>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+            Private financial evidence is never shared. PFIS doesn’t move money.
+          </p>
         </div>
-      </FinancialHero>
+        <dl className="flex shrink-0 gap-6">
+          <Metric label="Members" value={selected?.member_count ?? 0} />
+          <Metric label="Expenses" value={selected?.expense_count ?? 0} />
+          <Metric label="Open" value={selected?.open_settlement_count ?? 0} />
+        </dl>
+      </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Households">
         {(households.data ?? []).map((household) => (
@@ -670,7 +642,7 @@ function HouseholdWorkspace() {
             type="button"
             aria-pressed={household.id === householdId}
             onClick={() => setSelectedId(household.id)}
-            className="focus-ring min-h-11 shrink-0 rounded-lg border border-border px-3 text-sm font-bold hover:bg-muted"
+            className="focus-ring min-h-11 shrink-0 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-muted"
           >
             {household.name}
           </button>
@@ -678,12 +650,15 @@ function HouseholdWorkspace() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)]">
-        <section className="rounded-xl bg-card p-5 sm:p-6" aria-labelledby="shared-expenses-title">
-          <h2 id="shared-expenses-title" className="text-lg font-extrabold tracking-[-0.025em]">
+        <section
+          className="rounded-xl border border-border bg-card p-5 sm:p-6"
+          aria-labelledby="shared-expenses-title"
+        >
+          <h2 id="shared-expenses-title" className="text-lg font-semibold tracking-tight">
             Shared expense annotations
           </h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Equal splits are stored independently from every member’s private ledger.
+          <p className="mt-1 text-sm text-muted-foreground">
+            Equal splits, stored apart from each member’s private ledger.
           </p>
           <div className="mt-4">
             {(expenses.data ?? []).length ? (
@@ -701,18 +676,13 @@ function HouseholdWorkspace() {
                 />
               ))
             ) : (
-              <p className="rounded-lg bg-muted/55 p-4 text-sm text-muted-foreground">
-                No shared annotations yet.
-              </p>
+              <p className="text-sm text-muted-foreground">No shared annotations yet.</p>
             )}
           </div>
           {canEdit ? (
-            <details className="mt-5 rounded-lg border border-border/70 p-4">
-              <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
-                Add an equal-split expense
-              </summary>
+            <Disclosure variant="panel" summary="Add an equal-split expense" className="mt-5">
               <form
-                className="mt-4 grid gap-4 sm:grid-cols-2"
+                className="grid gap-4 sm:grid-cols-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (
@@ -792,24 +762,26 @@ function HouseholdWorkspace() {
                 </div>
                 <InlineError error={mutationError(createExpense.error)} />
               </form>
-            </details>
+            </Disclosure>
           ) : (
-            <p className="mt-5 rounded-lg bg-muted/55 p-4 text-sm text-muted-foreground">
-              Viewer access is read-only. Ask the household owner for member access to add
-              annotations or settlements.
+            <p className="mt-5 text-sm text-muted-foreground">
+              Viewer access is read-only. Ask the owner for member access.
             </p>
           )}
         </section>
 
         <aside className="space-y-6">
-          <section className="rounded-xl bg-card p-5" aria-labelledby="members-title">
-            <h2 id="members-title" className="font-extrabold">
+          <section
+            className="rounded-xl border border-border bg-card p-5"
+            aria-labelledby="members-title"
+          >
+            <h2 id="members-title" className="font-semibold">
               Membership
             </h2>
             <ul className="mt-3 divide-y divide-border/65">
               {participants.map((member) => (
                 <li key={member.id} className="flex items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
                     {memberLabel(member)}
                   </span>
                   {isOwner && member.role !== 'owner' ? (
@@ -896,15 +868,18 @@ function HouseholdWorkspace() {
             ) : null}
           </section>
 
-          <section className="rounded-xl bg-card p-5" aria-labelledby="settlements-title">
-            <h2 id="settlements-title" className="font-extrabold">
+          <section
+            className="rounded-xl border border-border bg-card p-5"
+            aria-labelledby="settlements-title"
+          >
+            <h2 id="settlements-title" className="font-semibold">
               Settlements
             </h2>
             <div className="mt-3 divide-y divide-border/65">
               {(settlements.data ?? []).map((settlement) => (
                 <div key={settlement.id} className="py-3">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="money-value text-sm font-extrabold">
+                    <p className="money-value text-sm font-semibold">
                       {formatCurrency(settlement.amount, settlement.currency)}
                     </p>
                     <Badge
@@ -948,12 +923,9 @@ function HouseholdWorkspace() {
             </div>
             <InlineError error={mutationError(updateSettlement.error)} />
             {canEdit && participants.length >= 2 ? (
-              <details className="mt-4 border-t border-border/65 pt-4">
-                <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold">
-                  Plan settlement
-                </summary>
+              <Disclosure summary="Plan settlement" className="mt-4 border-t border-border pt-3">
                 <form
-                  className="mt-4 space-y-3"
+                  className="space-y-3"
                   onSubmit={(event) => {
                     event.preventDefault();
                     if (
@@ -1028,7 +1000,7 @@ function HouseholdWorkspace() {
                   </Button>
                   <InlineError error={mutationError(createSettlement.error)} />
                 </form>
-              </details>
+              </Disclosure>
             ) : canEdit ? (
               <p className="mt-4 text-xs leading-5 text-muted-foreground">
                 Add another household member to create settlements.
@@ -1038,60 +1010,49 @@ function HouseholdWorkspace() {
         </aside>
       </div>
 
-      <section className="rounded-xl border border-border/70 bg-card/60 p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-            <div>
-              <h2 className="font-extrabold">Privacy and deletion boundary</h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Members receive annotation-only visibility. Removing a member revokes access but
-                retains shared history. Owners can delete a household only after planned settlements
-                are recorded or cancelled; private ledgers are never deleted.
-              </p>
+      <section
+        className="rounded-xl border border-border bg-card p-5"
+        aria-labelledby="household-privacy-title"
+      >
+        <h2 id="household-privacy-title" className="font-semibold">
+          Privacy and deletion
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Removing a member revokes access but keeps shared history. Private ledgers are never
+          deleted.
+        </p>
+        {isOwner ? (
+          <Disclosure summary="Delete household" className="mt-3">
+            <div className="max-w-sm space-y-3">
+              <Field label={`Type “${selected?.name}” to confirm`} htmlFor="delete-household">
+                <Input
+                  id="delete-household"
+                  value={deleteConfirmation}
+                  autoComplete="off"
+                  onChange={(event) => setDeleteConfirmation(event.target.value)}
+                />
+              </Field>
+              {selected?.open_settlement_count ? (
+                <p className="text-sm text-muted-foreground">
+                  Record or cancel all planned settlements first.
+                </p>
+              ) : null}
+              <Button
+                className="w-full"
+                variant="danger"
+                disabled={
+                  deleteHousehold.isPending ||
+                  Boolean(selected?.open_settlement_count) ||
+                  deleteConfirmation !== selected?.name
+                }
+                onClick={() => deleteHousehold.mutate()}
+              >
+                Permanently delete shared records
+              </Button>
+              <InlineError error={mutationError(deleteHousehold.error)} />
             </div>
-          </div>
-          {isOwner ? (
-            <details className="w-full shrink-0 lg:ml-auto lg:max-w-xs">
-              <summary className="focus-ring cursor-pointer rounded text-sm font-extrabold text-danger">
-                Delete household
-              </summary>
-              <div className="mt-3 rounded-lg border border-danger/25 bg-danger/5 p-3">
-                <Field label={`Type “${selected?.name}” to confirm`} htmlFor="delete-household">
-                  <Input
-                    id="delete-household"
-                    value={deleteConfirmation}
-                    autoComplete="off"
-                    onChange={(event) => setDeleteConfirmation(event.target.value)}
-                  />
-                </Field>
-                {selected?.open_settlement_count ? (
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    Record or cancel all planned settlements before deletion.
-                  </p>
-                ) : null}
-                <Button
-                  className="mt-3 w-full"
-                  variant="danger"
-                  disabled={
-                    deleteHousehold.isPending ||
-                    Boolean(selected?.open_settlement_count) ||
-                    deleteConfirmation !== selected?.name
-                  }
-                  onClick={() => deleteHousehold.mutate()}
-                >
-                  Permanently delete shared records
-                </Button>
-                <InlineError error={mutationError(deleteHousehold.error)} />
-              </div>
-            </details>
-          ) : (
-            <ChevronRight
-              className="ml-auto hidden h-4 w-4 text-muted-foreground sm:block"
-              aria-hidden="true"
-            />
-          )}
-        </div>
+          </Disclosure>
+        ) : null}
       </section>
     </div>
   );
@@ -1116,7 +1077,7 @@ function Field({
 
 function InlineError({ error }: { error: string | null }) {
   return error ? (
-    <p role="alert" className="text-sm font-bold text-danger sm:col-span-2">
+    <p role="alert" className="text-sm font-semibold text-danger sm:col-span-2">
       {error}
     </p>
   ) : null;
@@ -1125,8 +1086,8 @@ function InlineError({ error }: { error: string | null }) {
 function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
-      <dd className="money-value mt-1 text-lg font-extrabold">{value}</dd>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="money-value mt-1 text-lg font-semibold">{value}</dd>
     </div>
   );
 }

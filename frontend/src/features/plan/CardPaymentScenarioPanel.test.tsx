@@ -77,7 +77,7 @@ describe('CardPaymentScenarioPanel', () => {
   it('compares minimum and total due against the conservative funding path', () => {
     render(<CardPaymentScenarioPanel runway={runway} />);
 
-    expect(screen.getByText('PAYMENT SCENARIOS')).toBeInTheDocument();
+    expect(screen.getByText('Payment scenarios')).toBeInTheDocument();
     expect(screen.getByText('Minimum due vs total due')).toBeInTheDocument();
     expect(
       screen.getByRole('table', { name: 'Card payment scenario comparison' }),

@@ -34,10 +34,8 @@ export function ProductBoundaryCard() {
               <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-intelligence">
-                Product boundary
-              </p>
-              <h2 className="mt-1 text-lg font-extrabold tracking-[-0.025em]">Source register</h2>
+              <p className="text-xs font-semibold text-intelligence">Product boundary</p>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight">Source register</h2>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
                 Narrow source support is labelled so a best-effort parse never looks like a verified
                 institution guarantee.
@@ -55,7 +53,7 @@ export function ProductBoundaryCard() {
               key={source.key}
               className="grid gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(10rem,.8fr)_auto_minmax(0,1.5fr)_minmax(0,1.3fr)] sm:items-start sm:gap-4"
             >
-              <h3 className="text-sm font-bold">{source.label}</h3>
+              <h3 className="text-sm font-semibold">{source.label}</h3>
               <div>
                 <Badge variant={statusVariants[source.status]}>{statusLabels[source.status]}</Badge>
               </div>

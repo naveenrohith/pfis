@@ -257,7 +257,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
         <div className="flex items-start gap-3">
           <Mail className="mt-1 h-5 w-5 text-intelligence" aria-hidden="true" />
           <div>
-            <h2 id="gmail-statement-title" className="text-lg font-extrabold">
+            <h2 id="gmail-statement-title" className="text-lg font-semibold">
               From Gmail
             </h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -266,7 +266,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
           </div>
         </div>
         <div className="mt-5 rounded-lg border border-dashed border-border p-4 text-sm leading-6">
-          <p className="font-bold">
+          <p className="font-semibold">
             {needsReconnect ? 'Gmail needs to be reconnected.' : 'Gmail is not connected.'}
           </p>
           <p className="mt-1 text-muted-foreground">
@@ -289,7 +289,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
         <div className="flex items-start gap-3">
           <Mail className="mt-1 h-5 w-5 text-intelligence" aria-hidden="true" />
           <div>
-            <h2 id="gmail-statement-title" className="text-lg font-extrabold">
+            <h2 id="gmail-statement-title" className="text-lg font-semibold">
               Find a statement in Gmail
             </h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -353,7 +353,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-3 text-sm font-bold text-danger">
+        <p role="alert" className="mt-3 text-sm font-semibold text-danger">
           {error}
         </p>
       ) : null}
@@ -371,9 +371,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
             >
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-extrabold">
-                    {candidate.filename}
-                  </span>
+                  <span className="block truncate text-sm font-semibold">{candidate.filename}</span>
                   <span className="mt-1 block truncate text-xs text-muted-foreground">
                     {candidate.sender} · {candidate.subject}
                   </span>
@@ -411,7 +409,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
           <div className="flex items-start gap-2">
             <FileSearch className="mt-0.5 h-4 w-4 text-intelligence" aria-hidden="true" />
             <div>
-              <p className="text-sm font-extrabold">{selected.filename}</p>
+              <p className="text-sm font-semibold">{selected.filename}</p>
               <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
                 {isDetecting
                   ? 'Reading attachment…'
@@ -423,7 +421,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
           </div>
           {detection?.detection?.analysis ? (
             <div className="mt-4 space-y-2" aria-label="Statement preview">
-              <p className="text-sm font-bold">
+              <p className="text-sm font-semibold">
                 {detection.detection.analysis.row_count} detected rows ·{' '}
                 {detection.detection.analysis.status.replace('_', ' ')}
               </p>
@@ -479,7 +477,7 @@ export function GmailStatementPicker({ userId, accounts, onImported }: Props) {
           ) : null}
           {detection?.status === 'detected' &&
           detection.detection?.support_status !== 'supported' ? (
-            <p role="status" className="mt-4 text-sm font-bold text-warning">
+            <p role="status" className="mt-4 text-sm font-semibold text-warning">
               PFIS recognized this statement family, but this layout remains read-only until
               reviewed.
             </p>

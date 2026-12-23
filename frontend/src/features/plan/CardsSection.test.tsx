@@ -389,7 +389,7 @@ describe('CardsSection activity centre', () => {
         {
           id: 'line-1',
           transaction_date: '2026-01-22',
-          description: 'DE-IDENTIFIED MERCHANT',
+          description: 'DE-Identified merchant',
           amount: 500,
           transaction_type: 'debit',
           card_event: 'purchase',
@@ -485,7 +485,7 @@ describe('CardsSection activity centre', () => {
                 transaction_date: '2026-02-01',
                 amount: 42000,
                 direction: 'spend',
-                merchant: 'DE-IDENTIFIED MERCHANT',
+                merchant: 'DE-Identified merchant',
                 source_kind: 'statement',
                 source_identifier: 'line-1',
               },
@@ -593,16 +593,16 @@ describe('CardsSection activity centre', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Now' }));
     expect(screen.getAllByText('Provider-observed · fresh')).not.toHaveLength(0);
-    expect(screen.getByText('NEXT STATEMENT FORECAST')).toBeInTheDocument();
+    expect(screen.getByText('Next statement forecast')).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Where this outstanding could land' }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByText('Calibration, dated events, and the day-by-day path are in Evidence.'),
     ).toBeInTheDocument();
-    expect(screen.queryByText('DAILY PATH TO STATEMENT CLOSE')).not.toBeInTheDocument();
-    expect(screen.queryByText('UTILIZATION HISTORY')).not.toBeInTheDocument();
-    expect(screen.queryByText('PAYMENT RUNWAY')).not.toBeInTheDocument();
+    expect(screen.queryByText('Daily path to statement close')).not.toBeInTheDocument();
+    expect(screen.queryByText('Utilization history')).not.toBeInTheDocument();
+    expect(screen.queryByText('Payment runway')).not.toBeInTheDocument();
     expect(screen.getAllByText('16.8%')).not.toHaveLength(0);
     expect(screen.getAllByText('78%')).not.toHaveLength(0);
     expect(screen.getByText('Keep monitoring this billing cycle.')).toBeInTheDocument();
@@ -613,16 +613,18 @@ describe('CardsSection activity centre', () => {
       screen.getByRole('heading', { name: 'Where this outstanding could land' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Needs observed anchor')).toBeInTheDocument();
-    expect(screen.getByText(/Record a dated balance or connect an observation/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Record a dated balance or connect an observation/),
+    ).toBeInTheDocument();
     expect(screen.getByText('How this statement arrived at the due')).toBeInTheDocument();
-    expect(screen.getByText('DAILY PATH TO STATEMENT CLOSE')).toBeInTheDocument();
+    expect(screen.getByText('Daily path to statement close')).toBeInTheDocument();
     const dailyPathBand = document.querySelector(
       '[aria-labelledby="card-daily-path-title"] polygon',
     );
     expect(dailyPathBand?.getAttribute('points')).toContain('310.00,113.11');
     expect(screen.getByText('View 3 day-by-day evidence points')).toBeInTheDocument();
     expect(screen.getAllByText('Recurring: STREAMCO')).not.toHaveLength(0);
-    expect(screen.getByText('UTILIZATION HISTORY')).toBeInTheDocument();
+    expect(screen.getByText('Utilization history')).toBeInTheDocument();
     expect(screen.getByText('Moving up')).toBeInTheDocument();
     expect(screen.getAllByText(/Utilization moved from 12.0%/i)).toHaveLength(2);
     expect(screen.getByText('View all 3 plotted evidence points')).toBeInTheDocument();
@@ -651,7 +653,7 @@ describe('CardsSection activity centre', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
     expect(screen.getByText('Latest statement ledger')).toBeInTheDocument();
-    expect(screen.getAllByText('DE-IDENTIFIED MERCHANT')).toHaveLength(2);
+    expect(screen.getAllByText('DE-Identified merchant')).toHaveLength(2);
     expect(screen.getByText('Possible duplicate statement lines')).toBeInTheDocument();
     expect(screen.getByText('Pending reversal needs follow-up')).toBeInTheDocument();
     expect(
@@ -659,8 +661,8 @@ describe('CardsSection activity centre', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Pay' }));
-    expect(screen.getByText('PAYMENT RUNWAY')).toBeInTheDocument();
-    expect(screen.getByText('PAYMENT SCENARIOS')).toBeInTheDocument();
+    expect(screen.getByText('Payment runway')).toBeInTheDocument();
+    expect(screen.getByText('Payment scenarios')).toBeInTheDocument();
     expect(screen.getByText('Minimum due vs total due')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Record manual transfer' })).toBeEnabled();
     expect(screen.getByText(/Neither action contacts your bank or issuer/i)).toBeInTheDocument();
@@ -687,9 +689,9 @@ describe('CardsSection activity centre', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Annual fee review/i }));
     fireEvent.click(screen.getByText('Edit fee or milestone reminder'));
-      expect(screen.getByRole('button', { name: 'Update reminder' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: 'Delete reminder' })).toBeEnabled();
-      expect(screen.getByLabelText('Source label')).toHaveValue('User-entered');
+    expect(screen.getByRole('button', { name: 'Update reminder' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete reminder' })).toBeEnabled();
+    expect(screen.getByLabelText('Source label')).toHaveValue('User-entered');
     expect(screen.getByLabelText('Annual fee amount')).toHaveValue(2500);
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'fee_reversal' } });
     expect(screen.getByLabelText('Reversal condition')).toBeInTheDocument();
@@ -736,6 +738,6 @@ describe('CardsSection activity centre', () => {
     await waitFor(() =>
       expect(new URLSearchParams(window.location.search).get('cardView')).toBe('pay'),
     );
-    expect(screen.getByText('PAYMENT SCENARIOS')).toBeInTheDocument();
+    expect(screen.getByText('Payment scenarios')).toBeInTheDocument();
   }, 20_000);
 });

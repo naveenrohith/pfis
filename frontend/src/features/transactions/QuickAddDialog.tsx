@@ -347,9 +347,7 @@ function Field({
 }) {
   return (
     <label className="grid gap-1.5">
-      <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs font-semibold tracking-wide text-muted-foreground">{label}</span>
       {children}
       {error && <span className="text-xs text-danger">{error}</span>}
     </label>

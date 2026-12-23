@@ -96,7 +96,7 @@ export function Dialog({
           >
             <div className="p-6">
               <div className="mb-5 pr-12">
-                <BaseDialog.Title className="text-lg font-semibold leading-tight tracking-[-0.01em]">
+                <BaseDialog.Title className="text-lg font-semibold leading-tight tracking-tight">
                   {title}
                 </BaseDialog.Title>
                 {description ? (
@@ -134,7 +134,15 @@ interface SheetProps {
  * Detail surface: slides in from the right on wide screens and rises from the
  * bottom on small screens, keeping list context visible behind it.
  */
-export function Sheet({ open, onClose, title, description, children, footer, className }: SheetProps) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  className,
+}: SheetProps) {
   const popupRef = useRef<HTMLDivElement>(null);
   const initialFocus = useInitialFocus(popupRef);
   useRestoreOverflow(open);
@@ -154,7 +162,7 @@ export function Sheet({ open, onClose, title, description, children, footer, cla
           initialFocus={initialFocus}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-xl bg-card text-card-foreground shadow-overlay outline-none transition-transform duration-200 ease-out data-[ending-style]:translate-y-full data-[starting-style]:translate-y-full',
-            'md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[28rem] md:rounded-none md:rounded-l-xl md:data-[ending-style]:translate-x-full md:data-[starting-style]:translate-x-full md:data-[ending-style]:translate-y-0 md:data-[starting-style]:translate-y-0',
+            'md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[28rem] md:rounded-none md:rounded-l-xl md:data-[ending-style]:translate-x-full md:data-[ending-style]:translate-y-0 md:data-[starting-style]:translate-x-full md:data-[starting-style]:translate-y-0',
             className,
           )}
         >

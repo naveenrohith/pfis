@@ -65,7 +65,7 @@ function FollowUpErrorState({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 id="action-follow-up-error-title" className="text-sm font-extrabold">
+          <h2 id="action-follow-up-error-title" className="text-sm font-semibold">
             {title}
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
@@ -147,7 +147,10 @@ export function RecommendationFollowUp() {
     <section className="border-y border-border" aria-labelledby="action-follow-up-title">
       <div className="flex flex-wrap items-start justify-between gap-3 py-4">
         <div>
-          <h2 id="action-follow-up-title" className="flex items-center gap-2 text-base font-bold">
+          <h2
+            id="action-follow-up-title"
+            className="flex items-center gap-2 text-base font-semibold"
+          >
             <ClipboardCheck aria-hidden="true" className="h-4 w-4 text-primary" /> Action follow-up
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -167,7 +170,7 @@ export function RecommendationFollowUp() {
             <details key={decision.id} className="group py-1">
               <summary className="focus-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3">
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold">
+                  <span className="block truncate text-sm font-semibold">
                     {decision.title ?? 'Accepted action'}
                   </span>
                   {decision.expected_impact ? (
@@ -192,19 +195,21 @@ export function RecommendationFollowUp() {
               <div className="grid gap-3 pb-4 pl-1 sm:pl-4">
                 {decision.smallest_action ? (
                   <p className="text-xs leading-5 text-muted-foreground">
-                    <span className="font-bold text-foreground">Smallest feasible step:</span>{' '}
+                    <span className="font-semibold text-foreground">Smallest feasible step:</span>{' '}
                     {decision.smallest_action}
                   </p>
                 ) : null}
                 {decision.resolution ? (
                   <p className="text-xs leading-5 text-muted-foreground">
-                    <span className="font-bold text-foreground">{decision.resolution.label}:</span>{' '}
+                    <span className="font-semibold text-foreground">
+                      {decision.resolution.label}:
+                    </span>{' '}
                     {decision.resolution.next_step}
                   </p>
                 ) : null}
                 {(decision.conflicts ?? []).slice(0, 2).map((conflict) => (
                   <p key={conflict.code} className="text-xs leading-5 text-warning">
-                    <span className="font-bold">{conflict.title}:</span> {conflict.description}
+                    <span className="font-semibold">{conflict.title}:</span> {conflict.description}
                   </p>
                 ))}
                 {decision.baseline_metric_value != null ? (
@@ -223,7 +228,9 @@ export function RecommendationFollowUp() {
                   </p>
                 ) : (
                   <div className="border-t border-border pt-3">
-                    <p className="text-xs font-bold">What happened after you used this action?</p>
+                    <p className="text-xs font-semibold">
+                      What happened after you used this action?
+                    </p>
                     <div
                       className="mt-2 flex flex-wrap gap-2"
                       aria-label={`Outcome for ${decision.title ?? 'accepted action'}`}

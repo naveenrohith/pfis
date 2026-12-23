@@ -69,7 +69,7 @@ export function PipelineHealthSection({ embedded = false }: { embedded?: boolean
       ) : (
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xl font-extrabold tracking-[-0.025em]">Processing diagnostics</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Processing diagnostics</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Parser quality, failures, duplicate protection, and recovery tools.
             </p>
@@ -100,7 +100,7 @@ export function PipelineHealthSection({ embedded = false }: { embedded?: boolean
         <CardContent className="grid gap-4 p-4 sm:p-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h3 className="flex items-center gap-2 font-bold">
+              <h3 className="flex items-center gap-2 font-semibold">
                 <AlertTriangle className="h-4 w-4 text-warning" /> Dead-letter queue
               </h3>
               <p className="text-sm text-muted-foreground">
@@ -182,7 +182,7 @@ function MetricsGrid({ metrics }: { metrics: PipelineMetrics }) {
               <p className="text-sm text-muted-foreground">{item.label}</p>
               <Badge variant={item.tone}>{item.tone}</Badge>
             </div>
-            <p className="mt-3 text-2xl font-extrabold">{item.value}</p>
+            <p className="mt-3 text-2xl font-semibold">{item.value}</p>
           </CardContent>
         </Card>
       ))}

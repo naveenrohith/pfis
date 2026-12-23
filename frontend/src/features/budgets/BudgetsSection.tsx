@@ -76,7 +76,7 @@ export function BudgetsSection({ embedded = false }: { embedded?: boolean } = {}
       ) : (
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xl font-extrabold tracking-[-0.025em]">Monthly guardrails</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Monthly guardrails</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Set limits that help you decide before the month is over.
             </p>
@@ -119,14 +119,14 @@ export function BudgetsSection({ embedded = false }: { embedded?: boolean } = {}
                         background: `conic-gradient(${RING_COLOR[b.status]} ${pct * 3.6}deg, hsl(var(--muted)) 0deg)`,
                       }}
                     >
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-card text-sm font-bold">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-card text-sm font-semibold">
                         {Math.round(b.usage_pct)}%
                       </div>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate font-bold">
+                          <p className="truncate font-semibold">
                             {b.category_icon} {b.category}
                           </p>
                           <p className="mt-1 text-sm text-muted-foreground">

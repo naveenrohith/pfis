@@ -72,8 +72,8 @@ export function TemporalHistoryBackfillSettings() {
               see now so future forecasts can measure their cutoff coverage honestly.
             </p>
             <p className="mt-2 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
-              <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-              A baseline capture never claims to reconstruct what was known on an earlier date.
+              <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />A
+              baseline capture never claims to reconstruct what was known on an earlier date.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
@@ -95,10 +95,10 @@ export function TemporalHistoryBackfillSettings() {
             <div className="grid gap-2 sm:grid-cols-2">
               {result.sources.map((source) => (
                 <div key={source.source_type} className="rounded-lg bg-muted/45 p-3">
-                  <p className="text-xs font-bold text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {SOURCE_LABELS[source.source_type]}
                   </p>
-                  <p className="mt-1 text-sm font-extrabold">
+                  <p className="mt-1 text-sm font-semibold">
                     {source.missing_snapshot_count} missing · {source.captured_count} captured
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">

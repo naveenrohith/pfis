@@ -87,7 +87,7 @@ describe('CardDailyPathPanel', () => {
       />,
     );
 
-    expect(screen.getByText('DAILY PATH TO STATEMENT CLOSE')).toBeInTheDocument();
+    expect(screen.getByText('Daily path to statement close')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Projected utilization by day' }),
     ).toBeInTheDocument();

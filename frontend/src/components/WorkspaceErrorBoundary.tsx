@@ -31,7 +31,7 @@ export class WorkspaceErrorBoundary extends Component<Props, State> {
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-danger/10 text-danger">
           <TriangleAlert className="h-5 w-5" aria-hidden="true" />
         </span>
-        <h1 className="mt-5 text-2xl font-extrabold tracking-[-0.035em]">
+        <h1 className="mt-5 text-2xl font-semibold tracking-tight">
           This workspace could not finish loading.
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -42,7 +42,7 @@ export class WorkspaceErrorBoundary extends Component<Props, State> {
           <RefreshCcw className="h-4 w-4" /> Reload workspace
         </Button>
         <details className="mt-5 text-xs text-muted-foreground">
-          <summary className="focus-ring cursor-pointer rounded py-2 font-bold">
+          <summary className="focus-ring cursor-pointer rounded py-2 font-semibold">
             Technical detail
           </summary>
           <p className="mt-1 break-words">{this.state.error.message}</p>

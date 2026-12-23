@@ -88,7 +88,7 @@ export function RawEmailRetentionSettings() {
               </p>
             </div>
             <div className="rounded-lg bg-muted/55 p-4">
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <ShieldCheck aria-hidden="true" className="h-4 w-4 text-success" />
                 Lineage retained
               </p>

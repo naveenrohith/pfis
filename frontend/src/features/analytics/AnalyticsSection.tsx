@@ -51,7 +51,7 @@ export function AnalyticsSection({ embedded = false }: { embedded?: boolean } = 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardContent className="grid gap-3 p-4 sm:p-5">
-            <h3 className="flex items-center gap-2 font-bold">
+            <h3 className="flex items-center gap-2 font-semibold">
               <TrendingUp className="h-4 w-4 text-info" /> Cash-flow projection
             </h3>
             {workspace.isLoading ? (
@@ -114,7 +114,7 @@ export function AnalyticsSection({ embedded = false }: { embedded?: boolean } = 
 
         <Card>
           <CardContent className="grid gap-3 p-4 sm:p-5">
-            <h3 className="flex items-center gap-2 font-bold">
+            <h3 className="flex items-center gap-2 font-semibold">
               <Activity className="h-4 w-4 text-success" /> Stability & data confidence
             </h3>
             {workspace.isLoading ? (
@@ -192,8 +192,8 @@ function CommitmentLedger({
     <section aria-labelledby="commitment-rhythm-title" className="mt-6 border-y border-border py-5">
       <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold text-muted-foreground">Commitment rhythm</p>
-          <h3 id="commitment-rhythm-title" className="mt-1 text-xl font-extrabold">
+          <p className="text-xs font-semibold text-muted-foreground">Commitment rhythm</p>
+          <h3 id="commitment-rhythm-title" className="mt-1 text-xl font-semibold">
             Confirmed commitments & early signals
           </h3>
         </div>
@@ -209,14 +209,14 @@ function CommitmentLedger({
               className="grid min-w-0 gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
             >
               <div className="min-w-0">
-                <p className="truncate font-bold">{item.merchant}</p>
+                <p className="truncate font-semibold">{item.merchant}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {item.cadence || 'Irregular'} · {Math.round(item.confidence * 100)}% confidence ·{' '}
                   {item.occurrences} observations
                 </p>
               </div>
               <div className="text-left sm:text-right">
-                <p className="font-bold tabular-nums">
+                <p className="font-semibold tabular-nums">
                   {formatCurrency(item.monthly_equivalent, currency)} / month
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -287,7 +287,7 @@ function GoalBoard({
       <CardContent className="grid gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <h3 className="flex items-center gap-2 font-bold">
+            <h3 className="flex items-center gap-2 font-semibold">
               <Target className="h-4 w-4 text-primary" /> Goals
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -387,7 +387,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-muted/35 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 font-bold">{value}</p>
+      <p className="mt-1 font-semibold">{value}</p>
     </div>
   );
 }

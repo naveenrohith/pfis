@@ -47,12 +47,14 @@ export function ExplainAction({ payload, userId }: ExplainActionProps) {
             {explanation.evidence_status ? (
               <p className="text-xs text-muted-foreground">
                 Evidence: {explanation.evidence_status.replace('_', ' ')}
-                {explanation.as_of ? ` · as of ${new Date(explanation.as_of).toLocaleString()}` : ''}
+                {explanation.as_of
+                  ? ` · as of ${new Date(explanation.as_of).toLocaleString()}`
+                  : ''}
               </p>
             ) : null}
             {explanation.drivers.length > 0 && (
               <div>
-                <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground">
                   Drivers
                 </p>
                 <ul className="grid gap-1 text-muted-foreground">
@@ -63,7 +65,7 @@ export function ExplainAction({ payload, userId }: ExplainActionProps) {
               </div>
             )}
             <div>
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground">
                 Next actions
               </p>
               <ul className="grid gap-1 text-muted-foreground">
@@ -74,7 +76,7 @@ export function ExplainAction({ payload, userId }: ExplainActionProps) {
             </div>
             {explanation.missing_evidence && explanation.missing_evidence.length > 0 ? (
               <div>
-                <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground">
                   Missing evidence
                 </p>
                 <ul className="grid gap-1 text-muted-foreground">

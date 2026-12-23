@@ -53,26 +53,24 @@ export function BudgetDrilldownDialog({ budget, currency }: BudgetDrilldownDialo
               className="grid gap-3 rounded-xl border border-border bg-muted/30 p-4 sm:grid-cols-3"
             >
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">
                   Remaining
                 </p>
-                <p className="mt-1 text-xl font-extrabold tabular-nums">
+                <p className="mt-1 text-xl font-semibold tabular-nums">
                   {formatCurrency(remaining, currency)}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">
                   Month spend
                 </p>
-                <p className="mt-1 text-xl font-extrabold tabular-nums">
+                <p className="mt-1 text-xl font-semibold tabular-nums">
                   {formatCurrency(details.budget.actual_spend, currency)}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Limit
-                </p>
-                <p className="mt-1 text-xl font-extrabold tabular-nums">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">Limit</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums">
                   {formatCurrency(details.budget.monthly_limit, currency)}
                 </p>
               </div>
@@ -102,7 +100,7 @@ export function BudgetDrilldownDialog({ budget, currency }: BudgetDrilldownDialo
                       className="grid gap-3 rounded-xl border border-border bg-card p-4 min-[361px]:grid-cols-[minmax(0,1fr)_auto] min-[361px]:items-start"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-bold">
+                        <p className="truncate font-semibold">
                           {transaction.merchant || 'Unlabelled merchant'}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -117,8 +115,8 @@ export function BudgetDrilldownDialog({ budget, currency }: BudgetDrilldownDialo
                         <p
                           className={
                             netsSpend
-                              ? 'font-extrabold tabular-nums text-success'
-                              : 'font-extrabold tabular-nums text-foreground'
+                              ? 'font-semibold tabular-nums text-success'
+                              : 'font-semibold tabular-nums text-foreground'
                           }
                         >
                           {signedCurrency(transaction.spend_effect, transactionCurrency)}

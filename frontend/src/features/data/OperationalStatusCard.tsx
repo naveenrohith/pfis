@@ -107,10 +107,8 @@ export function OperationalStatusCard({ onNavigate }: { onNavigate: (target: str
               <Icon aria-hidden="true" className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
-                Operational status
-              </p>
-              <h2 id="operational-status-title" className="mt-1 text-lg font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Operational status</p>
+              <h2 id="operational-status-title" className="mt-1 text-lg font-semibold">
                 {data.status === 'healthy'
                   ? 'Your data is available, with a coverage note.'
                   : 'A few checks need your attention.'}
@@ -164,7 +162,7 @@ function IssueGroup({
       className="rounded-xl border border-border/70 bg-card/70 p-3 sm:p-4"
       aria-label={title}
     >
-      <div className="flex items-center gap-2 text-sm font-extrabold">
+      <div className="flex items-center gap-2 text-sm font-semibold">
         {icon}
         {title}
       </div>

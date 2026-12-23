@@ -75,7 +75,7 @@ export function AccountDeletionSettings() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="account-deletion-confirmation">
-              Type <span className="font-extrabold">{expected}</span> to continue
+              Type <span className="font-semibold">{expected}</span> to continue
             </Label>
             <Input
               id="account-deletion-confirmation"
@@ -112,7 +112,7 @@ export function AccountDeletionSettings() {
           <p
             id="account-deletion-error"
             role="alert"
-            className="mt-3 text-sm font-bold text-danger"
+            className="mt-3 text-sm font-semibold text-danger"
           >
             {deletion.error.message}
           </p>

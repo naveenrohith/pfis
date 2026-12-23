@@ -20,11 +20,9 @@ export function PageIntro({
     >
       <div className="max-w-4xl">
         {eyebrow ? (
-          <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
-            {eyebrow}
-          </p>
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">{eyebrow}</p>
         ) : null}
-        <h1 className="text-balance text-3xl font-extrabold leading-[1.08] tracking-[-0.045em] sm:text-4xl lg:text-[2.8rem]">
+        <h1 className="text-balance text-3xl font-semibold leading-[1.08] tracking-tight sm:text-4xl lg:text-[2.8rem]">
           {title}
         </h1>
         {description ? (
@@ -91,8 +89,10 @@ export function InsightSurface({
           </span>
         ) : null}
         <div className="min-w-0">
-          {eyebrow ? <p className="text-xs font-bold text-muted-foreground">{eyebrow}</p> : null}
-          <h3 className="mt-0.5 text-base font-extrabold leading-6 tracking-[-0.02em]">{title}</h3>
+          {eyebrow ? (
+            <p className="text-xs font-semibold text-muted-foreground">{eyebrow}</p>
+          ) : null}
+          <h3 className="mt-0.5 text-base font-semibold leading-6 tracking-tight">{title}</h3>
           {description ? (
             <div className="mt-1 text-sm leading-6 text-muted-foreground">{description}</div>
           ) : null}
@@ -125,12 +125,12 @@ export function LedgerRow({
   const content = (
     <>
       {leading ? (
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-sm font-extrabold text-muted-foreground">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-muted-foreground">
           {leading}
         </span>
       ) : null}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-sm font-extrabold tracking-[-0.015em]">{title}</span>
+        <span className="block truncate text-sm font-semibold tracking-tight">{title}</span>
         {subtitle ? (
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">{subtitle}</span>
         ) : null}
@@ -182,7 +182,7 @@ export function ChartFrame({
     <figure className={cn('min-w-0', className)}>
       <figcaption className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="text-lg font-extrabold tracking-[-0.025em]">{title}</h3>
+          <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
           {description ? (
             <div className="mt-1 text-sm text-muted-foreground">{description}</div>
           ) : null}
@@ -192,7 +192,7 @@ export function ChartFrame({
       <div aria-hidden="true">{children}</div>
       {dataTable ? (
         <details className="mt-4 border-t border-border/65 pt-3 text-sm">
-          <summary className="focus-ring cursor-pointer rounded-md py-2 font-bold text-muted-foreground hover:text-foreground">
+          <summary className="focus-ring cursor-pointer rounded-md py-2 font-semibold text-muted-foreground hover:text-foreground">
             View chart data
           </summary>
           <div className="mt-3 overflow-x-auto">{dataTable}</div>

@@ -122,9 +122,7 @@ export function PreferencePolicySettings() {
 
   const policyPreview = useMemo(() => fromDraft(draft).policy, [draft]);
   const versionLabel =
-    current.data && current.data.version > 0
-      ? `Version ${current.data.version}`
-      : 'Default policy';
+    current.data && current.data.version > 0 ? `Version ${current.data.version}` : 'Default policy';
 
   function updateDraft<K extends keyof PolicyDraft>(key: K, value: PolicyDraft[K]) {
     setDraft((existing) => ({ ...existing, [key]: value }));
@@ -161,20 +159,12 @@ export function PreferencePolicySettings() {
   if (!user) return null;
 
   return (
-    <Card
-      className="border border-border/70 shadow-sm"
-      aria-labelledby="preference-policy-title"
-    >
+    <Card className="border border-border/70 shadow-sm" aria-labelledby="preference-policy-title">
       <CardHeader>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-intelligence">
-              Preference policy
-            </p>
-            <CardTitle
-              id="preference-policy-title"
-              className="mt-2 text-xl tracking-[-0.03em]"
-            >
+            <p className="text-xs font-semibold text-intelligence">Preference policy</p>
+            <CardTitle id="preference-policy-title" className="mt-2 text-xl tracking-tight">
               Set explicit rules PFIS must follow.
             </CardTitle>
             <CardDescription className="mt-2 max-w-3xl leading-6">
@@ -289,15 +279,10 @@ export function PreferencePolicySettings() {
             </div>
 
             <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
-                Current policy preview
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">Current policy preview</p>
               <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <PolicyFact label="Threshold" value={`${policyPreview.alert_threshold_pct}%`} />
-                <PolicyFact
-                  label="Cadence"
-                  value={cadenceLabels[policyPreview.briefing_cadence]}
-                />
+                <PolicyFact label="Cadence" value={cadenceLabels[policyPreview.briefing_cadence]} />
                 <PolicyFact
                   label="Reserve"
                   value={formatCurrency(policyPreview.reserve_floor, user.currency)}
@@ -314,12 +299,12 @@ export function PreferencePolicySettings() {
             </div>
 
             {save.error ? (
-              <p role="alert" className="text-sm font-bold text-danger">
+              <p role="alert" className="text-sm font-semibold text-danger">
                 Preference rules were not saved. Check the highlighted fields and try again.
               </p>
             ) : null}
             {save.isSuccess ? (
-              <p role="status" aria-live="polite" className="text-sm font-bold text-success">
+              <p role="status" aria-live="polite" className="text-sm font-semibold text-success">
                 Preference rules saved as a new version. Today and recommendations will refresh.
               </p>
             ) : null}
@@ -341,14 +326,14 @@ export function PreferencePolicySettings() {
         <section aria-labelledby="preference-history-title" className="space-y-3">
           <div className="flex items-center gap-2">
             <History aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
-            <h3 id="preference-history-title" className="font-extrabold">
+            <h3 id="preference-history-title" className="font-semibold">
               Version history
             </h3>
           </div>
           {history.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading history…</p>
           ) : history.isError ? (
-            <p role="alert" className="text-sm font-bold text-danger">
+            <p role="alert" className="text-sm font-semibold text-danger">
               Version history could not be loaded.
             </p>
           ) : history.data?.length ? (
@@ -359,7 +344,7 @@ export function PreferencePolicySettings() {
                   className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <p className="font-extrabold">Version {version.version}</p>
+                    <p className="font-semibold">Version {version.version}</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {version.created_at ? formatDate(version.created_at) : 'Saved date unknown'}
                       {version.based_on_version
@@ -388,7 +373,7 @@ export function PreferencePolicySettings() {
             </p>
           )}
           {rollback.error ? (
-            <p role="alert" className="text-sm font-bold text-danger">
+            <p role="alert" className="text-sm font-semibold text-danger">
               Rollback could not be saved. Refresh version history and try again.
             </p>
           ) : null}
@@ -461,7 +446,7 @@ function NumberField({
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         {prefix ? (
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
             {prefix}
           </span>
         ) : null}
@@ -481,7 +466,7 @@ function NumberField({
           onChange={(event) => onChange(event.target.value)}
         />
         {suffix ? (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
             {suffix}
           </span>
         ) : null}
@@ -490,7 +475,7 @@ function NumberField({
         {description}
       </p>
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs font-bold text-danger">
+        <p id={errorId} role="alert" className="mt-1 text-xs font-semibold text-danger">
           {error}
         </p>
       ) : null}
@@ -532,7 +517,7 @@ function ListField({
         {description}
       </p>
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs font-bold text-danger">
+        <p id={errorId} role="alert" className="mt-1 text-xs font-semibold text-danger">
           {error}
         </p>
       ) : null}
@@ -556,7 +541,7 @@ function KindPicker({
   const selected = new Set(values);
   return (
     <fieldset className="rounded-xl border border-border/70 p-4">
-      <legend className="px-1 text-sm font-extrabold">{title}</legend>
+      <legend className="px-1 text-sm font-semibold">{title}</legend>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {recommendationKindOptions.map((option) => (
@@ -584,7 +569,7 @@ function PolicyFact({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-extrabold tabular-nums">{value}</dd>
+      <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -608,14 +593,20 @@ function fromDraft(draft: PolicyDraft): { policy: UserPreferencePolicy; errors: 
   const merchants = parseList(draft.excludedMerchants);
   const categories = parseList(draft.excludedCategories);
 
-  if (!Number.isFinite(alertThreshold) || alertThreshold < ALERT_MIN || alertThreshold > ALERT_MAX) {
+  if (
+    !Number.isFinite(alertThreshold) ||
+    alertThreshold < ALERT_MIN ||
+    alertThreshold > ALERT_MAX
+  ) {
     errors.alertThresholdPct = `Enter a threshold from ${ALERT_MIN} to ${ALERT_MAX}.`;
   }
   if (!Number.isFinite(reserveFloor) || reserveFloor < RESERVE_MIN || reserveFloor > RESERVE_MAX) {
     errors.reserveFloor = `Enter a reserve from ${RESERVE_MIN} to ${RESERVE_MAX}.`;
   }
-  if (merchants.length > 100) errors.excludedMerchants = 'Keep merchant exclusions to 100 or fewer.';
-  if (categories.length > 100) errors.excludedCategories = 'Keep category exclusions to 100 or fewer.';
+  if (merchants.length > 100)
+    errors.excludedMerchants = 'Keep merchant exclusions to 100 or fewer.';
+  if (categories.length > 100)
+    errors.excludedCategories = 'Keep category exclusions to 100 or fewer.';
 
   return {
     errors,

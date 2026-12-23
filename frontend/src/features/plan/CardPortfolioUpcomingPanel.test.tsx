@@ -126,7 +126,7 @@ describe('CardPortfolioUpcomingPanel', () => {
 
     expect(screen.getByRole('heading', { name: 'Payment due next' })).toBeInTheDocument();
     expect(screen.getByText('Issuer total due')).toBeInTheDocument();
-    expect(screen.getByText('NEXT SHARED ATTENTION')).toBeInTheDocument();
+    expect(screen.getByText('Next shared attention')).toBeInTheDocument();
     expect(screen.getByText('HDFC ending 9913')).toBeInTheDocument();
     expect(screen.getByText('ICICI ending 4421')).toBeInTheDocument();
     expect(screen.getByText('No dated event in retained evidence')).toBeInTheDocument();

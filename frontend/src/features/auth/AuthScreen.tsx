@@ -107,15 +107,15 @@ export function AuthScreen() {
               <WalletCards aria-hidden="true" className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-sm font-extrabold tracking-[-0.01em]">PFIS</p>
+              <p className="text-sm font-semibold tracking-tight">PFIS</p>
               <p className="text-xs text-primary-foreground">Private financial workspace</p>
             </div>
           </div>
 
-          <p className="mt-16 max-w-xl text-sm font-bold uppercase tracking-[0.18em] text-primary-foreground">
+          <p className="mt-16 max-w-xl text-sm font-semibold text-primary-foreground">
             Your money, reconciled
           </p>
-          <h1 className="mt-5 max-w-2xl text-balance text-5xl font-extrabold leading-[1.04] tracking-[-0.055em] xl:text-6xl">
+          <h1 className="mt-5 max-w-2xl text-balance text-5xl font-semibold leading-[1.04] tracking-tight xl:text-6xl">
             Begin with clarity, not another consent screen.
           </h1>
           <p className="mt-6 max-w-xl text-pretty text-base leading-7 text-primary-foreground xl:text-lg">
@@ -127,10 +127,8 @@ export function AuthScreen() {
         <div className="relative z-10 max-w-xl rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/15 backdrop-blur-sm">
           <div className="border-white/12 flex items-center justify-between border-b pb-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary-foreground">
-                Permission receipt
-              </p>
-              <p className="mt-1 text-sm font-bold">You decide what PFIS can access</p>
+              <p className="text-xs font-semibold text-primary-foreground">Permission receipt</p>
+              <p className="mt-1 text-sm font-semibold">You decide what PFIS can access</p>
             </div>
             <ShieldCheck aria-hidden="true" className="h-5 w-5 text-primary-foreground" />
           </div>
@@ -140,12 +138,12 @@ export function AuthScreen() {
                 <Check aria-hidden="true" className="h-3.5 w-3.5" />
               </span>
               <div>
-                <p className="text-sm font-bold">Sign in</p>
+                <p className="text-sm font-semibold">Sign in</p>
                 <p className="mt-0.5 text-xs leading-5 text-primary-foreground">
                   Identity only: your name and verified email.
                 </p>
               </div>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold">
+              <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold">
                 Now
               </span>
             </div>
@@ -154,12 +152,12 @@ export function AuthScreen() {
                 <Inbox aria-hidden="true" className="h-3.5 w-3.5" />
               </span>
               <div>
-                <p className="text-sm font-bold">Connect inbox</p>
+                <p className="text-sm font-semibold">Connect inbox</p>
                 <p className="mt-0.5 text-xs leading-5 text-primary-foreground">
                   Read-only Gmail access, requested separately inside your workspace.
                 </p>
               </div>
-              <span className="rounded-full px-2.5 py-1 text-[11px] font-bold text-primary-foreground">
+              <span className="rounded-full px-2.5 py-1 text-xs font-semibold text-primary-foreground">
                 Later
               </span>
             </div>
@@ -175,7 +173,7 @@ export function AuthScreen() {
                 <WalletCards aria-hidden="true" className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-sm font-extrabold">PFIS</p>
+                <p className="text-sm font-semibold">PFIS</p>
                 <p className="text-xs text-muted-foreground">Private financial workspace</p>
               </div>
             </div>
@@ -186,17 +184,15 @@ export function AuthScreen() {
             <button
               type="button"
               onClick={() => changeView('login')}
-              className="focus-ring mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-bold text-muted-foreground hover:text-foreground"
+              className="focus-ring mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to sign in
             </button>
           ) : null}
 
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-              Secure entry
-            </p>
-            <h2 className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
+            <p className="text-xs font-semibold text-primary">Secure entry</p>
+            <h2 className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               {view === 'login' ? 'Open your financial workspace' : 'Create your private workspace'}
             </h2>
             <p className="mt-3 text-pretty text-sm leading-6 text-muted-foreground">
@@ -336,7 +332,7 @@ export function AuthScreen() {
                 <button
                   type="button"
                   onClick={() => changeView('register')}
-                  className="focus-ring min-h-11 rounded-md px-1 font-bold text-foreground hover:text-primary"
+                  className="focus-ring min-h-11 rounded-md px-1 font-semibold text-foreground hover:text-primary"
                 >
                   Create a private workspace
                 </button>
@@ -364,7 +360,7 @@ export function AuthScreen() {
             <div className="flex items-start gap-3">
               <ShieldCheck aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
               <div>
-                <p className="text-sm font-bold">Identity now. Inbox access later.</p>
+                <p className="text-sm font-semibold">Identity now. Inbox access later.</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   Google sign-in shares your verified identity only. Read-only Gmail access is a
                   separate choice inside PFIS.

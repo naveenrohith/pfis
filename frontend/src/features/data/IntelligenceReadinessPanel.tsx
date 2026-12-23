@@ -1,10 +1,4 @@
-import {
-  CheckCircle2,
-  CircleAlert,
-  Clock3,
-  LockKeyhole,
-  ShieldCheck,
-} from 'lucide-react';
+import { CheckCircle2, CircleAlert, Clock3, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useDashboardUi } from '@/app/DashboardUiContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -21,13 +15,15 @@ const statusCopy: Record<IntelligenceReadinessStatus, string> = {
   deferred: 'Release evidence',
 };
 
-const statusVariant: Record<IntelligenceReadinessStatus, 'success' | 'warning' | 'danger' | 'info'> =
-  {
-    ready: 'success',
-    collecting: 'warning',
-    blocked: 'danger',
-    deferred: 'info',
-  };
+const statusVariant: Record<
+  IntelligenceReadinessStatus,
+  'success' | 'warning' | 'danger' | 'info'
+> = {
+  ready: 'success',
+  collecting: 'warning',
+  blocked: 'danger',
+  deferred: 'info',
+};
 
 export function IntelligenceReadinessPanel() {
   const { user } = useAuth();
@@ -37,14 +33,15 @@ export function IntelligenceReadinessPanel() {
   if (!user) return null;
 
   return (
-    <Card className="border border-border/70 shadow-sm" aria-labelledby="intelligence-readiness-title">
+    <Card
+      className="border border-border/70 shadow-sm"
+      aria-labelledby="intelligence-readiness-title"
+    >
       <CardContent className="grid gap-5 p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-3xl">
-            <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-intelligence">
-              Product evidence
-            </p>
-            <h2 id="intelligence-readiness-title" className="mt-2 text-xl font-extrabold">
+            <p className="text-xs font-semibold text-intelligence">Product evidence</p>
+            <h2 id="intelligence-readiness-title" className="mt-2 text-xl font-semibold">
               Intelligence readiness, in plain sight
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -58,7 +55,7 @@ export function IntelligenceReadinessPanel() {
                 <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
                 {statusCopy[readiness.data.overall_status]}
               </Badge>
-              <span className="text-sm font-extrabold tabular-nums">
+              <span className="text-sm font-semibold tabular-nums">
                 {readiness.data.evidence_readiness_score}/100
               </span>
             </div>
@@ -102,7 +99,7 @@ export function IntelligenceReadinessPanel() {
               />
             </div>
             <details className="text-sm">
-              <summary className="focus-ring cursor-pointer rounded py-2 font-bold">
+              <summary className="focus-ring cursor-pointer rounded py-2 font-semibold">
                 Read the boundaries
               </summary>
               <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-6 text-muted-foreground">
@@ -141,12 +138,12 @@ function ReadinessGate({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h3 className="font-extrabold">{gate.label}</h3>
+            <h3 className="font-semibold">{gate.label}</h3>
             <Badge variant={statusVariant[gate.status]}>{statusCopy[gate.status]}</Badge>
           </div>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">{gate.summary}</p>
           <details className="mt-3 text-xs">
-            <summary className="focus-ring cursor-pointer rounded py-1 font-bold text-foreground">
+            <summary className="focus-ring cursor-pointer rounded py-1 font-semibold text-foreground">
               Evidence and next step
             </summary>
             <ul className="mt-2 space-y-1.5 leading-5 text-muted-foreground">
@@ -157,7 +154,9 @@ function ReadinessGate({
             </ul>
           </details>
           {gate.target &&
-          ['inbox', 'pipeline', 'analytics', 'guidance', 'settings', 'review', 'insights'].includes(gate.target) ? (
+          ['inbox', 'pipeline', 'analytics', 'guidance', 'settings', 'review', 'insights'].includes(
+            gate.target,
+          ) ? (
             <Button
               variant="ghost"
               className="mt-3 h-auto px-0 py-1 text-xs"
@@ -176,7 +175,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 font-extrabold tabular-nums">{value}</p>
+      <p className="mt-1 font-semibold tabular-nums">{value}</p>
     </div>
   );
 }

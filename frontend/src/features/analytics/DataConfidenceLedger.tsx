@@ -41,8 +41,8 @@ export function DataConfidenceLedger({
     <section aria-labelledby="confidence-evidence-title" className="border-t border-border pt-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-muted-foreground">Confidence evidence</p>
-          <h4 id="confidence-evidence-title" className="mt-1 text-pretty font-extrabold">
+          <p className="text-xs font-semibold text-muted-foreground">Confidence evidence</p>
+          <h4 id="confidence-evidence-title" className="mt-1 text-pretty font-semibold">
             What PFIS can verify
           </h4>
         </div>
@@ -71,7 +71,7 @@ export function DataConfidenceLedger({
                       aria-hidden="true"
                     />
                   )}
-                  <h5 className="font-bold">{dimension.label}</h5>
+                  <h5 className="font-semibold">{dimension.label}</h5>
                   <Badge variant={status.badge}>{status.label}</Badge>
                 </div>
                 <p className="mt-1 text-sm leading-5 text-muted-foreground">{dimension.summary}</p>
@@ -79,7 +79,7 @@ export function DataConfidenceLedger({
                   {dimension.evidence.map((item) => (
                     <div key={item.label} className="flex gap-1">
                       <dt>{item.label}:</dt>
-                      <dd className="break-words font-bold text-foreground">{item.value}</dd>
+                      <dd className="break-words font-semibold text-foreground">{item.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -87,7 +87,7 @@ export function DataConfidenceLedger({
 
               <div className="flex min-w-24 items-center justify-between gap-3 sm:flex-col sm:items-end">
                 <span
-                  className="text-xl font-extrabold tabular-nums"
+                  className="text-xl font-semibold tabular-nums"
                   aria-label={`${dimension.label} score ${dimension.score} out of 100`}
                 >
                   {dimension.score}
@@ -106,11 +106,14 @@ export function DataConfidenceLedger({
       </ul>
 
       {sourceCoverage.length ? (
-        <section aria-labelledby="source-coverage-title" className="mt-5 border-t border-border pt-4">
+        <section
+          aria-labelledby="source-coverage-title"
+          className="mt-5 border-t border-border pt-4"
+        >
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-muted-foreground">Source register</p>
-              <h4 id="source-coverage-title" className="mt-1 font-extrabold">
+              <p className="text-xs font-semibold text-muted-foreground">Source register</p>
+              <h4 id="source-coverage-title" className="mt-1 font-semibold">
                 What has actually arrived
               </h4>
             </div>
@@ -128,14 +131,18 @@ export function DataConfidenceLedger({
                   ? `${source.coverage_start.slice(0, 10)} → ${source.coverage_end.slice(0, 10)}`
                   : 'No dated range yet';
               return (
-                <li key={source.key} className="grid gap-3 py-3 sm:grid-cols-[1fr_auto] sm:items-start">
+                <li
+                  key={source.key}
+                  className="grid gap-3 py-3 sm:grid-cols-[1fr_auto] sm:items-start"
+                >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h5 className="font-bold">{source.label}</h5>
+                      <h5 className="font-semibold">{source.label}</h5>
                       <Badge variant={status.badge}>{status.label}</Badge>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {source.observed_count} observed · {range} · {source.completeness} completeness
+                      {source.observed_count} observed · {range} · {source.completeness}{' '}
+                      completeness
                     </p>
                     {source.limitations[0] ? (
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -145,7 +152,7 @@ export function DataConfidenceLedger({
                   </div>
                   <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
                     <span
-                      className="text-lg font-extrabold tabular-nums"
+                      className="text-lg font-semibold tabular-nums"
                       aria-label={`${source.label} score ${source.score} out of 100`}
                     >
                       {source.score}

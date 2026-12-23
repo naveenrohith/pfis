@@ -124,10 +124,8 @@ export function CardSpendRoutingPanel({
             <Route className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-              PURCHASE ROUTING PREVIEW
-            </p>
-            <h2 id="card-spend-routing" className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+            <p className="text-xs font-semibold text-muted-foreground">Purchase routing preview</p>
+            <h2 id="card-spend-routing" className="mt-1 text-xl font-semibold tracking-tight">
               Where would this purchase land?
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -136,7 +134,7 @@ export function CardSpendRoutingPanel({
             </p>
           </div>
         </div>
-        <p className="shrink-0 text-xs font-extrabold text-muted-foreground">READ-ONLY PREVIEW</p>
+        <p className="shrink-0 text-xs font-semibold text-muted-foreground">Read-only preview</p>
       </div>
 
       <form
@@ -144,7 +142,7 @@ export function CardSpendRoutingPanel({
         onSubmit={submit}
       >
         <div>
-          <label htmlFor="routing-amount" className="text-xs font-bold text-muted-foreground">
+          <label htmlFor="routing-amount" className="text-xs font-semibold text-muted-foreground">
             Purchase amount
           </label>
           <input
@@ -166,7 +164,7 @@ export function CardSpendRoutingPanel({
           </p>
         </div>
         <div>
-          <label htmlFor="routing-category" className="text-xs font-bold text-muted-foreground">
+          <label htmlFor="routing-category" className="text-xs font-semibold text-muted-foreground">
             Category (optional)
           </label>
           <input
@@ -181,7 +179,7 @@ export function CardSpendRoutingPanel({
           />
         </div>
         <div>
-          <label htmlFor="routing-priority" className="text-xs font-bold text-muted-foreground">
+          <label htmlFor="routing-priority" className="text-xs font-semibold text-muted-foreground">
             Priority
           </label>
           <select
@@ -202,7 +200,7 @@ export function CardSpendRoutingPanel({
         <button
           type="submit"
           disabled={preview.isPending || !amountDraft}
-          className="focus-ring min-h-11 rounded-lg bg-primary px-4 text-sm font-extrabold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="focus-ring min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {preview.isPending ? 'Previewing' : 'Preview routing'}
         </button>
@@ -234,10 +232,8 @@ export function CardSpendRoutingPanel({
                   )}
                 </span>
                 <div>
-                  <p className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground">
-                    ROUTING RESULT
-                  </p>
-                  <h3 className="mt-1 text-lg font-extrabold">
+                  <p className="text-xs font-semibold text-muted-foreground">Routing result</p>
+                  <h3 className="mt-1 text-lg font-semibold">
                     {recommended ? `Recommended: ${recommended.label}` : 'No recommendation'}
                   </h3>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -245,7 +241,7 @@ export function CardSpendRoutingPanel({
                   </p>
                 </div>
               </div>
-              <p className="shrink-0 text-xs font-extrabold text-muted-foreground">
+              <p className="shrink-0 text-xs font-semibold text-muted-foreground">
                 {Math.round(result.confidence * 100)}% confidence / {formatDate(result.as_of)}
               </p>
             </div>
@@ -256,7 +252,7 @@ export function CardSpendRoutingPanel({
                 aria-label="Hypothetical card routing options"
               >
                 <caption className="sr-only">Card options for this hypothetical purchase</caption>
-                <thead className="border-b border-border/65 text-xs font-extrabold text-muted-foreground">
+                <thead className="border-b border-border/65 text-xs font-semibold text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3">
                       Card
@@ -285,7 +281,7 @@ export function CardSpendRoutingPanel({
                             aria-hidden="true"
                           />
                           <span>
-                            <span className="block font-extrabold">{option.label}</span>
+                            <span className="block font-semibold">{option.label}</span>
                             <span className="mt-1 block text-xs text-muted-foreground">
                               {sourceLabel(option.source_kind)} /{' '}
                               {Math.round(option.confidence * 100)}% confidence
@@ -293,15 +289,15 @@ export function CardSpendRoutingPanel({
                           </span>
                         </div>
                       </th>
-                      <td className="px-4 py-3 text-xs font-bold tabular-nums">
+                      <td className="px-4 py-3 text-xs font-semibold tabular-nums">
                         {percent(option.current_utilization_pct)} /{' '}
                         {percent(option.projected_statement_utilization_pct)}
                       </td>
-                      <td className="px-4 py-3 text-xs font-bold">
+                      <td className="px-4 py-3 text-xs font-semibold">
                         {amount(option.target_headroom_amount, option.currency)} /{' '}
                         {amount(option.hard_headroom_amount, option.currency)}
                       </td>
-                      <td className="px-4 py-3 text-xs font-bold">
+                      <td className="px-4 py-3 text-xs font-semibold">
                         <span className="flex items-center gap-1.5">
                           <BadgePercent
                             className="h-3.5 w-3.5 text-muted-foreground"
@@ -311,7 +307,7 @@ export function CardSpendRoutingPanel({
                         </span>
                       </td>
                       <td
-                        className={`px-4 py-3 text-xs font-extrabold ${optionStatusTone(option.status)}`}
+                        className={`px-4 py-3 text-xs font-semibold ${optionStatusTone(option.status)}`}
                       >
                         {optionStatusCopy[option.status]}
                       </td>

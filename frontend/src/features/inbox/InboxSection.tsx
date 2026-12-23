@@ -202,7 +202,7 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-bold">Gmail connection</h3>
+                <h3 className="font-semibold">Gmail connection</h3>
                 <Badge
                   variant={
                     needsReauthorization
@@ -223,7 +223,7 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
           {user ? (
             <a
               href={api.gmailConnectUrl(user.id)}
-              className="focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-lift transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary/90 active:translate-y-px"
+              className="focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lift transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary/90 active:translate-y-px"
             >
               {needsReauthorization ? (
                 <RefreshCw aria-hidden="true" className="h-4 w-4" />
@@ -269,7 +269,7 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
                   disconnected && user ? (
                     <a
                       href={api.gmailConnectUrl(user.id)}
-                      className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-lift hover:bg-primary/90"
+                      className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lift hover:bg-primary/90"
                     >
                       <Mail aria-hidden="true" className="h-4 w-4" />
                       Connect Gmail
@@ -311,7 +311,7 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
 
         <Card>
           <CardContent className="grid gap-3 p-4 sm:p-5">
-            <h3 className="font-bold">Sync overview</h3>
+            <h3 className="font-semibold">Sync overview</h3>
             <div className="grid grid-cols-2 gap-2">
               <Tile label="Synced" value={emails.data?.all_total ?? 0} />
               <Tile label="Processed" value={emails.data?.processed_total ?? 0} />
@@ -394,7 +394,7 @@ export function InboxSection({ embedded = false }: { embedded?: boolean } = {}) 
           </Button>
         </div>
         {disconnect.error ? (
-          <p role="alert" className="mt-3 text-sm font-bold text-danger">
+          <p role="alert" className="mt-3 text-sm font-semibold text-danger">
             {disconnect.error.message}
           </p>
         ) : null}
@@ -407,7 +407,7 @@ function Tile({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-border bg-muted/35 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-xl font-bold">{value}</p>
+      <p className="text-xl font-semibold">{value}</p>
     </div>
   );
 }

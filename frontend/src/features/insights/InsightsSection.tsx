@@ -101,17 +101,15 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
 
       <header className="grid gap-4 border-b border-border/70 pb-5 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="max-w-3xl">
-          <p className="text-xs font-extrabold tracking-[0.12em] text-intelligence">
-            Spending comparison
-          </p>
-          <h2 className="mt-2 text-pretty text-lg font-bold">{conclusion}</h2>
+          <p className="text-xs font-semibold text-intelligence">Spending comparison</p>
+          <h2 className="mt-2 text-pretty text-lg font-semibold">{conclusion}</h2>
         </div>
         <div className="text-sm leading-6 text-muted-foreground lg:max-w-xs">
           {spend == null || income == null ? (
             <p role="status">Monthly totals unavailable.</p>
           ) : (
             <p>
-              <span className="font-extrabold text-foreground">
+              <span className="font-semibold text-foreground">
                 {formatCurrency(spend, currency)} observed spend
               </span>{' '}
               against {formatCurrency(income, currency)} observed income.
@@ -168,7 +166,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                     <tbody>
                       {trend.map((point) => (
                         <tr key={point.date} className="border-b border-border/45 last:border-0">
-                          <th scope="row" className="px-2 py-2 font-bold">
+                          <th scope="row" className="px-2 py-2 font-semibold">
                             {formatDate(point.date)}
                           </th>
                           <td className="money-value px-2 py-2 text-right">
@@ -261,11 +259,11 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                         onClick={() => openCategorySpend(category.name, category.category_id)}
                         className="focus-ring grid min-h-14 w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded text-left"
                       >
-                        <span className="text-xs font-extrabold text-muted-foreground">
+                        <span className="text-xs font-semibold text-muted-foreground">
                           {String(index + 1).padStart(2, '0')}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate font-bold">{category.name}</span>
+                          <span className="block truncate font-semibold">{category.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {category.count} entries
                             {delta?.change_pct == null
@@ -273,7 +271,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                               : ` · ${formatChange(delta.change_pct)} vs prior month`}
                           </span>
                         </span>
-                        <span className="money-value pl-1 text-right text-sm font-extrabold">
+                        <span className="money-value pl-1 text-right text-sm font-semibold">
                           {formatCurrency(category.total, currency)}
                         </span>
                       </button>
@@ -324,8 +322,8 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate font-extrabold">{anomaly.label}</h3>
-                      <span className="rounded-full border border-warning/30 px-2 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-[0.08em] text-warning">
+                      <h3 className="truncate font-semibold">{anomaly.label}</h3>
+                      <span className="rounded-full border border-warning/30 px-2 py-0.5 text-[0.65rem] font-semibold text-warning">
                         {anomaly.kind}
                       </span>
                     </div>
@@ -338,26 +336,24 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                 </div>
                 <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-warning/20 pt-4 text-xs">
                   <div>
-                    <dt className="font-bold text-muted-foreground">Change</dt>
-                    <dd className="money-value mt-1 text-sm font-extrabold">
+                    <dt className="font-semibold text-muted-foreground">Change</dt>
+                    <dd className="money-value mt-1 text-sm font-semibold">
                       {formatCurrency(anomaly.delta_amount, currency)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-bold text-muted-foreground">History</dt>
-                    <dd className="mt-1 text-sm font-extrabold">
-                      {anomaly.history_periods} months
-                    </dd>
+                    <dt className="font-semibold text-muted-foreground">History</dt>
+                    <dd className="mt-1 text-sm font-semibold">{anomaly.history_periods} months</dd>
                   </div>
                   <div>
-                    <dt className="font-bold text-muted-foreground">Confidence</dt>
-                    <dd className="mt-1 text-sm font-extrabold">
+                    <dt className="font-semibold text-muted-foreground">Confidence</dt>
+                    <dd className="mt-1 text-sm font-semibold">
                       {Math.round(anomaly.confidence * 100)}%
                     </dd>
                   </div>
                 </dl>
                 <details className="mt-4 border-t border-warning/20 pt-2 text-xs text-muted-foreground">
-                  <summary className="focus-ring cursor-pointer rounded py-2 font-bold text-foreground">
+                  <summary className="focus-ring cursor-pointer rounded py-2 font-semibold text-foreground">
                     Show evidence and assumptions
                   </summary>
                   <div className="mt-2 grid gap-4 sm:grid-cols-2">
@@ -365,7 +361,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                       {anomaly.evidence.map((item) => (
                         <li key={item.label} className="flex justify-between gap-3">
                           <span>{item.label}</span>
-                          <span className="font-bold text-foreground">{item.value}</span>
+                          <span className="font-semibold text-foreground">{item.value}</span>
                         </li>
                       ))}
                     </ul>
@@ -396,7 +392,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                   />
                 </div>
                 <div className="mt-4 border-t border-warning/20 pt-4">
-                  <p className="text-xs font-bold text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     Was this departure useful to flag?
                   </p>
                   <div
@@ -455,8 +451,8 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate font-extrabold">{sample.label}</h3>
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
+                      <h3 className="truncate font-semibold">{sample.label}</h3>
+                      <span className="rounded-full border border-border px-2 py-0.5 text-[0.65rem] font-semibold text-muted-foreground">
                         {sample.kind} · no alert
                       </span>
                     </div>
@@ -467,7 +463,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                   </div>
                 </div>
                 <div className="mt-4 border-t border-border/70 pt-4">
-                  <p className="text-xs font-bold text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     Was this ordinary activity actually material?
                   </p>
                   <div
@@ -593,7 +589,7 @@ function SectionHeading({
 }) {
   return (
     <div>
-      <h3 id={id} className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+      <h3 id={id} className="mt-1 text-xl font-semibold tracking-tight">
         {title}
       </h3>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
@@ -642,12 +638,10 @@ function MonthlySnapshotBrief({
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.55fr)]">
         <div className="min-w-0">
-          <p className="text-xs font-extrabold tracking-[0.12em] text-intelligence">
-            THIS MONTH IN BRIEF
-          </p>
+          <p className="text-xs font-semibold text-intelligence">This month in brief</p>
           <h2
             id="monthly-snapshot-title"
-            className="mt-2 text-pretty text-2xl font-extrabold tracking-[-0.04em]"
+            className="mt-2 text-pretty text-2xl font-semibold tracking-tight"
           >
             {buildSnapshotHeadline(snapshot, currency)}
           </h2>
@@ -665,16 +659,14 @@ function MonthlySnapshotBrief({
         </div>
 
         <aside className="rounded-2xl border border-border/70 bg-card/65 p-4">
-          <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
-            Coverage
-          </p>
-          <p className="mt-2 font-extrabold">{coverageLabel}</p>
+          <p className="text-xs font-semibold text-muted-foreground">Coverage</p>
+          <p className="mt-2 font-semibold">{coverageLabel}</p>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{coverageDetail}</p>
         </aside>
       </div>
 
       <details className="mt-4">
-        <summary className="focus-ring cursor-pointer py-3 text-sm font-bold">
+        <summary className="focus-ring cursor-pointer py-3 text-sm font-semibold">
           Category, merchant and budget details
         </summary>
         <div className="mt-5 grid gap-3 lg:grid-cols-2">
@@ -774,8 +766,8 @@ function MonthlySnapshotBrief({
 function SnapshotMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-border/70 bg-card/70 p-3">
-      <p className="text-xs font-bold text-muted-foreground">{label}</p>
-      <p className="money-value mt-1 text-lg font-extrabold">{value}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      <p className="money-value mt-1 text-lg font-semibold">{value}</p>
     </div>
   );
 }
@@ -791,16 +783,16 @@ function NarrativeEvidence({
 }) {
   return (
     <section className="rounded-2xl border border-border/70 bg-card/55 p-4">
-      <h3 className="text-sm font-extrabold">{title}</h3>
+      <h3 className="text-sm font-semibold">{title}</h3>
       {rows.length ? (
         <ul className="mt-3 grid gap-2">
           {rows.map((row) => (
             <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 text-sm">
               <span className="min-w-0">
-                <span className="block truncate font-bold">{row.label}</span>
+                <span className="block truncate font-semibold">{row.label}</span>
                 <span className="block truncate text-xs text-muted-foreground">{row.detail}</span>
               </span>
-              <span className="money-value font-extrabold">{row.value}</span>
+              <span className="money-value font-semibold">{row.value}</span>
             </li>
           ))}
         </ul>
@@ -822,8 +814,8 @@ function SnapshotSignal({
 }) {
   return (
     <section className="rounded-2xl border border-border/70 bg-card/55 p-4">
-      <h3 className="text-sm font-extrabold">{title}</h3>
-      <p className="mt-2 text-sm font-bold">{value}</p>
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <p className="mt-2 text-sm font-semibold">{value}</p>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
     </section>
   );
@@ -854,7 +846,7 @@ function EvidenceList({
 }) {
   return (
     <section className={`py-7 ${className}`}>
-      <h3 className="flex items-center gap-2 text-lg font-extrabold">
+      <h3 className="flex items-center gap-2 text-lg font-semibold">
         <span className="text-intelligence">{icon}</span> {title}
       </h3>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
@@ -866,11 +858,11 @@ function EvidenceList({
               className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-2"
             >
               <span className="min-w-0">
-                <span className="block truncate font-bold">{row.label}</span>
+                <span className="block truncate font-semibold">{row.label}</span>
                 <span className="block truncate text-xs text-muted-foreground">{row.meta}</span>
               </span>
               <span className="flex flex-wrap items-center justify-end gap-2">
-                <span className="money-value whitespace-nowrap text-sm font-extrabold">
+                <span className="money-value whitespace-nowrap text-sm font-semibold">
                   {row.value}
                 </span>
                 {row.explainPayload ? (
