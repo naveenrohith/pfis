@@ -1,10 +1,8 @@
 import { Suspense } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useDashboardUi } from '@/app/DashboardUiContext';
-import { PageIntro, WorkspaceContextBar } from '@/components/system';
+import { WorkspaceHeader } from '@/components/system/WorkspaceHeader';
 import { Button } from '@/components/ui/Button';
-import { Tabs } from '@/components/ui/Tabs';
-import { useSummary } from '@/features/workspace/queries';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
 const InsightsSection = lazyWithRetry(
@@ -33,39 +31,26 @@ type InsightsView = 'insights' | 'categories' | 'merchants';
 
 export function InsightsExperience() {
   const { activeSection, scrollTo } = useDashboardUi();
-  const summary = useSummary();
   const view: InsightsView =
     activeSection === 'categories' || activeSection === 'merchants' ? activeSection : 'insights';
-  const leadingCategory = summary.data?.category_breakdown?.[0];
 
   return (
-    <div className="space-y-6">
-      <PageIntro
-        eyebrow="Insights"
-        title={leadingCategory ? `Start with ${leadingCategory.name}.` : 'See what is driving the month.'}
-        description="Follow the largest measured driver to its ledger evidence, then review recurring and unusual patterns."
+    <div id={view} className="scroll-mt-28 space-y-5">
+      <WorkspaceHeader
+        title="Insights"
+        views={[
+          { id: 'insights', label: 'Drivers' },
+          { id: 'categories', label: 'Categories' },
+          { id: 'merchants', label: 'Merchants' },
+        ]}
         action={
-          <Button variant="outline" onClick={() => scrollTo('transactions')}>
+          <Button variant="outline" onClick={() => scrollTo('transactions', 'push')}>
             Open ledger <ArrowUpRight className="h-4 w-4" />
           </Button>
         }
       />
 
-      <WorkspaceContextBar label="Insight views">
-        <Tabs
-          ariaLabel="Insight views"
-          value={view}
-          onValueChange={(value) => scrollTo(value)}
-          options={[
-            { value: 'insights', label: 'Drivers' },
-            { value: 'categories', label: 'Categories' },
-            { value: 'merchants', label: 'Merchants' },
-          ]}
-          className="w-full max-w-full sm:w-auto sm:max-w-max"
-        />
-      </WorkspaceContextBar>
-
-      <div id={view} className="animate-fade-in scroll-mt-[10.5rem] lg:scroll-mt-[11.5rem]">
+      <div className="animate-fade-in">
         <Suspense fallback={<InsightsSkeleton label={view} />}>
           {view === 'insights' ? <InsightsSection embedded /> : null}
           {view === 'categories' ? <CategoryIntelligenceSection embedded /> : null}

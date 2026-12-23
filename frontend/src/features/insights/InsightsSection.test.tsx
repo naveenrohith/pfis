@@ -167,7 +167,7 @@ describe('Insights investigation layout', () => {
     expect(screen.getByText(/Budget status/)).toBeInTheDocument();
     expect(screen.getByText(/Recurring changes/)).toBeInTheDocument();
     expect(screen.getByText(/Anomalies/)).toBeInTheDocument();
-    expect(screen.getByText('MONTHLY INVESTIGATION')).toBeInTheDocument();
+    expect(screen.getByText('Spending comparison')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Largest measured drivers' })).toBeInTheDocument();
     const leadingDriver = screen.getByRole('button', {
       name: /An unusually long category name for a narrow panel/,
@@ -176,17 +176,21 @@ describe('Insights investigation layout', () => {
     expect(leadingDriver).toHaveTextContent('+65.8% vs prior month');
     expect(screen.queryByRole('heading', { name: 'Ranked drivers' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Observed spend by day' })).toBeInTheDocument();
-    expect(screen.getByText(/Daily debit spend · INR · 10 Aug 2026 to 11 Aug 2026/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Daily debit spend · INR · 10 Aug 2026 to 11 Aug 2026/),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByText('View chart data'));
     expect(
       screen.getByRole('table', { name: 'Daily observed debit spend and entry count' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Merchant concentration')).toBeInTheDocument();
-    expect(screen.getAllByText(longMerchant).some((node) => node.classList.contains('truncate'))).toBe(
-      true,
-    );
     expect(
-      screen.getAllByText(longRecurringMerchant).some((node) => node.classList.contains('truncate')),
+      screen.getAllByText(longMerchant).some((node) => node.classList.contains('truncate')),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByText(longRecurringMerchant)
+        .some((node) => node.classList.contains('truncate')),
     ).toBe(true);
   });
 
@@ -221,7 +225,11 @@ describe('Insights investigation layout', () => {
 
     render(<InsightsSection embedded />);
 
+    expect(screen.getByText('No transactions recorded this month.')).toBeInTheDocument();
+    expect(screen.queryByText('Net')).not.toBeInTheDocument();
     expect(screen.getByText('No debit activity this month')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Observed spend by day' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Observed spend by day' }),
+    ).not.toBeInTheDocument();
   });
 });

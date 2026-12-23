@@ -60,8 +60,8 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
     return <Skeleton className="h-[38rem]" />;
   }
 
-  const spend = summary.data?.total_spend ?? 0;
-  const income = summary.data?.total_income ?? 0;
+  const spend = summary.data?.total_spend;
+  const income = summary.data?.total_income;
   const comparison = workspace.data?.month_comparison;
   const categories = summary.data?.category_breakdown ?? [];
   const merchants = merchantIntelligence.data ?? [];
@@ -80,7 +80,11 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
   const hasDailySpendEvidence = trend.some((point) => point.total > 0);
   const topCategory = categories[0];
   const spendChange = comparison?.spend_change_pct;
-  const conclusion = buildConclusion(topCategory?.name, spendChange);
+  const conclusion = !summary.data
+    ? 'Spending breakdown unavailable.'
+    : topCategory
+      ? topCategory.name + ' is the largest spending category.'
+      : 'No classified spending yet.';
   const categoryDeltas = new Map(
     (comparison?.category_deltas ?? []).map((delta) => [delta.category, delta]),
   );
@@ -98,23 +102,21 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
       <header className="grid gap-4 border-b border-border/70 pb-5 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="max-w-3xl">
           <p className="text-xs font-extrabold tracking-[0.12em] text-intelligence">
-            MONTHLY INVESTIGATION
+            Spending comparison
           </p>
-          <h2 className="mt-2 text-pretty text-2xl font-extrabold tracking-[-0.04em] sm:text-3xl">
-            {conclusion}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Every conclusion below leads back to observed ledger evidence. Forecasts and recurring
-            candidates remain labelled; they are not treated as facts.
-          </p>
+          <h2 className="mt-2 text-pretty text-lg font-bold">{conclusion}</h2>
         </div>
         <div className="text-sm leading-6 text-muted-foreground lg:max-w-xs">
-          <p>
-            <span className="font-extrabold text-foreground">
-              {formatCurrency(spend, currency)} observed spend
-            </span>{' '}
-            against {formatCurrency(income, currency)} observed income.
-          </p>
+          {spend == null || income == null ? (
+            <p role="status">Monthly totals unavailable.</p>
+          ) : (
+            <p>
+              <span className="font-extrabold text-foreground">
+                {formatCurrency(spend, currency)} observed spend
+              </span>{' '}
+              against {formatCurrency(income, currency)} observed income.
+            </p>
+          )}
           <p className="mt-2 text-xs">
             {spendChange == null
               ? 'There is no prior-month baseline yet.'
@@ -126,7 +128,6 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,0.75fr)]">
         <section className="min-w-0 py-6 lg:pr-8">
           <SectionHeading
-            index="01"
             title="Where the movement happened"
             description="Daily observed debit spend. Peaks are investigation points, not balance changes."
           />
@@ -231,7 +232,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
               title="No debit activity this month"
               description="There is nothing to plot for this period yet. Add or sync debit activity to build a traceable daily timeline."
               action={
-                <Button variant="outline" onClick={() => scrollTo('transactions')}>
+                <Button variant="outline" onClick={() => scrollTo('transactions', 'push')}>
                   Open activity <ArrowRight className="h-4 w-4" />
                 </Button>
               }
@@ -240,11 +241,10 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
         </section>
 
         <aside
-          className="border-t border-border/70 py-6 lg:border-l lg:border-t-0 lg:pl-8"
+          className="order-first border-t border-border/70 py-6 lg:order-last lg:border-l lg:border-t-0 lg:pl-8"
           aria-labelledby="drivers-title"
         >
           <SectionHeading
-            index="02"
             title="Largest measured drivers"
             description="Select a category to inspect its ledger records and confirm what shaped the month."
             id="drivers-title"
@@ -260,7 +260,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
                         type="button"
                         onClick={() => {
                           setCategoryDrill({ categoryId: category.name, label: category.name });
-                          scrollTo('transactions');
+                          scrollTo('transactions', 'push');
                         }}
                         className="focus-ring grid min-h-14 w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded text-left"
                       >
@@ -312,7 +312,6 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
       {anomalies.length ? (
         <section className="border-t border-border/70 py-7">
           <SectionHeading
-            index="03"
             title="Departures from your rhythm"
             description="Material category and merchant changes against your own 24-month history, with seasonal context when repeated same-month evidence exists. These are review signals, not fraud claims."
           />
@@ -444,7 +443,6 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
       {samples.length ? (
         <section className="border-t border-border/70 py-7">
           <SectionHeading
-            index="04"
             title="Calibration sample"
             description="PFIS also asks about ordinary activity that did not trigger an alert. These balanced labels help measure recall and false-positive rate without treating the answer as a fraud claim."
           />
@@ -578,7 +576,7 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
               can still change merchant and category conclusions.
             </span>
           </p>
-          <Button variant="outline" onClick={() => scrollTo('review')}>
+          <Button variant="outline" onClick={() => scrollTo('review', 'push')}>
             Resolve evidence
           </Button>
         </footer>
@@ -588,19 +586,16 @@ export function InsightsSection(_props: { embedded?: boolean } = {}) {
 }
 
 function SectionHeading({
-  index,
   title,
   description,
   id,
 }: {
-  index: string;
   title: string;
   description: string;
   id?: string;
 }) {
   return (
     <div>
-      <p className="text-xs font-extrabold tracking-[0.1em] text-muted-foreground">{index}</p>
       <h3 id={id} className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
         {title}
       </h3>
@@ -624,7 +619,7 @@ function MonthlySnapshotBrief({
 }) {
   if (!snapshot) {
     return (
-      <section className="mb-6 rounded-3xl border border-border/70 bg-muted/25 p-5">
+      <section className="mb-6 rounded-xl border border-border/70 bg-muted/25 p-5">
         <p className="text-sm text-muted-foreground">
           This month in brief is unavailable. The driver evidence below remains visible.
         </p>
@@ -646,7 +641,7 @@ function MonthlySnapshotBrief({
   return (
     <section
       aria-labelledby="monthly-snapshot-title"
-      className="mb-6 rounded-3xl border border-intelligence/20 bg-intelligence/5 p-5 sm:p-6"
+      className="mb-6 rounded-xl border border-intelligence/20 bg-intelligence/5 p-5 sm:p-6"
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.55fr)]">
         <div className="min-w-0">
@@ -660,16 +655,16 @@ function MonthlySnapshotBrief({
             {buildSnapshotHeadline(snapshot, currency)}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            PFIS is reading {snapshot.transaction_count} ledger records for {snapshot.month_label}.
-            Income, spend, and net are server-computed; recurring streams, anomalies, and budgets
-            stay labelled by evidence quality.
+            {snapshot.transaction_count} ledger records · {snapshot.month_label}
           </p>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <SnapshotMetric label="Income" value={formatCurrency(snapshot.income, currency)} />
-            <SnapshotMetric label="Spend" value={formatCurrency(snapshot.spend, currency)} />
-            <SnapshotMetric label="Net" value={formatCurrency(snapshot.net, currency)} />
-          </div>
+          {snapshot.transaction_count > 0 && (
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <SnapshotMetric label="Income" value={formatCurrency(snapshot.income, currency)} />
+              <SnapshotMetric label="Spend" value={formatCurrency(snapshot.spend, currency)} />
+              <SnapshotMetric label="Net" value={formatCurrency(snapshot.net, currency)} />
+            </div>
+          )}
         </div>
 
         <aside className="rounded-2xl border border-border/70 bg-card/65 p-4">
@@ -681,74 +676,78 @@ function MonthlySnapshotBrief({
         </aside>
       </div>
 
-      <div className="mt-5 grid gap-3 lg:grid-cols-2">
-        <NarrativeEvidence
-          title="Top categories"
-          empty="No categorized spend is available yet."
-          rows={snapshot.top_categories.slice(0, 3).map((category) => ({
-            key: category.category_id ?? category.name,
-            label: category.name,
-            value: formatCurrency(category.total, currency),
-            detail: `${category.count} entries`,
-          }))}
-        />
-        <NarrativeEvidence
-          title="Top merchants"
-          empty="No merchant concentration is available yet."
-          rows={snapshot.top_merchants.slice(0, 3).map((merchant) => ({
-            key: merchant.name,
-            label: merchant.name,
-            value: formatCurrency(merchant.total, currency),
-            detail: `${merchant.count} entries`,
-          }))}
-        />
-      </div>
+      <details className="mt-4">
+        <summary className="focus-ring cursor-pointer py-3 text-sm font-bold">
+          Category, merchant and budget details
+        </summary>
+        <div className="mt-5 grid gap-3 lg:grid-cols-2">
+          <NarrativeEvidence
+            title="Top categories"
+            empty="No categorized spend is available yet."
+            rows={snapshot.top_categories.slice(0, 3).map((category) => ({
+              key: category.category_id ?? category.name,
+              label: category.name,
+              value: formatCurrency(category.total, currency),
+              detail: `${category.count} entries`,
+            }))}
+          />
+          <NarrativeEvidence
+            title="Top merchants"
+            empty="No merchant concentration is available yet."
+            rows={snapshot.top_merchants.slice(0, 3).map((merchant) => ({
+              key: merchant.name,
+              label: merchant.name,
+              value: formatCurrency(merchant.total, currency),
+              detail: `${merchant.count} entries`,
+            }))}
+          />
+        </div>
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-3">
-        <SnapshotSignal
-          title="Budget status"
-          value={
-            attentionBudget
-              ? `${attentionBudget.category ?? 'A budget'} is ${attentionBudget.status.replaceAll('_', ' ')}`
-              : snapshot.budget_status.length
-                ? 'No budget is flagged'
-                : 'No budget evidence'
-          }
-          detail={
-            attentionBudget
-              ? `${formatCurrency(attentionBudget.actual, currency)} of ${formatCurrency(
-                  attentionBudget.limit,
-                  currency,
-                )} observed.`
-              : 'Budget rows come directly from the monthly snapshot.'
-          }
-        />
-        <SnapshotSignal
-          title="Recurring changes"
-          value={
-            primaryRecurring?.merchant
-              ? `${primaryRecurring.merchant} is ${primaryRecurring.status ?? 'tracked'}`
-              : 'No recurring change flagged'
-          }
-          detail={
-            primaryRecurring?.monthly_equivalent == null
-              ? 'Recurring candidates remain estimates until evidence matures.'
-              : `${formatCurrency(primaryRecurring.monthly_equivalent, currency)} monthly equivalent · ${primaryRecurring.data_sufficiency ?? 'unknown'} evidence.`
-          }
-        />
-        <SnapshotSignal
-          title="Anomalies"
-          value={
-            primaryAnomaly?.label ? `${primaryAnomaly.label} needs review` : 'No anomaly flagged'
-          }
-          detail={
-            primaryAnomaly?.current_amount == null
-              ? 'PFIS found no material departure in the snapshot.'
-              : `${formatCurrency(primaryAnomaly.current_amount, currency)} observed; not a fraud claim.`
-          }
-        />
-      </div>
-
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          <SnapshotSignal
+            title="Budget status"
+            value={
+              attentionBudget
+                ? `${attentionBudget.category ?? 'A budget'} is ${attentionBudget.status.replaceAll('_', ' ')}`
+                : snapshot.budget_status.length
+                  ? 'No budget is flagged'
+                  : 'No budget evidence'
+            }
+            detail={
+              attentionBudget
+                ? `${formatCurrency(attentionBudget.actual, currency)} of ${formatCurrency(
+                    attentionBudget.limit,
+                    currency,
+                  )} observed.`
+                : 'Budget rows come directly from the monthly snapshot.'
+            }
+          />
+          <SnapshotSignal
+            title="Recurring changes"
+            value={
+              primaryRecurring?.merchant
+                ? `${primaryRecurring.merchant} is ${primaryRecurring.status ?? 'tracked'}`
+                : 'No recurring change flagged'
+            }
+            detail={
+              primaryRecurring?.monthly_equivalent == null
+                ? 'Recurring candidates remain estimates until evidence matures.'
+                : `${formatCurrency(primaryRecurring.monthly_equivalent, currency)} monthly equivalent · ${primaryRecurring.data_sufficiency ?? 'unknown'} evidence.`
+            }
+          />
+          <SnapshotSignal
+            title="Anomalies"
+            value={
+              primaryAnomaly?.label ? `${primaryAnomaly.label} needs review` : 'No anomaly flagged'
+            }
+            detail={
+              primaryAnomaly?.current_amount == null
+                ? 'PFIS found no material departure in the snapshot.'
+                : `${formatCurrency(primaryAnomaly.current_amount, currency)} observed; not a fraud claim.`
+            }
+          />
+        </div>
+      </details>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-intelligence/20 pt-4">
         <p className="text-sm leading-6 text-muted-foreground">
           Takeaway: {buildSnapshotTakeaway(leadCategory?.name, leadMerchant?.name, snapshot)}
@@ -815,7 +814,15 @@ function NarrativeEvidence({
   );
 }
 
-function SnapshotSignal({ title, value, detail }: { title: string; value: string; detail: string }) {
+function SnapshotSignal({
+  title,
+  value,
+  detail,
+}: {
+  title: string;
+  value: string;
+  detail: string;
+}) {
   return (
     <section className="rounded-2xl border border-border/70 bg-card/55 p-4">
       <h3 className="text-sm font-extrabold">{title}</h3>
@@ -885,10 +892,14 @@ function EvidenceList({
 
 function buildSnapshotHeadline(snapshot: MonthlySnapshotResponse, currency: string): string {
   if (snapshot.transaction_count === 0) {
-    return `${snapshot.month_label} needs more evidence before PFIS can explain the month.`;
+    return 'No transactions recorded this month.';
   }
   const direction =
-    snapshot.net > 0 ? 'positive net movement' : snapshot.net < 0 ? 'negative net movement' : 'flat net movement';
+    snapshot.net > 0
+      ? 'positive net movement'
+      : snapshot.net < 0
+        ? 'negative net movement'
+        : 'flat net movement';
   return `${snapshot.month_label} shows ${direction}: ${formatCurrency(snapshot.net, currency)} net.`;
 }
 
@@ -897,7 +908,8 @@ function buildSnapshotTakeaway(
   merchant: string | undefined,
   snapshot: MonthlySnapshotResponse,
 ): string {
-  if (snapshot.transaction_count === 0) return 'connect or import activity before reading patterns.';
+  if (snapshot.transaction_count === 0)
+    return 'connect or import activity before reading patterns.';
   if (category && merchant) return `${category} and ${merchant} are the first places to inspect.`;
   if (category) return `${category} is the first category to inspect.`;
   if (merchant) return `${merchant} is the first merchant to inspect.`;
@@ -916,14 +928,6 @@ function buildCoverageDetail(coverage: MonthlySnapshotResponse['coverage']): str
     ? `sync ${coverage.latest_sync_status}${coverage.last_synced_at ? ` at ${formatDate(coverage.last_synced_at)}` : ''}`
     : 'sync status unavailable';
   return `${latest}; ${freshness}; ${sync}.`;
-}
-
-function buildConclusion(category: string | undefined, change: number | null | undefined) {
-  if (!category) return 'The month needs more classified evidence.';
-  if (change == null) return `${category} is the largest observed driver this month.`;
-  if (change > 0) return `${category} leads a ${Math.abs(change).toFixed(1)}% rise in spending.`;
-  if (change < 0) return `Spending is down ${Math.abs(change).toFixed(1)}%, led by ${category}.`;
-  return `Spending is steady, with ${category} still the largest driver.`;
 }
 
 function formatChange(value: number): string {
