@@ -180,14 +180,6 @@
     @apply rounded-[var(--radius-lg)] bg-card text-card-foreground ring-1 ring-border/60;
   }
 
-  .workspace-context-strip {
-    box-shadow: 0 8px 24px hsl(var(--shadow-color) / 0.05);
-  }
-
-  .decision-strip {
-    box-shadow: 0 4px 16px hsl(var(--shadow-color) / 0.04);
-  }
-
   .dashboard-row {
     @apply border-b border-border/70 bg-transparent px-3 py-3 transition-colors last:border-b-0 hover:bg-muted/45;
   }

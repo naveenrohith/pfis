@@ -67,7 +67,6 @@ The existing native `Select` remains available for compatibility during migratio
 
 - `PageIntro`: destination orientation and one optional action.
 - `FinancialHero`: the primary financial narrative surface.
-- `ActionSurface`: one high-impact recommendation with an explicit CTA.
 - `InsightSurface`: evidence-led insight with neutral, positive, attention, or intelligence tone.
 - `LedgerRow`: dense, scannable activity with optional selection and detail disclosure.
 - `ChartFrame`: title, accessible summary, visual chart, and optional data table.
@@ -76,11 +75,10 @@ The existing native `Select` remains available for compatibility during migratio
 
 1. A page may have one `PageIntro` and one dominant composition.
 2. Do not create a card simply to hold a heading and two values.
-3. Use `ActionSurface` once in the first viewport unless the screen is explicitly an action queue.
-4. Use `InsightSurface` for an interpreted conclusion, not a raw statistic.
-5. Use `LedgerRow` or semantic table rows for repeated records; do not wrap every record in a card.
-6. Charts require an accessible summary and a data alternative when they carry decision-relevant information.
-7. Tooltips contain supplementary labels only. Important explanations stay inline or use a popover/dialog.
+3. Use `InsightSurface` for an interpreted conclusion, not a raw statistic.
+4. Use `LedgerRow` or semantic table rows for repeated records; do not wrap every record in a card.
+5. Charts require an accessible summary and a data alternative when they carry decision-relevant information.
+6. Tooltips contain supplementary labels only. Important explanations stay inline or use a popover/dialog.
 
 ## Migration policy
 

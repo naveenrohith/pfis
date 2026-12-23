@@ -19,6 +19,7 @@ SKIP_STORAGE_TYPES = {
     ClassificationType.PROMOTION,
     ClassificationType.IGNORE,
 }
+_DEDUP_LOOKUP_CHUNK = 1000
 
 
 async def persist_source_records(
@@ -40,6 +41,8 @@ async def persist_source_records(
         "errors": [],
     }
 
+    known_message_ids = await _existing_message_ids(db, user_id, records)
+
     for record in records:
         scoped_message_id = _scoped_message_id(user_id, record.source_message_id)
         if record.user_id != user_id or record.source_type != source_type:
@@ -53,20 +56,11 @@ async def persist_source_records(
             continue
         try:
             async with db.begin_nested():
-                if scoped_message_id:
-                    existing = await db.execute(
-                        select(RawEmail.id)
-                        .where(
-                            RawEmail.user_id == user_id,
-                            RawEmail.gmail_message_id.in_(
-                                _message_id_candidates(user_id, record.source_message_id)
-                            ),
-                        )
-                        .limit(1)
-                    )
-                    if existing.scalar_one_or_none():
-                        stats["emails_skipped_duplicate"] += 1
-                        continue
+                if scoped_message_id and not known_message_ids.isdisjoint(
+                    _message_id_candidates(user_id, record.source_message_id)
+                ):
+                    stats["emails_skipped_duplicate"] += 1
+                    continue
 
                 classification = classify_source_record(record.sender, record.subject, record.body)
                 _increment(stats["classification_counts"], classification.classification.value)
@@ -103,6 +97,8 @@ async def persist_source_records(
                         },
                     )
                 )
+            if scoped_message_id:
+                known_message_ids.add(scoped_message_id)
             stats["emails_processed"] += 1
             stats["emails_stored"] += 1
         except IntegrityError:
@@ -151,6 +147,33 @@ def _message_id_candidates(user_id: str, message_id: str | None) -> list[str]:
 
 def _increment(counts: dict[str, int], key: str) -> None:
     counts[key] = counts.get(key, 0) + 1
+
+
+async def _existing_message_ids(
+    db: AsyncSession,
+    user_id: str,
+    records: list[SourceRecord],
+) -> set[str]:
+    """Load already-stored message IDs for a whole batch in bounded IN queries."""
+    candidates = sorted(
+        {
+            candidate
+            for record in records
+            if record.user_id == user_id
+            for candidate in _message_id_candidates(user_id, record.source_message_id)
+        }
+    )
+    known: set[str] = set()
+    for start in range(0, len(candidates), _DEDUP_LOOKUP_CHUNK):
+        chunk = candidates[start : start + _DEDUP_LOOKUP_CHUNK]
+        rows = await db.scalars(
+            select(RawEmail.gmail_message_id).where(
+                RawEmail.user_id == user_id,
+                RawEmail.gmail_message_id.in_(chunk),
+            )
+        )
+        known.update(message_id for message_id in rows if message_id)
+    return known
 
 
 async def _message_exists(

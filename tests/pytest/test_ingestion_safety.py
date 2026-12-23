@@ -151,3 +151,40 @@ async def test_legacy_and_scoped_message_ids_are_duplicate_safe(client, test_ses
     assert stats["emails_stored"] == 0
     assert stats["emails_skipped_duplicate"] == 1
     assert len(stored) == 2
+
+
+async def test_batch_dedup_uses_one_lookup_for_mixed_new_existing_and_repeated_ids(
+    client, test_session_factory
+):
+    import app.database as database_module
+
+    from tests.pytest.query_budget_helpers import QueryRecorder
+
+    user = await create_user(client, "batch-dedup")
+    async with test_session_factory() as db:
+        db.add_all(
+            [
+                RawEmail(user_id=user["id"], gmail_message_id=f'{user["id"]}:existing-{index}')
+                for index in range(5)
+            ]
+        )
+        await db.commit()
+
+        records = [_record(user["id"], f"existing-{index}") for index in range(5)]
+        records += [_record(user["id"], f"new-{index}") for index in range(20)]
+        records.append(_record(user["id"], "new-0"))
+
+        with QueryRecorder(database_module.engine.sync_engine) as recorder:
+            stats = await persist_source_records(db, user["id"], SourceType.GMAIL, records)
+        await db.commit()
+        stored = list(await db.scalars(select(RawEmail).where(RawEmail.user_id == user["id"])))
+
+    lookups = [
+        statement
+        for statement in recorder.statements
+        if statement.lstrip().upper().startswith("SELECT") and "raw_emails" in statement
+    ]
+    assert len(lookups) == 1
+    assert stats["emails_stored"] == 20
+    assert stats["emails_skipped_duplicate"] == 6
+    assert len(stored) == 25
