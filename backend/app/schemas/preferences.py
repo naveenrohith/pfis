@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.validation import reject_explicit_null
+
 WidgetSize = Literal["small", "medium", "large"]
 ThemePreference = Literal["system", "light", "dark"]
 DensityPreference = Literal["comfortable", "compact"]
@@ -18,14 +20,23 @@ class DashboardWidget(BaseModel):
     size: WidgetSize = "medium"
 
 
+CURRENT_LAYOUT_VERSION = 1
+
+
 class DashboardPreferenceUpdate(BaseModel):
-    layout_version: int | None = Field(None, ge=1)
+    # A version newer than the server's would be stored and then treated as stale on
+    # every read, silently resetting the user's saved widgets.
+    layout_version: int | None = Field(None, ge=1, le=CURRENT_LAYOUT_VERSION)
     widgets: list[DashboardWidget] | None = None
     theme: ThemePreference | None = None
     density: DensityPreference | None = None
     briefing_cadence: BriefingCadence | None = None
     favorites: list[str] | None = None
     onboarding_goal: OnboardingGoal | None = None
+
+    reject_null_fields = reject_explicit_null(
+        "layout_version", "theme", "density", "briefing_cadence"
+    )
 
 
 class DashboardPreferenceResponse(BaseModel):

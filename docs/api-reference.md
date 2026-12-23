@@ -8,8 +8,15 @@ User-scoped routes accept a `user_id` and resolve the effective user via
 `resolve_user_scope(user_id, current_user)`.
 
 Common error codes: `400` bad state, `401` unauthenticated, `403` forbidden,
-`404` not found, `409` conflict/duplicate, `500` server error. Browser OAuth
-callbacks use stable dashboard query codes for recoverable provider errors.
+`404` not found, `409` conflict/duplicate, `422` invalid input, `500` server error.
+Browser OAuth callbacks use stable dashboard query codes for recoverable provider errors.
+
+PATCH/PUT update bodies are partial: an omitted field is left unchanged. Sending an
+explicit `null` for a field whose stored value is required (for example an
+account's `institution_name`, a transaction's `amount` or `transaction_type`, a
+bill's `status`, or a dashboard preference's `theme`) returns `422` instead of
+clearing it. Dashboard `layout_version` must be between `1` and the server's
+current layout version.
 
 ## Financial position
 
@@ -480,6 +487,7 @@ route performs an issuer or bank action.
 | Method | Path | Returns |
 | --- | --- | --- |
 | `GET` | `/api/health` | `{status, app, version}` |
+| `GET` | `/api/health/ready` | `{status: "ready", database: "reachable"}`; `503` with `Database is not ready` when the database cannot execute `SELECT 1` |
 
 ## Auth
 
@@ -1140,6 +1148,7 @@ source content. Counters reset when the process restarts.
 | --- | --- | --- | --- | --- |
 | `GET` | `/api/health/capabilities` | — | `200` | Public beta boundary: supported-source tiers, deferred connected bank/card balance status, freshness expectations, recovery paths, and incident-feed posture |
 | `GET` | `/api/health` | — | `200` | Basic liveness: status, app, version |
+| `GET` | `/api/health/ready` | — | `200`, `503` | Readiness: verifies the database can execute a query; `503` when it cannot |
 | `GET` | `/api/health/metrics` | — | `200` | Bounded process request totals, 4xx/5xx counts, p50/p95 latency, slow-request count, and low-cardinality route buckets without user or source content |
 | `GET` | `/api/health/ops` | — | `200` | Non-secret operational posture (`healthy`, `degraded`, or `needs_repair`), status reasons, data warnings, job counters, ledger-currency integrity, and aggregate ingestion/parser/statement/review quality rates |
 
@@ -1211,7 +1220,7 @@ Forecast accountability responses include additive `drift_status` metadata with 
 
 ### Cash pocket balance
 
-`GET /api/accounts/{account_id}/cash-pocket?user_id=...` returns the server-computed balance for an owned cash account. The response reports `transfers_in`, `cash_spend`, `balance`, `currency`, and `as_of`. ATM withdrawals remain paired transfer ledger rows (`is_transfer=true`, `payment_rail=atm`) and are excluded from income/spend aggregates; later manual cash purchases linked to the cash account are the spend events.
+`GET /api/accounts/{account_id}/cash-pocket?user_id=...` returns the server-computed balance for an owned cash account. The response reports `transfers_in`, `transfers_out`, `cash_spend`, `balance`, `currency`, and `as_of`; `balance = transfers_in - transfers_out - cash_spend`, where `transfers_out` is cash moved back out through a linked transfer (for example, a cash deposit into a bank account). ATM withdrawals remain paired transfer ledger rows (`is_transfer=true`, `payment_rail=atm`) and are excluded from income/spend aggregates; later manual cash purchases linked to the cash account are the spend events.
 
 ### Monthly snapshot
 

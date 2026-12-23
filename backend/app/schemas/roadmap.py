@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.validation import reject_explicit_null
+
 SourceKind = Literal["manual", "email", "statement", "connector"]
 
 
@@ -27,6 +29,8 @@ class BillUpdate(BaseModel):
     due_date: date | None = None
     amount: Decimal | None = Field(None, gt=0, max_digits=18, decimal_places=2)
     confirmed: bool | None = None
+
+    reject_null_fields = reject_explicit_null("status", "due_date", "amount", "confirmed")
 
 
 class BillResponse(BillCreate):

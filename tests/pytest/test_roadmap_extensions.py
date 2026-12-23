@@ -612,3 +612,70 @@ async def test_payoff_comparison_uses_only_complete_explicit_liabilities(client)
     assert scenarios["highest_interest_first"]["payoff_order"][0] == "High-rate loan"
     assert scenarios["smallest_balance_first"]["payoff_order"][0] == "Small balance"
     assert all(item["estimated_months"] for item in scenarios.values())
+
+
+async def test_card_calendar_update_reports_clean_validation_errors(client):
+    owner = await create_user(client, "calendar-invalid-update")
+    card = await _account(client, owner["id"], "credit_card", "6611")
+    created = await client.post(
+        f"/api/cards/{card['id']}/calendar?user_id={owner['id']}",
+        json={
+            "event_type": "milestone_spend",
+            "label": "Spend milestone",
+            "event_date": date(2027, 6, 30).isoformat(),
+            "milestone_spend_target": 50000,
+            "milestone_period_start": date(2027, 1, 1).isoformat(),
+            "milestone_period_end": date(2027, 6, 30).isoformat(),
+        },
+    )
+    created.raise_for_status()
+
+    invalid = await client.patch(
+        f"/api/cards/{card['id']}/calendar/{created.json()['id']}?user_id={owner['id']}",
+        json={"milestone_period_end": date(2026, 12, 1).isoformat()},
+    )
+
+    assert invalid.status_code == 422
+    message = invalid.json()["error"]["message"]
+    assert message == "Milestone-spend period end must not be before the start"
+    assert "pydantic" not in message
+
+
+async def test_household_settlement_status_update_preserves_omitted_note(client):
+    owner = await create_user(client, "settlement-note-owner")
+    member = await create_user(client, "settlement-note-member")
+    household = (
+        await client.post(f"/api/households?user_id={owner['id']}", json={"name": "Notes"})
+    ).json()
+    (
+        await client.post(
+            f"/api/households/{household['id']}/members?user_id={owner['id']}",
+            json={"user_id": member["id"], "role": "member", "visibility": "annotations_only"},
+        )
+    ).raise_for_status()
+    settlement = await client.post(
+        f"/api/households/{household['id']}/settlements?user_id={owner['id']}",
+        json={
+            "from_user_id": member["id"],
+            "to_user_id": owner["id"],
+            "amount": 300,
+            "currency": "INR",
+            "settlement_date": date.today().isoformat(),
+            "status": "planned",
+        },
+    )
+    settlement.raise_for_status()
+    path = (
+        f"/api/households/{household['id']}/settlements/"
+        f"{settlement.json()['id']}?user_id={owner['id']}"
+    )
+
+    noted = await client.patch(path, json={"status": "planned", "note": "Pay on Friday"})
+    noted.raise_for_status()
+    status_only = await client.patch(path, json={"status": "recorded"})
+    status_only.raise_for_status()
+    assert status_only.json()["note"] == "Pay on Friday"
+
+    cleared = await client.patch(path, json={"status": "recorded", "note": None})
+    cleared.raise_for_status()
+    assert cleared.json()["note"] is None

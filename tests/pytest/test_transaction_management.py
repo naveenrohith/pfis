@@ -171,3 +171,61 @@ async def test_split_routes_reject_cross_user_scope(client: AsyncClient, auth_re
 
     assert attacker["id"] != owner["id"]
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_amount_correction_clears_splits_that_no_longer_total(
+    client: AsyncClient, test_session_factory
+):
+    user = await create_user(client, "transaction-split-amount")
+    transaction = await _transaction(client, user["id"], amount=1000)
+    replaced = await client.put(
+        f"/api/transactions/{transaction['id']}/splits?user_id={user['id']}",
+        json={"splits": [{"label": "A", "amount": 600}, {"label": "B", "amount": 400}]},
+    )
+    assert replaced.status_code == 200
+
+    unchanged = await client.patch(
+        f"/api/transactions/{transaction['id']}", json={"amount": 1000, "note": "same amount"}
+    )
+    assert unchanged.status_code == 200
+    kept = await client.get(f"/api/transactions/{transaction['id']}/splits?user_id={user['id']}")
+    assert len(kept.json()) == 2
+
+    corrected = await client.patch(f"/api/transactions/{transaction['id']}", json={"amount": 500})
+    assert corrected.status_code == 200
+    assert corrected.json()["amount"] == 500
+    listed = await client.get(f"/api/transactions/{transaction['id']}/splits?user_id={user['id']}")
+    assert listed.json() == []
+    async with test_session_factory() as session:
+        fields = set(
+            (
+                await session.scalars(
+                    select(UserCorrection.field_corrected).where(
+                        UserCorrection.transaction_id == transaction["id"]
+                    )
+                )
+            ).all()
+        )
+    assert {"amount", "splits"} <= fields
+
+
+@pytest.mark.asyncio
+async def test_transaction_patch_rejects_null_for_required_fields(client: AsyncClient):
+    user = await create_user(client, "transaction-null-patch")
+    transaction = await _transaction(client, user["id"], amount=700)
+
+    for field in ("amount", "transaction_type", "payment_method", "reviewed_flag"):
+        response = await client.patch(f"/api/transactions/{transaction['id']}", json={field: None})
+        assert response.status_code == 422, field
+
+    bulk = await client.patch(
+        f"/api/transactions/bulk-update?user_id={user['id']}",
+        json={"transaction_ids": [transaction["id"]], "transaction_type": None},
+    )
+    assert bulk.status_code == 422
+
+    cleared_note = await client.patch(
+        f"/api/transactions/{transaction['id']}", json={"note": None, "category_id": None}
+    )
+    assert cleared_note.status_code == 200

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.workspace import DashboardPreference, UserPreferencePolicyVersion
 from app.schemas.preferences import (
+    CURRENT_LAYOUT_VERSION,
     BriefingCadence,
     DashboardPreferenceResponse,
     DashboardPreferenceUpdate,
@@ -29,7 +30,6 @@ DEFAULT_WIDGETS = [
     DashboardWidget(id="attention", visible=True, size="large"),
     DashboardWidget(id="next-action", visible=True, size="medium"),
 ]
-CURRENT_LAYOUT_VERSION = 1
 DEFAULT_POLICY = UserPreferencePolicy()
 
 

@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.forecast_drift import ForecastDriftStatusResponse
+from app.schemas.validation import reject_explicit_null
 
 Severity = Literal["info", "success", "warning", "danger"]
 GoalType = Literal["savings", "category_reduction", "recurring_reduction"]
@@ -440,6 +441,8 @@ class GoalUpdate(BaseModel):
     target_month: int | None = Field(None, ge=1, le=12)
     target_year: int | None = Field(None, ge=2020, le=2030)
     is_active: bool | None = None
+
+    reject_null_fields = reject_explicit_null("label", "target_amount", "is_active")
 
 
 class GoalResponse(BaseModel):
