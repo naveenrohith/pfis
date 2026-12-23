@@ -997,6 +997,63 @@ async def test_connector_coverage_gap_blocks_current_position(client, test_sessi
     assert "source_coverage_incomplete" in payload["position_reason_codes"]
 
 
+async def test_bulk_positions_match_single_position_for_unanchored_connector_account(
+    client, test_session_factory
+):
+    from app.models.account import AccountBalanceSource
+
+    user = await create_user(client, "position-bulk-parity")
+    account = await _account(client, user["id"], "bank", "4409")
+    activity = await client.post(
+        f"/api/transactions/?user_id={user['id']}",
+        json={
+            "amount": 100,
+            "transaction_type": "debit",
+            "transaction_status": "settled",
+            "transaction_date": (date.today() - timedelta(days=1)).isoformat(),
+            "merchant_raw": "Unanchored connector activity",
+            "source_kind": "email",
+            "source_identifier": "email-bulk-parity",
+            "confidence_score": 0.99,
+            "financial_account_id": account["id"],
+        },
+    )
+    activity.raise_for_status()
+    async with test_session_factory() as session:
+        session.add_all(
+            [
+                SyncRun(
+                    user_id=user["id"],
+                    status=SyncStatus.COMPLETED,
+                    coverage_complete=False,
+                    coverage_truncated=True,
+                    coverage_pages=1,
+                    coverage_result_size_estimate=100,
+                ),
+                AccountBalanceSource(
+                    user_id=user["id"],
+                    financial_account_id=account["id"],
+                    source="connector",
+                    source_account_id="provider-unanchored",
+                    coverage_complete=False,
+                    last_success_at=datetime.now(UTC),
+                    expected_cadence_minutes=60,
+                    last_error_code="connector_batch_incomplete",
+                ),
+            ]
+        )
+        await session.commit()
+
+        service = FinancialPositionService(session)
+        single = await service.account_position(user["id"], account["id"])
+        bulk = await service.account_positions(user["id"], [account["id"]])
+
+    assert single is not None
+    assert bulk[account["id"]] is not None
+    assert bulk[account["id"]].model_dump() == single.model_dump()
+    assert "source_coverage_incomplete" not in single.position_reason_codes
+
+
 async def test_net_worth_uses_eligible_current_positions_after_settled_activity(client):
     user = await create_user(client, "net-worth-current-position")
     today = user_today(user)
