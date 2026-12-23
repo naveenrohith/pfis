@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 from typing import Any, Literal, TypedDict, cast
 from urllib.parse import unquote
 
-from sqlalchemy import case, extract, func, literal_column, or_, select
+from sqlalchemy import case, func, literal_column, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import FinancialAccount
@@ -62,6 +62,7 @@ from app.services.temporal_event_service import TemporalEventService
 from app.services.temporal_source_history import historical_source_snapshots
 from app.services.transaction_aggregates import (
     financial_activity_predicate,
+    in_month_predicate,
     income_effect_expression,
     is_settled_transaction_status,
     spend_effect_expression,
@@ -142,8 +143,7 @@ class IntelligenceService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .having(func.sum(spend_effect_expression()) > 0)
             .group_by(
@@ -288,8 +288,7 @@ class IntelligenceService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(Transaction.category_id)
             .having(func.sum(spend_effect_expression()) > 0)
@@ -1903,8 +1902,7 @@ class IntelligenceService:
             ).where(
                 Transaction.user_id == user_id,
                 financial_activity_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
         )
         row = result.one()
@@ -2081,8 +2079,7 @@ class IntelligenceService:
                 func.max(Transaction.transaction_date).label("latest_transaction_date"),
             ).where(
                 Transaction.user_id == user_id,
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
         )
         row = result.one()
@@ -2135,8 +2132,7 @@ class IntelligenceService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(
                 func.coalesce(
@@ -2160,8 +2156,7 @@ class IntelligenceService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(Transaction.category_id)
             .having(func.sum(spend_effect_expression()) > 0)
@@ -2180,8 +2175,7 @@ class IntelligenceService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(func.coalesce(Category.name, literal_column("'Uncategorized'")))
             .having(func.sum(spend_effect_expression()) > 0)
@@ -2205,8 +2199,7 @@ class IntelligenceService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(
                 Transaction.category_id,
@@ -2241,8 +2234,7 @@ class IntelligenceService:
             .where(
                 Transaction.user_id == user_id,
                 self._merchant_filter(merchant_name),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .order_by(Transaction.transaction_date.desc())
             .limit(20)
@@ -2294,8 +2286,7 @@ class IntelligenceService:
         conditions = [
             Transaction.user_id == user_id,
             spend_event_predicate(),
-            extract("month", Transaction.transaction_date) == month,
-            extract("year", Transaction.transaction_date) == year,
+            in_month_predicate(Transaction.transaction_date, month, year),
         ]
         if target_key:
             conditions.append(

@@ -6,7 +6,9 @@ changes spending or income. Refunds reduce spending rather than masquerading
 as income.
 """
 
+from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.sql.elements import ColumnElement
@@ -83,6 +85,23 @@ def _signed_balance_movement(
     if balance_kind == "liability":
         sign *= Decimal("-1")
     return amount * sign
+
+
+def month_date_bounds(month: int, year: int) -> tuple[date, date]:
+    """Return the inclusive start and exclusive end dates of a calendar month."""
+    start = date(year, month, 1)
+    end = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    return start, end
+
+
+def in_month_predicate(column: Any, month: int, year: int) -> ColumnElement[bool]:
+    """Return an index-friendly calendar-month filter for a date column.
+
+    Range bounds let PostgreSQL seek ``(user_id, transaction_date)`` indexes,
+    unlike ``extract(month/year)`` which forces evaluating every user row.
+    """
+    start, end = month_date_bounds(month, year)
+    return and_(column >= start, column < end)
 
 
 def financial_activity_predicate() -> ColumnElement[bool]:

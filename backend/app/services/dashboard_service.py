@@ -19,7 +19,7 @@ import logging
 from calendar import monthrange
 from datetime import UTC, date, datetime
 
-from sqlalchemy import case, extract, func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.category import Category
@@ -56,6 +56,7 @@ from app.services.recommendation_policy import RecommendationFeedback, apply_rec
 from app.services.recommendation_utils import recommendation_id
 from app.services.transaction_aggregates import (
     financial_activity_predicate,
+    in_month_predicate,
     income_effect_expression,
     spend_effect_expression,
     spend_event_predicate,
@@ -221,8 +222,7 @@ class WorkspaceService:
             select(func.max(Transaction.transaction_date)).where(
                 Transaction.user_id == user_id,
                 financial_activity_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
         )
         recurring_patterns = await RecurringPatternService(self.db).analyze(user_id, as_of=cutoff)
@@ -346,8 +346,7 @@ class WorkspaceService:
             ).where(
                 Transaction.user_id == user_id,
                 financial_activity_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
         )
         row = result.one()
@@ -382,8 +381,7 @@ class WorkspaceService:
             .where(
                 Transaction.user_id == user_id,
                 spend_event_predicate(),
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .group_by(Transaction.category_id)
             .having(func.sum(spend_effect_expression()) > 0)
@@ -421,8 +419,7 @@ class WorkspaceService:
             .where(
                 Transaction.user_id == user_id,
                 Transaction.review_outcome != "ignored_by_rule",
-                extract("month", Transaction.transaction_date) == month,
-                extract("year", Transaction.transaction_date) == year,
+                in_month_predicate(Transaction.transaction_date, month, year),
             )
             .order_by(Transaction.transaction_date.desc())
             .limit(TIMELINE_LIMIT)
