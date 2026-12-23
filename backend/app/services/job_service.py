@@ -92,15 +92,25 @@ async def get_job_status_counts(db: AsyncSession) -> dict[str, int]:
 
 
 async def recover_interrupted_jobs(db: AsyncSession) -> int:
-    """Requeue interrupted work while leaving already queued jobs durable."""
+    """Requeue interrupted work whose lease is missing or expired.
+
+    Jobs holding a live lease may belong to another running replica, so they are
+    left alone; the worker loop reclaims them once the lease expires.
+    """
+    now = datetime.now(UTC)
     result = await db.execute(
-        select(BackgroundJob).where(BackgroundJob.status == JobStatus.RUNNING)
+        select(BackgroundJob).where(
+            BackgroundJob.status == JobStatus.RUNNING,
+            or_(
+                BackgroundJob.lease_expires_at.is_(None),
+                BackgroundJob.lease_expires_at <= now,
+            ),
+        )
     )
     jobs = result.scalars().all()
     if not jobs:
         return 0
 
-    now = datetime.now(UTC)
     message = "Job lease recovered after server restart"
     for job in jobs:
         job.error_message = message
@@ -470,6 +480,30 @@ async def _renew_job_lease(job_id: str) -> None:
             await db.commit()
 
 
+async def _finish_job(db: AsyncSession, job_id: str, **values: Any) -> bool:
+    """Write a terminal or retry state only while this worker still owns the lease.
+
+    A stale worker whose lease expired (and was reclaimed elsewhere) must not
+    overwrite the outcome recorded by the current owner.
+    """
+    result = await db.execute(
+        update(BackgroundJob)
+        .where(
+            BackgroundJob.id == job_id,
+            BackgroundJob.status == JobStatus.RUNNING,
+            BackgroundJob.lease_owner == _worker_id,
+        )
+        .values(lease_owner=None, lease_expires_at=None, **values)
+        .returning(BackgroundJob.id)
+        .execution_options(synchronize_session=False)
+    )
+    owned = result.scalar_one_or_none() is not None
+    await db.commit()
+    if not owned:
+        logger.warning("Background job lease lost before completion job_id=%s", job_id)
+    return owned
+
+
 async def run_job(job_id: str) -> None:
     async with AsyncSessionLocal() as db:
         job = await _claim_job(db, job_id)
@@ -477,53 +511,62 @@ async def run_job(job_id: str) -> None:
             return
 
         payload = json.loads(job.payload_json or "{}")
-        handler = JOB_HANDLERS.get(job.job_type)
+        job_type = job.job_type
+        job_user_id = job.user_id
+        attempt_count = job.attempt_count
+        max_attempts = job.max_attempts
+        handler = JOB_HANDLERS.get(job_type)
         if handler is None:
-            job.status = JobStatus.FAILED
-            job.error_message = f"Unsupported job type: {job.job_type}"
-            job.result_json = _job_error_result("unsupported_job_type", job.error_message)
-            job.finished_at = datetime.now(UTC)
-            job.lease_owner = None
-            job.lease_expires_at = None
-            await db.commit()
+            message = f"Unsupported job type: {job_type}"
+            await _finish_job(
+                db,
+                job_id,
+                status=JobStatus.FAILED,
+                error_message=message,
+                result_json=_job_error_result("unsupported_job_type", message),
+                finished_at=datetime.now(UTC),
+            )
             return
 
         active_task = asyncio.current_task()
-        tracked_user_id = job.user_id
+        tracked_user_id = job_user_id
         if tracked_user_id and active_task is not None:
             _active_user_tasks.setdefault(tracked_user_id, set()).add(active_task)
 
+        heartbeat: asyncio.Task | None = None
         try:
             if tracked_user_id:
                 user = await db.get(User, tracked_user_id)
                 if user is None or not user.is_active or user.deletion_started_at is not None:
-                    job.status = JobStatus.FAILED
-                    job.error_message = "User account is unavailable"
-                    job.result_json = _job_error_result("user_unavailable", job.error_message)
-                    job.finished_at = datetime.now(UTC)
-                    job.lease_owner = None
-                    job.lease_expires_at = None
-                    await db.commit()
+                    message = "User account is unavailable"
+                    await _finish_job(
+                        db,
+                        job_id,
+                        status=JobStatus.FAILED,
+                        error_message=message,
+                        result_json=_job_error_result("user_unavailable", message),
+                        finished_at=datetime.now(UTC),
+                    )
                     return
 
             heartbeat = asyncio.create_task(_renew_job_lease(job_id))
-            result = await handler(db, job.user_id or "", payload)
-            job.status = JobStatus.COMPLETED
-            job.result_json = json.dumps(result)
-            job.finished_at = datetime.now(UTC)
-            job.error_message = None
-            job.lease_owner = None
-            job.lease_expires_at = None
-            await db.commit()
-            if job.user_id and job.job_type in {"gmail_sync_pipeline", "demo_sync_pipeline"}:
-                await sync_event_manager.broadcast(job.user_id, "sync_completed", result)
-            elif job.user_id and job.job_type == "balance_refresh":
-                await sync_event_manager.broadcast(job.user_id, "balance_refresh_completed", result)
+            result = await handler(db, job_user_id or "", payload)
+            owned = await _finish_job(
+                db,
+                job_id,
+                status=JobStatus.COMPLETED,
+                result_json=json.dumps(result),
+                finished_at=datetime.now(UTC),
+                error_message=None,
+            )
+            if not owned:
+                return
+            if job_user_id and job_type in {"gmail_sync_pipeline", "demo_sync_pipeline"}:
+                await sync_event_manager.broadcast(job_user_id, "sync_completed", result)
+            elif job_user_id and job_type == "balance_refresh":
+                await sync_event_manager.broadcast(job_user_id, "balance_refresh_completed", result)
         except Exception as exc:
             await db.rollback()
-            job = await get_job(db, job_id)
-            if job is None:
-                return
             error_type = classify_job_error(exc)
             public_error = public_job_error_message(error_type)
             logger.warning(
@@ -532,30 +575,36 @@ async def run_job(job_id: str) -> None:
                 error_type,
                 type(exc).__name__,
             )
-            job.error_message = public_error
-            job.result_json = _job_error_result(error_type, public_error)
-            job.lease_owner = None
-            job.lease_expires_at = None
-            if error_type in RETRYABLE_JOB_ERRORS and job.attempt_count < job.max_attempts:
-                job.status = JobStatus.QUEUED
-                retry_seconds = min(2**job.attempt_count, 60)
+            now = datetime.now(UTC)
+            if error_type in RETRYABLE_JOB_ERRORS and attempt_count < max_attempts:
+                retry_seconds = min(2**attempt_count, 60)
                 if error_type == "provider_unavailable":
                     # Provider quotas reset per minute; retrying sooner fails again.
                     retry_seconds = PROVIDER_RETRY_SECONDS
-                job.available_at = datetime.now(UTC) + timedelta(seconds=retry_seconds)
-                job.started_at = None
-                job.finished_at = None
+                outcome: dict[str, Any] = {
+                    "status": JobStatus.QUEUED,
+                    "available_at": now + timedelta(seconds=retry_seconds),
+                    "started_at": None,
+                    "finished_at": None,
+                }
             else:
-                job.status = JobStatus.FAILED
-                job.finished_at = datetime.now(UTC)
-            await db.commit()
-            if job.user_id and job.job_type in {"gmail_sync_pipeline", "demo_sync_pipeline"}:
+                outcome = {"status": JobStatus.FAILED, "finished_at": now}
+            owned = await _finish_job(
+                db,
+                job_id,
+                error_message=public_error,
+                result_json=_job_error_result(error_type, public_error),
+                **outcome,
+            )
+            if not owned:
+                return
+            if job_user_id and job_type in {"gmail_sync_pipeline", "demo_sync_pipeline"}:
                 await sync_event_manager.broadcast(
-                    job.user_id, "sync_failed", {"error": public_error}
+                    job_user_id, "sync_failed", {"error": public_error}
                 )
-            elif job.user_id and job.job_type == "balance_refresh":
+            elif job_user_id and job_type == "balance_refresh":
                 await sync_event_manager.broadcast(
-                    job.user_id, "balance_refresh_failed", {"error": public_error}
+                    job_user_id, "balance_refresh_failed", {"error": public_error}
                 )
         finally:
             if tracked_user_id and active_task is not None:
@@ -564,7 +613,7 @@ async def run_job(job_id: str) -> None:
                     user_tasks.discard(active_task)
                     if not user_tasks:
                         _active_user_tasks.pop(tracked_user_id, None)
-            if "heartbeat" in locals():
+            if heartbeat is not None:
                 heartbeat.cancel()
                 with suppress(asyncio.CancelledError):
                     await heartbeat

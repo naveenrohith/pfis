@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import AsyncSessionLocal
 from app.models.email import GmailAccount
@@ -26,6 +27,8 @@ _running_account_ids: set[str] = set()
 _account_tasks: dict[str, asyncio.Task] = {}
 _poll_interval_seconds = 30
 _error_cooldown_seconds = 900
+# Longest a sync may hold the durable "running" status before it is presumed dead.
+_running_stale_seconds = 3600
 CredentialSnapshot = tuple[str | None, str | None]
 
 
@@ -89,10 +92,18 @@ def _schedule_account_sync(gmail_account_id: str) -> asyncio.Task:
     return task
 
 
-def _is_due(account: GmailAccount) -> bool:
+def _is_due(account: GmailAccount, now: datetime | None = None) -> bool:
+    now = now or datetime.now(UTC)
     if account.auto_sync_status == "running":
-        return False
-    if account.auto_sync_status == "paused":
+        # A crashed process leaves the durable status at "running"; reclaim it
+        # once the attempt is old enough that no live sync can still own it.
+        started = account.last_sync_started_at
+        if started is None:
+            return True
+        if started.tzinfo is None:
+            started = started.replace(tzinfo=UTC)
+        return now - started >= timedelta(seconds=_running_stale_seconds)
+    if account.auto_sync_status in {"paused", "disconnecting"}:
         return False
     if account.auto_sync_status == "error":
         last_attempt = account.last_sync_started_at or account.last_synced_at
@@ -101,7 +112,7 @@ def _is_due(account: GmailAccount) -> bool:
         if last_attempt.tzinfo is None:
             last_attempt = last_attempt.replace(tzinfo=UTC)
         cooldown = max(account.auto_sync_interval_seconds or 300, _error_cooldown_seconds)
-        return datetime.now(UTC) - last_attempt >= timedelta(seconds=cooldown)
+        return now - last_attempt >= timedelta(seconds=cooldown)
     if account.last_synced_at is None:
         return True
 
@@ -109,7 +120,32 @@ def _is_due(account: GmailAccount) -> bool:
     if last_synced.tzinfo is None:
         last_synced = last_synced.replace(tzinfo=UTC)
     interval = max(account.auto_sync_interval_seconds or 300, 60)
-    return datetime.now(UTC) - last_synced >= timedelta(seconds=interval)
+    return now - last_synced >= timedelta(seconds=interval)
+
+
+async def _claim_account_sync(db: AsyncSession, account: GmailAccount) -> bool:
+    """Durably claim one due account so only one scheduler (any replica) syncs it."""
+    now = datetime.now(UTC)
+    if not account.auto_sync_enabled or not _is_due(account, now):
+        return False
+    observed_started = account.last_sync_started_at
+    result = await db.execute(
+        update(GmailAccount)
+        .where(
+            GmailAccount.id == account.id,
+            GmailAccount.auto_sync_enabled.is_(True),
+            GmailAccount.auto_sync_status == account.auto_sync_status,
+            (
+                GmailAccount.last_sync_started_at.is_(None)
+                if observed_started is None
+                else GmailAccount.last_sync_started_at == observed_started
+            ),
+        )
+        .values(auto_sync_status="running", last_sync_started_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    await db.commit()
+    return result.rowcount == 1
 
 
 async def _scheduler_loop() -> None:
@@ -133,7 +169,7 @@ async def _run_account_sync(gmail_account_id: str) -> None:
                 select(GmailAccount).where(GmailAccount.id == gmail_account_id)
             )
             account = result.scalar_one_or_none()
-            if account is None or not account.auto_sync_enabled:
+            if account is None or not await _claim_account_sync(db, account):
                 return
             user_id = account.user_id
             credential_snapshot = (account.access_token_ref, account.refresh_token_ref)

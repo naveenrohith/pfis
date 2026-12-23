@@ -271,3 +271,57 @@ async def test_auto_sync_failure_does_not_overwrite_a_reconnected_account(
     assert stored.refresh_token_ref == "new-refresh-ref"
     assert stored.auto_sync_status == "idle"
     assert stored.auto_sync_error is None
+
+
+async def test_auto_sync_reclaims_only_stale_running_accounts():
+    now = datetime.now(UTC)
+    stale = GmailAccount(
+        user_id="user",
+        google_account_id="gmail-stale",
+        auto_sync_status="running",
+        last_sync_started_at=now - timedelta(hours=2),
+    )
+    live = GmailAccount(
+        user_id="user",
+        google_account_id="gmail-live",
+        auto_sync_status="running",
+        last_sync_started_at=now - timedelta(minutes=5),
+    )
+
+    assert auto_sync_service._is_due(stale, now) is True
+    assert auto_sync_service._is_due(live, now) is False
+
+
+async def test_auto_sync_claim_allows_one_scheduler_per_account(client, test_session_factory):
+    user = await create_user(client, "autosync-claim")
+    async with test_session_factory() as db:
+        account = GmailAccount(
+            user_id=user["id"],
+            google_account_id="gmail-claim",
+            access_token_ref="token",
+            refresh_token_ref="refresh",
+        )
+        db.add(account)
+        await db.commit()
+        await db.refresh(account)
+        account_id = account.id
+
+    async def observe_and_claim() -> bool:
+        async with test_session_factory() as db:
+            observed = await db.scalar(select(GmailAccount).where(GmailAccount.id == account_id))
+            return await auto_sync_service._claim_account_sync(db, observed)
+
+    # Both replicas observe the same idle state before either claims it.
+    async with test_session_factory() as first_db, test_session_factory() as second_db:
+        first = await first_db.scalar(select(GmailAccount).where(GmailAccount.id == account_id))
+        second = await second_db.scalar(select(GmailAccount).where(GmailAccount.id == account_id))
+        claims = [
+            await auto_sync_service._claim_account_sync(first_db, first),
+            await auto_sync_service._claim_account_sync(second_db, second),
+        ]
+
+    assert claims == [True, False]
+    assert await observe_and_claim() is False
+    async with test_session_factory() as db:
+        stored = await db.scalar(select(GmailAccount).where(GmailAccount.id == account_id))
+    assert stored.auto_sync_status == "running"

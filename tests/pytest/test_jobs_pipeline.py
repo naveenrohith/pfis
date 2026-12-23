@@ -5,14 +5,15 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from app.models.email import RawEmail
-from app.models.sync import JobStatus
+from app.models.sync import BackgroundJob, JobStatus
 from app.services import job_service
 from app.services.job_service import create_job, recover_interrupted_jobs, run_job
 from app.services.parser.pipeline import process_raw_emails
 from google.auth.exceptions import RefreshError
+from sqlalchemy import update
 
 from tests.pytest.helpers import create_user
 
@@ -152,6 +153,57 @@ async def test_recover_interrupted_jobs_requeues_only_running_leases(test_sessio
     assert queued.error_message is None
     assert running.error_message == "Job lease recovered after server restart"
     assert completed.status == JobStatus.COMPLETED
+
+
+async def test_recover_interrupted_jobs_preserves_live_leases_of_other_replicas(
+    test_session_factory,
+):
+    now = datetime.now(UTC)
+    async with test_session_factory() as db:
+        live = await create_job(db, "gmail_sync_pipeline", user_id=None)
+        expired = await create_job(db, "demo_sync_pipeline", user_id=None)
+        for job, expires_at in ((live, now + timedelta(minutes=4)), (expired, now)):
+            job.status = JobStatus.RUNNING
+            job.lease_owner = "other-replica"
+            job.lease_expires_at = expires_at
+        await db.commit()
+
+        assert await recover_interrupted_jobs(db) == 1
+        await db.refresh(live)
+        await db.refresh(expired)
+
+    assert live.status == JobStatus.RUNNING
+    assert live.lease_owner == "other-replica"
+    assert expired.status == JobStatus.QUEUED
+    assert expired.lease_owner is None
+
+
+async def test_stale_worker_cannot_overwrite_job_reclaimed_by_another_worker(
+    test_session_factory, monkeypatch
+):
+    async def handler(db, _user_id, _payload):
+        # Simulate the lease expiring and another replica reclaiming the job mid-run.
+        await db.execute(
+            update(BackgroundJob)
+            .where(BackgroundJob.id == job_id)
+            .values(lease_owner="other-replica")
+        )
+        await db.commit()
+        return {"stale": True}
+
+    monkeypatch.setitem(job_service.JOB_HANDLERS, "fence-test", handler)
+    async with test_session_factory() as db:
+        job = await create_job(db, "fence-test", user_id=None)
+        job_id = job.id
+
+    await run_job(job_id)
+
+    async with test_session_factory() as db:
+        current = await job_service.get_job(db, job_id)
+
+    assert current.status == JobStatus.RUNNING
+    assert current.lease_owner == "other-replica"
+    assert current.result_json == "{}"
 
 
 async def test_job_claim_is_atomic_across_concurrent_workers(test_session_factory, monkeypatch):
