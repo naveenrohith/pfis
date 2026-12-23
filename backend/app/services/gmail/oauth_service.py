@@ -222,29 +222,6 @@ def verify_google_identity(
     }
 
 
-def refresh_access_token(refresh_token: str) -> dict:
-    """
-    Refresh an expired access token using the refresh token.
-    Returns updated token data.
-    """
-    credentials = Credentials(
-        token=None,
-        refresh_token=refresh_token,
-        token_uri="https://oauth2.googleapis.com/token",
-        client_id=settings.GOOGLE_CLIENT_ID,
-        client_secret=settings.GOOGLE_CLIENT_SECRET,
-        scopes=SCOPES,
-    )
-
-    credentials.refresh(Request())
-
-    return {
-        "access_token": credentials.token,
-        "refresh_token": credentials.refresh_token or refresh_token,
-        "expiry": credentials.expiry.isoformat() if credentials.expiry else None,
-    }
-
-
 def build_credentials(
     access_token: str,
     refresh_token: str,
