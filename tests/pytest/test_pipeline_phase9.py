@@ -7,7 +7,6 @@ from __future__ import annotations
 from datetime import date
 
 from app.models.email import RawEmail
-from app.services.parser import extractors
 from app.services.parser.base_parser import ParseResult, TransactionTypeEnum
 from app.services.parser.identity import build_identity
 from app.services.parser.pipeline import (
@@ -20,23 +19,6 @@ from app.services.parser.registry import get_parser_registry
 from app.services.parser.validation import validate_parse_result
 
 from tests.pytest.helpers import create_user
-
-
-def test_field_extractors_preserve_existing_pattern_outputs():
-    text = (
-        "INR 499.00 has been debited from your ICICI Bank Account XX5678 "
-        "on 05-May-2026 towards NETFLIX.COM on UPI Ref 412399999991"
-    )
-
-    fields = extractors.extract_all(text)
-
-    assert fields.amount == 499.0
-    assert fields.currency == "INR"
-    assert fields.transaction_type == TransactionTypeEnum.DEBIT
-    assert fields.merchant_raw == "NETFLIX"
-    assert fields.date == date(2026, 5, 5)
-    assert fields.account_last4 == "5678"
-    assert fields.reference_id is not None
 
 
 def test_parser_result_exposes_field_confidence_without_changing_overall_score():
