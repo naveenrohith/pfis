@@ -704,14 +704,14 @@ test('Today is keyboard reachable, responsive, and free of serious accessibility
     const destinationNav = page.getByRole('navigation', { name: 'Primary financial destinations' });
     const quickAdd = page.getByRole('button', { name: 'Quick add activity' });
     const safeToSpendAction = page
-      .getByRole('button', { name: /Review Safe to spend/i })
+      .getByRole('button', { name: /Review Safe to spend|Connect or import activity|Open insights/i })
       .first();
     const navBox = await destinationNav.boundingBox();
     const addBox = await quickAdd.boundingBox();
     expect(navBox).not.toBeNull();
     expect(addBox).not.toBeNull();
-    expect(addBox!.y).toBeGreaterThanOrEqual(navBox!.y - 1);
-    expect(addBox!.y + addBox!.height).toBeLessThanOrEqual(navBox!.y + navBox!.height + 1);
+    await expect(page.locator('header').getByRole('button', { name: 'Quick add activity' })).toBeVisible();
+    expect(addBox!.y + addBox!.height).toBeLessThanOrEqual(navBox!.y);
     await expect
       .poll(async () => {
         const actionBox = await safeToSpendAction.boundingBox();
@@ -771,8 +771,8 @@ test('Today visual baseline @visual', async ({ page }) => {
 test('Position visual baseline @visual', async ({ page }) => {
   await mockPositionVisualData(page);
   await openDemoWorkspace(page);
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
-  await page.getByRole('link', { name: /(?:Stand|Where do I stand)/ }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: /^Accounts$/ }).click();
   await expect(page.getByTestId('position-summary')).toBeVisible();
   const netWorthCurve = page.locator('[aria-label="Net-worth history"] .recharts-line-curve');
   await expect(netWorthCurve).toHaveCount(1);
@@ -816,8 +816,8 @@ test('Cards visual baselines @visual', async ({ page }) => {
 test('Insights visual baseline @visual', async ({ page }) => {
   await mockInsightsVisualData(page);
   await openDemoWorkspace(page);
-  await page.getByRole('button', { name: 'Insights', exact: true }).click();
-  await expect(page.getByText('MONTHLY INVESTIGATION')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('link', { name: 'Insights', exact: true }).click();
+  await expect(page.getByText('Spending comparison')).toBeVisible({ timeout: 20_000 });
   const spendChart = page
     .locator('figure')
     .filter({ has: page.getByRole('heading', { name: 'Observed spend by day' }) });
@@ -832,9 +832,9 @@ test('Insights visual baseline @visual', async ({ page }) => {
 test('Activity review visual baseline @visual', async ({ page }) => {
   await mockReviewWorkflowData(page);
   await openDemoWorkspace(page);
-  await page.getByRole('button', { name: 'Activity', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Review 2 transactions' })).toBeVisible();
-  await page.getByRole('tab', { name: /^Review/ }).click();
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Review (2)' })).toBeVisible();
+  await page.getByRole('link', { name: /^Review/ }).click();
   await page.getByRole('button', { name: /Green Market/ }).click();
   await expect(page.getByLabel('Merchant')).toHaveValue('Green Market');
   await expectNoHorizontalOverflow(page);
@@ -857,8 +857,8 @@ test('Data diagnostics visual baseline @visual', async ({ page }) => {
     }),
   );
   await openDemoWorkspace(page);
-  await page.getByRole('button', { name: 'Data & settings', exact: true }).click();
-  await page.getByRole('tab', { name: 'Diagnostics', exact: true }).click();
+  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
   const serviceChecks = page.getByRole('region', { name: 'Service checks' });
   await expect(serviceChecks).toContainText(/operator repair; self-service repair is not available/i);
   await expect(serviceChecks.getByRole('button')).toHaveCount(0);
@@ -869,27 +869,36 @@ test('Data diagnostics visual baseline @visual', async ({ page }) => {
   });
 });
 
-test('all five destinations and their primary tabs are deep-linkable', async ({ page }) => {
+test('expanded ledger filters fit the viewport', async ({ page }) => {
+  await openDemoWorkspace(page);
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  await page.getByText('Filters', { exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Refunds' })).toBeVisible();
+  await expect(page.getByLabel('Search transaction notes')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test('all five destinations and their primary views are deep-linkable', async ({ page }) => {
   await openDemoWorkspace(page);
 
-  await page.getByRole('button', { name: 'Activity', exact: true }).click();
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
   await expect(page).toHaveURL(/#transactions$/);
-  await page.getByRole('tab', { name: /^Review/ }).click();
+  await page.getByRole('link', { name: /^Review/ }).click();
   await expect(page).toHaveURL(/#review$/);
 
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await expect(page).toHaveURL(/#cash-plan$/);
-  await page.getByRole('link', { name: /(?:Stand|Where do I stand)/ }).click();
+  await page.getByRole('link', { name: /^Accounts$/ }).click();
   await expect(page).toHaveURL(/#networth$/);
 
-  await page.getByRole('button', { name: 'Insights', exact: true }).click();
+  await page.getByRole('link', { name: 'Insights', exact: true }).click();
   await expect(page).toHaveURL(/#insights$/);
-  await page.getByRole('tab', { name: 'Categories', exact: true }).click();
+  await page.getByRole('link', { name: 'Categories', exact: true }).click();
   await expect(page).toHaveURL(/#categories$/);
 
-  await page.getByRole('button', { name: 'Data & settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
   await expect(page).toHaveURL(/#inbox$/);
-  await page.getByRole('tab', { name: 'Diagnostics', exact: true }).click();
+  await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
   await expect(page).toHaveURL(/#pipeline$/);
   await expectNoHorizontalOverflow(page);
 });
@@ -900,8 +909,8 @@ test('Activity review keeps keyboard selection, correction, and next-item progre
   await mockReviewWorkflowData(page);
   await openDemoWorkspace(page);
 
-  await page.getByRole('button', { name: 'Activity', exact: true }).click();
-  await page.getByRole('tab', { name: /^Review/ }).click();
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  await page.getByRole('link', { name: /^Review/ }).click();
 
   const firstTransaction = page.getByRole('button', { name: /Green Market/ });
   await expect(firstTransaction).toBeVisible();
@@ -935,10 +944,10 @@ test('Data repair status is honest and disconnected Gmail offers Connect', async
   );
   await openDemoWorkspace(page);
 
-  await page.getByRole('button', { name: 'Data & settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Connect Gmail' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sync now' })).not.toBeVisible();
-  await page.getByRole('tab', { name: 'Diagnostics', exact: true }).click();
+  await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
   const serviceChecks = page.getByRole('region', { name: 'Service checks' });
   await expect(serviceChecks).toContainText(/operator repair; self-service repair is not available/i);
   await expect(serviceChecks.getByRole('button')).toHaveCount(0);
@@ -991,7 +1000,7 @@ test('Safe-to-spend setup stays compact and keeps focused fields above mobile na
     }),
   );
   await openDemoWorkspace(page);
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await expect(page).toHaveURL(/#cash-plan$/);
 
   const account = page.getByLabel('1. Primary bank account');
@@ -1061,21 +1070,21 @@ test('financial roadmap workspaces are responsive, keyboard reachable, and acces
   await mockPositionVisualData(page, false);
   await openDemoWorkspace(page);
 
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
   for (const step of [
-    { name: /(?:Spend|Can I spend)/, url: /#cash-plan$/ },
-    { name: /(?:Stand|Where do I stand)/, url: /#networth$/ },
-    { name: /(?:Coming|What’s coming)/, url: /#obligations$/ },
-    { name: /(?:Change|What could change)/, url: /#analytics$/ },
-    { name: /(?:Protect|Protect & plan)/, url: /#budgets$/ },
+    { name: /^Safe to spend$/, url: /#cash-plan$/ },
+    { name: /^Accounts$/, url: /#networth$/ },
+    { name: /^Commitments$/, url: /#obligations$/ },
+    { name: /^Outlook$/, url: /#analytics$/ },
+    { name: /^Budgets$/, url: /#budgets$/ },
   ]) {
     const tab = page.getByRole('link', { name: step.name });
     await tab.scrollIntoViewIfNeeded();
     await tab.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(step.url);
-    await expect(tab).toHaveAttribute('aria-current', 'step');
-    if (String(step.name).includes('Stand')) {
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    if (String(step.name).includes('Accounts')) {
       await expect(
         page.getByRole('heading', { name: 'Your financial position', exact: true }),
       ).toBeVisible({ timeout: 20_000 });
@@ -1096,36 +1105,36 @@ test('financial roadmap workspaces are responsive, keyboard reachable, and acces
     await expectNoHorizontalOverflow(page);
   }
 
-  await page.getByRole('link', { name: /(?:Coming|What’s coming)/ }).click();
+  await page.getByRole('link', { name: /^Commitments$/ }).click();
   await expect(page).toHaveURL(/#obligations$/);
-  await page.getByRole('button', { name: 'Card accounts', exact: true }).click();
+  await page.getByRole('link', { name: 'Cards', exact: true }).click();
   await expect(page).toHaveURL(/#cards$/);
   await page.goBack();
   await expect(page).toHaveURL(/#obligations$/);
-  await page.getByRole('button', { name: 'Card accounts', exact: true }).click();
+  await page.getByRole('link', { name: 'Cards', exact: true }).click();
   await expect(page).toHaveURL(/#cards$/);
-  await page.getByRole('link', { name: /(?:Coming|What’s coming)/ }).click();
+  await page.getByRole('link', { name: /^Commitments$/ }).click();
   await expect(page).toHaveURL(/#obligations$/);
-  await page.getByRole('button', { name: 'All liabilities', exact: true }).click();
+  await page.getByRole('link', { name: 'Liabilities', exact: true }).click();
   await expect(page).toHaveURL(/#liabilities$/);
 
-  await page.getByRole('link', { name: /(?:Coming|What’s coming)/ }).click();
+  await page.getByRole('link', { name: /^Commitments$/ }).click();
   await expect(page).toHaveURL(/#obligations$/);
 
-  await page.getByRole('link', { name: /(?:Change|What could change)/ }).click();
+  await page.getByRole('link', { name: /^Outlook$/ }).click();
   await expect(page).toHaveURL(/#analytics$/);
-  await page.getByRole('button', { name: 'Budgets and spending limits' }).click();
+  await page.getByRole('link', { name: 'Budgets' }).click();
   await expect(page).toHaveURL(/#budgets$/);
   await page.goBack();
   await expect(page).toHaveURL(/#analytics$/);
-  await expect(page.getByRole('button', { name: 'Budgets and spending limits' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Budgets' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Data & settings', exact: true }).click();
-  const statementsTab = page.getByRole('tab', { name: 'Statements', exact: true });
+  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
+  const statementsTab = page.getByRole('link', { name: 'Statements', exact: true });
   await statementsTab.scrollIntoViewIfNeeded();
   await statementsTab.focus();
   await page.keyboard.press('Enter');
-  await expect(statementsTab).toHaveAttribute('aria-selected', 'true');
+  await expect(statementsTab).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveURL(/#statements$/);
   await expect(page.locator('main')).toContainText('Extract, then delete');
   const statementsBox = await statementsTab.boundingBox();
@@ -1179,8 +1188,8 @@ test('missing net-worth data stays unavailable instead of displaying zero', asyn
   });
   await openDemoWorkspace(page);
 
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
-  await page.getByRole('link', { name: /(?:Stand|Where do I stand)/ }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: /^Accounts$/ }).click();
   await expect.poll(() => positionFailureServed).toBe(true);
   await expect(page.getByRole('alert')).toContainText('Position data is unavailable', {
     timeout: 20_000,
@@ -1217,21 +1226,22 @@ test('scenario preview and briefing rhythm stay user controlled', async ({ page 
   );
   await openDemoWorkspace(page);
 
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
-  await page.getByRole('link', { name: /(?:Change|What could change)/ }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: /^Outlook$/ }).click();
   await page.getByLabel('Add expected income', { exact: true }).fill('5000');
   await page.getByRole('button', { name: 'Preview change', exact: true }).click();
   const studio = page.getByRole('region', { name: 'Test one change before you commit to it.' });
   await expect(studio).toContainText('This scenario improves the month-end position by');
   await expect(studio).toContainText('₹5,000');
 
-  await page.getByRole('button', { name: 'Data & settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Preferences', exact: true }).click();
+  await page.getByRole('link', { name: 'Data & settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Preferences & privacy', exact: true }).click();
+  await page.getByRole('button', { name: 'Customize dashboard', exact: true }).click();
   const cadence = page.getByLabel('Financial briefing rhythm');
   await cadence.selectOption('weekly');
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Preferences', exact: true }).click();
+  await page.getByRole('button', { name: 'Customize dashboard', exact: true }).click();
   await expect(page.getByLabel('Financial briefing rhythm')).toHaveValue('weekly');
   await page.getByLabel('Financial briefing rhythm').selectOption('daily');
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
