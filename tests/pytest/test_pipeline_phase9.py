@@ -152,3 +152,44 @@ async def test_reprocess_dry_run_compares_without_mutating_transactions(
     assert result["dry_run"] is True
     assert result["email_count"] == 1
     assert result["comparisons"][0]["new_result"]["amount"] == 499.0
+
+
+async def test_reprocess_does_not_duplicate_emails_that_already_back_a_transaction(
+    client, test_session_factory
+):
+    from app.models.transaction import Transaction
+    from app.schemas.transaction import TransactionUpdate
+    from app.services.transaction_service import TransactionService
+    from sqlalchemy import func, select
+
+    user = await create_user(client, "phase9replay-stored")
+
+    async with test_session_factory() as db:
+        email = RawEmail(
+            user_id=user["id"],
+            gmail_message_id=f"{user['id']}:replay-stored",
+            sender="alerts@icicibank.com",
+            subject="ICICI Bank Alert",
+            body=(
+                "INR 499.00 has been debited from your ICICI Bank Account XX5678 "
+                "on 05-May-2026 towards NETFLIX.COM on UPI"
+            ),
+        )
+        db.add(email)
+        await db.commit()
+        stats = await process_raw_emails(db, user["id"])
+        assert stats["stored"] == 1
+        stored = await db.scalar(select(Transaction).where(Transaction.source_email_id == email.id))
+        await TransactionService(db).update_transaction(stored.id, TransactionUpdate(amount=450))
+
+        result = await reprocess_raw_emails(db, user["id"], email_ids=[email.id], dry_run=False)
+        count = await db.scalar(
+            select(func.count(Transaction.id)).where(Transaction.source_email_id == email.id)
+        )
+        amount = await db.scalar(select(Transaction.amount).where(Transaction.id == stored.id))
+
+    assert result["stats"]["already_stored"] == 1
+    assert result["stats"]["stored"] == 0
+    assert result["stats"]["results"][0]["status"] == "already_stored"
+    assert count == 1
+    assert float(amount) == 450.0

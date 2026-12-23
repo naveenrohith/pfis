@@ -960,7 +960,10 @@ async def reprocess_raw_emails(
             parser_body = _normalize_email_body(email.body or "") or (email.body or "")
             parse_started_at = perf_counter()
             parse_result = registry.parse_email(
-                email.sender or "", email.subject or "", parser_body
+                email.sender or "",
+                email.subject or "",
+                parser_body,
+                received_at=email.received_at,
             )
             score_parse_result(parse_result)
             issues = validate_parse_result(parse_result)
@@ -998,17 +1001,39 @@ async def reprocess_raw_emails(
         await db.commit()
         return {"dry_run": True, "email_count": len(emails), "comparisons": comparisons}
 
-    for email in emails:
+    # An email backs at most one ledger row (RawEmail.transaction is one-to-one). Replaying
+    # an already-stored email would insert a second row whenever user corrections or a
+    # parser change alter the fingerprint, so only unstored emails are re-parsed; the
+    # dry run remains the way to compare new parser output for stored emails.
+    already_stored = [
+        {
+            "email_id": email.id,
+            "subject": (email.subject or "")[:60],
+            "sender": email.sender,
+            "status": "already_stored",
+            "transaction_id": email.transaction.id,
+        }
+        for email in emails
+        if email.transaction is not None
+    ]
+    replayable = [email for email in emails if email.transaction is None]
+    for email in replayable:
         email.processed_flag = False
     await db.commit()
-    stats = await _process_email_batch(db, user_id, emails)
+    stats = await _process_email_batch(db, user_id, replayable)
+    stats["already_stored"] = len(already_stored)
+    stats["results"].extend(already_stored)
     _record_pipeline_event(
         db,
         user_id=user_id,
         event_type="ReplayCompleted",
         stage="replay",
         status="completed",
-        payload={"email_count": len(emails), "dry_run": False},
+        payload={
+            "email_count": len(emails),
+            "dry_run": False,
+            "already_stored": len(already_stored),
+        },
     )
     await db.commit()
     return {"dry_run": False, "email_count": len(emails), "stats": stats}

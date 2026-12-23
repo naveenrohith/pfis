@@ -876,8 +876,8 @@ class TransactionService:
                 match_method = "reference_email_after_statement"
                 confidence = Decimal("1.000")
 
-        lower_date = date.fromordinal(data.transaction_date.toordinal() - 5)
-        upper_date = date.fromordinal(data.transaction_date.toordinal() + 5)
+        lower_date = date.fromordinal(data.transaction_date.toordinal() - 3)
+        upper_date = date.fromordinal(data.transaction_date.toordinal() + 3)
         date_candidates = list(
             (
                 await self.db.scalars(

@@ -2886,25 +2886,64 @@ class FinancialPositionService:
         financial_account_id: str,
         line: DepositStatementLine,
     ) -> tuple[Transaction | None, bool]:
-        """Match only exact reference evidence; return ambiguity separately."""
+        """Match exact reference evidence, then the controlled amount/date/merchant comparison.
 
-        if not line.reference_id:
-            return None, False
-        matches = list(
-            (
+        The fallback mirrors card-statement matching (and the email-after-statement path) so
+        reconciliation does not depend on whether the email or the statement arrived first.
+        Returns ``(None, True)`` when the evidence is ambiguous.
+        """
+
+        if line.reference_id:
+            matches = list(
+                (
+                    await self.db.scalars(
+                        select(Transaction).where(
+                            Transaction.user_id == user_id,
+                            Transaction.financial_account_id == financial_account_id,
+                            Transaction.reference_id == line.reference_id,
+                            Transaction.amount == line.amount,
+                            Transaction.transaction_date == line.transaction_date,
+                            Transaction.transaction_type == TransactionType(line.transaction_type),
+                        )
+                    )
+                ).all()
+            )
+            if matches:
+                return (matches[0], False) if len(matches) == 1 else (None, True)
+
+        already_linked = select(DepositStatementLine.created_transaction_id).where(
+            DepositStatementLine.user_id == user_id,
+            DepositStatementLine.created_transaction_id.is_not(None),
+            DepositStatementLine.id != line.id,
+        )
+        window = [
+            date.fromordinal(line.transaction_date.toordinal() + offset) for offset in (-3, 3)
+        ]
+        candidates = [
+            candidate
+            for candidate in (
                 await self.db.scalars(
-                    select(Transaction).where(
+                    select(Transaction)
+                    .options(selectinload(Transaction.source_email))
+                    .where(
                         Transaction.user_id == user_id,
                         Transaction.financial_account_id == financial_account_id,
-                        Transaction.reference_id == line.reference_id,
-                        Transaction.amount == line.amount,
-                        Transaction.transaction_date == line.transaction_date,
                         Transaction.transaction_type == TransactionType(line.transaction_type),
+                        Transaction.amount == line.amount,
+                        Transaction.is_transfer.is_(False),
+                        Transaction.transaction_date >= window[0],
+                        Transaction.transaction_date <= window[1],
+                        Transaction.id.not_in(already_linked),
                     )
                 )
             ).all()
-        )
-        return (matches[0], False) if len(matches) == 1 else (None, len(matches) > 1)
+            if merchant_evidence_matches(
+                line.description, _transaction_merchant_evidence(candidate)
+            )
+        ]
+        if len(candidates) == 1:
+            return candidates[0], False
+        return None, len(candidates) > 1
 
     async def _create_deposit_statement_transaction(
         self,
@@ -4185,7 +4224,12 @@ class FinancialPositionService:
                         transaction.source_identifier = transaction.source_email.gmail_message_id
             if email is None:
                 continue
-            parsed = registry.parse_email(email.sender or "", email.subject or "", email.body or "")
+            parsed = registry.parse_email(
+                email.sender or "",
+                email.subject or "",
+                email.body or "",
+                received_at=email.received_at,
+            )
             protected_fields = protected.get(transaction.id, set())
             rail_is_explicit = (
                 parsed.payment_rail == "atm"
@@ -4550,7 +4594,10 @@ def _transaction_merchant_evidence(transaction: Transaction) -> list[str]:
     email = transaction.source_email
     if email is not None:
         parsed = get_parser_registry().parse_email(
-            email.sender or "", email.subject or "", email.body or ""
+            email.sender or "",
+            email.subject or "",
+            email.body or "",
+            received_at=email.received_at,
         )
         if parsed.merchant_raw:
             values.append(parsed.merchant_raw)

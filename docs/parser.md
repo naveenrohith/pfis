@@ -272,3 +272,7 @@ The reverse path applies when Gmail arrives after a statement: the same
 controlled comparison attaches the source email to the statement-created
 transaction and creates the match instead of a second ledger event. An
 ambiguous reverse match creates no new transaction and remains reviewable.
+Reviewed deposit-statement rows use the same precedence: an exact issuer
+reference first, otherwise one unlinked non-transfer ledger event on the same
+account with the same direction and amount, matching merchant evidence, and a
+±3-day window. Multiple candidates stay in review.

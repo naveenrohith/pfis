@@ -156,12 +156,14 @@ async def test_repair_dry_run_covers_classification_and_protected_paths(monkeypa
         sender="newsletter@example.com",
         subject="Weekly newsletter",
         body="A weekly digest",
+        received_at=None,
     )
     atm_email = SimpleNamespace(
         gmail_message_id="atm-message",
         sender="bank@example.com",
         subject="ATM withdrawal",
         body="Cash withdrawn",
+        received_at=None,
     )
     false_positive = _transaction(
         "false-positive",
@@ -241,7 +243,7 @@ async def test_repair_dry_run_covers_classification_and_protected_paths(monkeypa
         ),
     ]
     registry = SimpleNamespace(
-        parse_email=lambda _sender, _subject, _body: _parsed(
+        parse_email=lambda _sender, _subject, _body, **_kwargs: _parsed(
             payment_rail="atm",
             payment_method="other",
             card_event="none",
