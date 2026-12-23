@@ -4,110 +4,112 @@
 
 @layer base {
   :root {
+    /* Passbook palette: cool cheque-paper neutrals, registrar ink, one jade accent. */
     color-scheme: light;
-    --background: 45 31% 95%;
-    --foreground: 168 22% 11%;
+    --background: 210 25% 97%;
+    --foreground: 218 30% 14%;
 
-    --card: 48 33% 98%;
-    --card-foreground: 168 22% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 218 30% 14%;
 
     --primary: 159 65% 21%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 48 18% 90%;
-    --secondary-foreground: 165 18% 19%;
+    --secondary: 214 22% 94%;
+    --secondary-foreground: 218 26% 20%;
 
-    --muted: 50 17% 91%;
-    --muted-foreground: 158 12% 31%;
+    --muted: 214 22% 94%;
+    --muted-foreground: 216 14% 36%;
 
-    --accent: 247 40% 92%;
-    --accent-foreground: 248 37% 35%;
+    --accent: 248 40% 94%;
+    --accent-foreground: 248 37% 38%;
 
     --success: 154 63% 23%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 37 82% 22%;
+    --warning: 32 90% 28%;
     --warning-foreground: 0 0% 100%;
 
-    --danger: 7 58% 41%;
+    --danger: 4 62% 42%;
     --danger-foreground: 0 0% 100%;
 
-    --info: 203 51% 36%;
+    --info: 208 60% 36%;
     --info-foreground: 0 0% 100%;
 
-    --border: 52 12% 83%;
-    --input: 48 11% 78%;
+    --border: 214 18% 88%;
+    --input: 214 16% 80%;
     --ring: 159 58% 27%;
 
-    --canvas: 45 31% 95%;
-    --surface: 48 33% 98%;
-    --surface-subtle: 50 17% 91%;
-    --surface-strong: 168 22% 14%;
-    --ledger-ink: 168 22% 11%;
+    --canvas: 210 25% 97%;
+    --surface: 0 0% 100%;
+    --surface-subtle: 214 22% 94%;
+    --surface-strong: 218 30% 14%;
+    --ledger-ink: 218 30% 14%;
     --jade: 159 65% 21%;
-    --coral: 7 49% 49%;
-    --settlement-blue: 203 51% 36%;
+    --coral: 4 62% 42%;
+    --settlement-blue: 208 60% 36%;
     --intelligence: 248 37% 49%;
-    --radius: 0.875rem;
-    --radius-sm: 0.625rem;
-    --radius-lg: 1.25rem;
-    --shadow-color: 162 18% 14%;
+    --radius: 0.5rem;
+    --radius-sm: 0.375rem;
+    --radius-lg: 0.75rem;
+    --shadow-color: 218 30% 14%;
+    --topbar-height: 3.5rem;
   }
 
   .dark {
     color-scheme: dark;
-    --background: 164 18% 8%;
-    --foreground: 45 19% 92%;
+    --background: 222 16% 7%;
+    --foreground: 214 20% 93%;
 
-    --card: 164 17% 11%;
-    --card-foreground: 45 19% 92%;
+    --card: 222 14% 10%;
+    --card-foreground: 214 20% 93%;
 
-    --primary: 151 45% 57%;
-    --primary-foreground: 164 26% 9%;
+    --primary: 152 46% 56%;
+    --primary-foreground: 222 20% 8%;
 
-    --secondary: 162 14% 16%;
-    --secondary-foreground: 45 18% 87%;
+    --secondary: 222 12% 14%;
+    --secondary-foreground: 214 18% 88%;
 
-    --muted: 162 14% 15%;
-    --muted-foreground: 48 8% 64%;
+    --muted: 222 12% 14%;
+    --muted-foreground: 216 12% 67%;
 
-    --accent: 247 25% 22%;
-    --accent-foreground: 247 61% 82%;
+    --accent: 248 22% 20%;
+    --accent-foreground: 248 62% 82%;
 
-    --success: 151 45% 57%;
-    --success-foreground: 164 26% 9%;
+    --success: 152 46% 56%;
+    --success-foreground: 222 20% 8%;
 
-    --warning: 40 72% 62%;
+    --warning: 38 75% 62%;
     --warning-foreground: 35 47% 12%;
 
-    --danger: 8 66% 66%;
+    --danger: 6 70% 68%;
     --danger-foreground: 7 45% 12%;
 
-    --info: 203 57% 66%;
+    --info: 206 60% 68%;
     --info-foreground: 204 52% 12%;
 
-    --border: 162 12% 22%;
-    --input: 162 11% 28%;
-    --ring: 151 45% 57%;
+    --border: 222 10% 19%;
+    --input: 222 10% 26%;
+    --ring: 152 46% 56%;
 
-    --canvas: 164 18% 8%;
-    --surface: 164 17% 11%;
-    --surface-subtle: 162 14% 15%;
-    --surface-strong: 48 20% 92%;
-    --ledger-ink: 45 19% 92%;
-    --jade: 151 45% 57%;
-    --coral: 8 66% 66%;
-    --settlement-blue: 203 57% 66%;
-    --intelligence: 247 61% 72%;
-    --shadow-color: 160 40% 2%;
+    --canvas: 222 16% 7%;
+    --surface: 222 14% 10%;
+    --surface-subtle: 222 12% 14%;
+    --surface-strong: 214 20% 93%;
+    --ledger-ink: 214 20% 93%;
+    --jade: 152 46% 56%;
+    --coral: 6 70% 68%;
+    --settlement-blue: 206 60% 68%;
+    --intelligence: 248 62% 75%;
+    --shadow-color: 222 40% 2%;
   }
-
   * {
     @apply border-border;
   }
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--topbar-height) + 1rem);
   }
 
   @media (max-width: 767px) {
@@ -177,7 +179,7 @@
   }
 
   .dashboard-surface {
-    @apply rounded-[var(--radius-lg)] bg-card text-card-foreground ring-1 ring-border/60;
+    @apply rounded-[var(--radius-lg)] border border-border bg-card text-card-foreground;
   }
 
   .dashboard-row {
@@ -185,7 +187,7 @@
   }
 
   .metric-value {
-    @apply text-2xl font-extrabold tabular-nums leading-tight tracking-[-0.035em] text-foreground;
+    @apply text-2xl font-extrabold tabular-nums leading-tight tracking-[-0.02em] text-foreground;
   }
 
   .focus-ring {
@@ -193,7 +195,7 @@
   }
 
   .money-value {
-    @apply font-extrabold tabular-nums tracking-[-0.045em];
+    @apply font-extrabold tabular-nums tracking-[-0.02em];
   }
 
   .text-balance {

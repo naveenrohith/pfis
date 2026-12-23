@@ -1,7 +1,11 @@
-import { Suspense } from 'react';
-import { WorkspaceHeader } from '@/components/system/WorkspaceHeader';
+import { Suspense, useState } from 'react';
 import { useDashboardUi } from '@/app/DashboardUiContext';
-import { useAccounts, useCashPocketBalance, useTransactions } from '@/features/workspace/queries';
+import { viewForSection } from '@/app/workspaceNavigation';
+import { KeyValueList } from '@/components/system/Stat';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Segmented } from '@/components/ui/Segmented';
+import { SectionSkeleton } from '@/components/ui/Skeleton';
+import { useAccounts, useCashPocketBalance } from '@/features/workspace/queries';
 import { useAuth } from '@/features/auth/AuthContext';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -28,100 +32,107 @@ const TransactionsSection = lazyWithRetry(
   'activity-transactions',
 );
 
-type ActivityView = 'transactions' | 'review' | 'timeline';
+type LedgerLayout = 'list' | 'day';
 
 export function ActivityExperience() {
-  const { user } = useAuth();
-  const transactions = useTransactions();
-  const accounts = useAccounts();
   const { activeSection } = useDashboardUi();
-  const pendingTransactionCount = (transactions.data ?? []).filter(
-    (transaction) => !transaction.reviewed_flag,
-  ).length;
+  const view = viewForSection(activeSection) === 'review' ? 'review' : 'transactions';
+
+  return (
+    <div id={view} className="space-y-6">
+      {view === 'transactions' ? (
+        <LedgerView key={activeSection === 'timeline' ? 'day' : 'list'} />
+      ) : (
+        <Suspense fallback={<SectionSkeleton label="review queue" />}>
+          <ReviewSection embedded />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+function LedgerView() {
+  const { activeSection, scrollTo } = useDashboardUi();
+  const [layout, setLayout] = useState<LedgerLayout>(
+    activeSection === 'timeline' ? 'day' : 'list',
+  );
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CashInHand />
+        <Segmented
+          aria-label="Ledger layout"
+          className="ml-auto"
+          value={layout}
+          onChange={(next) => {
+            setLayout(next);
+            scrollTo(next === 'day' ? 'timeline' : 'transactions');
+          }}
+          options={[
+            { value: 'list', label: 'List' },
+            { value: 'day', label: 'By day' },
+          ]}
+        />
+      </div>
+      <div className="animate-fade-in">
+        <Suspense fallback={<SectionSkeleton label="ledger" />}>
+          {layout === 'day' ? (
+            <div id="timeline">
+              <TimelineSection embedded />
+            </div>
+          ) : (
+            <TransactionsSection embedded />
+          )}
+        </Suspense>
+      </div>
+    </>
+  );
+}
+
+function CashInHand() {
+  const { user } = useAuth();
+  const accounts = useAccounts();
   const cashAccount = (accounts.data ?? []).find(
     (account) => account.is_active && account.account_type === 'cash',
   );
   const cashPocket = useCashPocketBalance(cashAccount?.id);
-  const view: ActivityView =
-    activeSection === 'review' || activeSection === 'timeline' ? activeSection : 'transactions';
+  if (!cashAccount) return null;
+  const currency = cashPocket.data?.currency ?? user?.currency;
 
   return (
-    <div id={view} className="scroll-mt-28 space-y-5">
-      <WorkspaceHeader
-        title="Activity"
-        views={[
-          { id: 'transactions', label: 'Transactions' },
+    <Disclosure
+      className="min-w-0 flex-1 sm:max-w-md"
+      summary="Cash in hand"
+      meta={
+        <span className="tabular-nums">
+          {cashPocket.isLoading
+            ? 'Loading…'
+            : cashPocket.data
+              ? formatCurrency(cashPocket.data.balance, currency)
+              : 'Unavailable'}
+        </span>
+      }
+    >
+      <KeyValueList
+        aria-label="Cash in hand"
+        items={[
           {
-            id: 'review',
-            label: pendingTransactionCount ? `Review (${pendingTransactionCount})` : 'Review',
+            key: 'in',
+            label: 'ATM and transfers in',
+            value: formatCurrency(cashPocket.data?.transfers_in, currency),
           },
-          { id: 'timeline', label: 'Timeline' },
+          {
+            key: 'spend',
+            label: 'Cash spend',
+            value: formatCurrency(cashPocket.data?.cash_spend, currency),
+          },
+          { key: 'asof', label: 'As of', value: formatDate(cashPocket.data?.as_of) },
         ]}
       />
-
-      {cashAccount ? (
-        <details className="rounded-xl bg-muted/50 px-4 text-sm">
-          <summary className="focus-ring cursor-pointer py-3 font-bold">
-            Cash in hand{' '}
-            <span className="ml-2 tabular-nums">
-              {cashPocket.isLoading
-                ? 'Loading…'
-                : cashPocket.data
-                  ? formatCurrency(
-                      cashPocket.data.balance,
-                      cashPocket.data.currency ?? user?.currency,
-                    )
-                  : 'Unavailable'}
-            </span>
-          </summary>
-          <div className="grid gap-4 pb-4 sm:grid-cols-2">
-            <p className="mt-1 text-sm text-muted-foreground">
-              ATM withdrawals are transfers into this pocket, not spend. Manual cash purchases
-              linked to the cash account are counted as spend.
-            </p>
-            <dl className="grid min-w-[14rem] grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-xs font-semibold text-muted-foreground">Transfers in</dt>
-                <dd className="font-bold tabular-nums">
-                  {formatCurrency(
-                    cashPocket.data?.transfers_in,
-                    cashPocket.data?.currency ?? user?.currency,
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold text-muted-foreground">Cash spend</dt>
-                <dd className="font-bold tabular-nums">
-                  {formatCurrency(
-                    cashPocket.data?.cash_spend,
-                    cashPocket.data?.currency ?? user?.currency,
-                  )}
-                </dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-xs font-semibold text-muted-foreground">As of</dt>
-                <dd>{formatDate(cashPocket.data?.as_of)}</dd>
-              </div>
-            </dl>
-          </div>
-        </details>
-      ) : null}
-
-      <div className="animate-fade-in">
-        <Suspense
-          fallback={
-            <div
-              role="status"
-              aria-label={`Loading ${view}`}
-              className="h-72 animate-soft-pulse rounded-xl bg-muted"
-            />
-          }
-        >
-          {view === 'transactions' ? <TransactionsSection embedded /> : null}
-          {view === 'review' ? <ReviewSection embedded /> : null}
-          {view === 'timeline' ? <TimelineSection embedded /> : null}
-        </Suspense>
-      </div>
-    </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        ATM withdrawals are transfers into this pocket, not spend.
+      </p>
+    </Disclosure>
   );
 }

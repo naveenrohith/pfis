@@ -21,99 +21,121 @@ export type DashboardSectionId =
   | 'inbox'
   | 'statements'
   | 'pipeline'
-  | 'settings';
+  | 'settings'
+  | 'privacy';
 
-export interface WorkspaceSection {
+/**
+ * How a view relates to time:
+ * - `month`: scoped to the selected financial month (period stepper shown)
+ * - `as-of`: a current position (shows "as of" instead of a period stepper)
+ * - `none`: not time-scoped (settings and connections)
+ */
+export type ViewPeriodScope = 'month' | 'as-of' | 'none';
+
+export interface WorkspaceView {
   id: DashboardSectionId;
   label: string;
+  period: ViewPeriodScope;
 }
+
+/** @deprecated alias kept for existing imports; prefer WorkspaceView. */
+export type WorkspaceSection = WorkspaceView;
 
 export interface WorkspaceDefinition {
   id: WorkspaceId;
   label: string;
   shortLabel: string;
   description: string;
-  sections: WorkspaceSection[];
+  sections: WorkspaceView[];
 }
 
 /**
- * PFIS v2 has five stable destinations. The section ids intentionally remain
- * unchanged so bookmarks and action targets from the API continue to work.
+ * Single source of truth for PFIS navigation: five destinations, each with at
+ * most five views. Sidebar, page headers, mobile view tabs and the command
+ * palette all read from here. Section ids stay stable so bookmarks and API
+ * action targets keep working; retired views resolve through SECTION_ALIASES.
  */
 export const WORKSPACES: WorkspaceDefinition[] = [
   {
     id: 'today',
     label: 'Today',
     shortLabel: 'Today',
-    description: 'Your position, the reason it changed, and the next best action.',
-    sections: [
-      { id: 'overview', label: 'Brief' },
-      { id: 'guidance', label: 'Coach' },
-      { id: 'recommendations', label: 'Actions' },
-    ],
+    description: 'Am I okay this month, and what should I do next?',
+    sections: [{ id: 'overview', label: 'Today', period: 'month' }],
   },
   {
     id: 'activity',
     label: 'Activity',
     shortLabel: 'Activity',
-    description: 'Search, verify, and explain every movement of money.',
+    description: 'What happened to my money?',
     sections: [
-      { id: 'transactions', label: 'Transactions' },
-      { id: 'review', label: 'Review' },
-      { id: 'timeline', label: 'Timeline' },
+      { id: 'transactions', label: 'Transactions', period: 'month' },
+      { id: 'review', label: 'Review', period: 'month' },
     ],
   },
   {
     id: 'plan',
     label: 'Plan',
     shortLabel: 'Plan',
-    description: 'Decide what is safely available after verified obligations.',
+    description: 'What can I safely do next?',
     sections: [
-      { id: 'cash-plan', label: 'Safe to spend' },
-      { id: 'networth', label: 'Position' },
-      { id: 'obligations', label: 'Commitments' },
-      { id: 'analytics', label: 'Outlook' },
+      { id: 'cash-plan', label: 'Safe to spend', period: 'as-of' },
+      { id: 'budgets', label: 'Budgets', period: 'month' },
+      { id: 'networth', label: 'Accounts', period: 'as-of' },
+      { id: 'cards', label: 'Cards', period: 'as-of' },
+      { id: 'obligations', label: 'Commitments', period: 'as-of' },
     ],
   },
   {
     id: 'insights',
     label: 'Insights',
     shortLabel: 'Insights',
-    description: 'Understand the drivers, categories, merchants, and patterns.',
+    description: 'Why did it change?',
     sections: [
-      { id: 'insights', label: 'Drivers' },
-      { id: 'categories', label: 'Categories' },
-      { id: 'merchants', label: 'Merchants' },
+      { id: 'insights', label: 'Drivers', period: 'month' },
+      { id: 'categories', label: 'Categories', period: 'month' },
+      { id: 'merchants', label: 'Merchants', period: 'month' },
     ],
   },
   {
     id: 'data',
-    label: 'Data & settings',
-    shortLabel: 'Data',
-    description: 'Connections, processing health, recovery, and preferences.',
+    label: 'Settings',
+    shortLabel: 'Settings',
+    description: 'Are my sources right, and how is my data handled?',
     sections: [
-      { id: 'inbox', label: 'Connections' },
-      { id: 'statements', label: 'Statements' },
-      { id: 'pipeline', label: 'Diagnostics' },
-      { id: 'settings', label: 'Preferences & privacy' },
+      { id: 'inbox', label: 'Connections', period: 'none' },
+      { id: 'statements', label: 'Statements', period: 'none' },
+      { id: 'settings', label: 'Preferences', period: 'none' },
+      { id: 'privacy', label: 'Privacy & data', period: 'none' },
+      { id: 'pipeline', label: 'Advanced', period: 'none' },
     ],
   },
 ];
 
+/**
+ * Retired views that now live inside another view. The alias id is kept as an
+ * in-page anchor in the target view so deep links land on the right content.
+ */
+export const SECTION_ALIASES: Readonly<Partial<Record<DashboardSectionId, DashboardSectionId>>> = {
+  recommendations: 'overview',
+  guidance: 'insights',
+  timeline: 'transactions',
+  analytics: 'cash-plan',
+  liabilities: 'networth',
+  household: 'obligations',
+};
+
 export const DEFAULT_WORKSPACE: WorkspaceId = 'today';
 
-const sectionToWorkspace = new Map<DashboardSectionId, WorkspaceId>(
+const viewToWorkspace = new Map<DashboardSectionId, WorkspaceId>(
   WORKSPACES.flatMap((workspace) =>
     workspace.sections.map((section) => [section.id, workspace.id] as const),
   ),
 );
 
-const legacyPlanSections = new Set<DashboardSectionId>([
-  'cards',
-  'budgets',
-  'liabilities',
-  'household',
-]);
+const viewById = new Map<DashboardSectionId, WorkspaceView>(
+  WORKSPACES.flatMap((workspace) => workspace.sections.map((view) => [view.id, view] as const)),
+);
 
 const legacyWorkspaceAliases: Record<string, WorkspaceId> = {
   home: 'today',
@@ -123,19 +145,31 @@ const legacyWorkspaceAliases: Record<string, WorkspaceId> = {
 };
 
 export function dashboardSection(sectionId: string): DashboardSectionId | null {
-  return sectionToWorkspace.has(sectionId as DashboardSectionId) ||
-    legacyPlanSections.has(sectionId as DashboardSectionId)
+  return viewToWorkspace.has(sectionId as DashboardSectionId) ||
+    sectionId in SECTION_ALIASES
     ? (sectionId as DashboardSectionId)
     : null;
 }
 
-export function workspaceForSection(sectionId: string): WorkspaceId | null {
+/** Canonical view that renders a section (aliases resolve to their host view). */
+export function viewForSection(sectionId: string): DashboardSectionId | null {
   const section = dashboardSection(sectionId);
-  return section
-    ? legacyPlanSections.has(section)
-      ? 'plan'
-      : (sectionToWorkspace.get(section) ?? null)
-    : null;
+  if (!section) return null;
+  return SECTION_ALIASES[section] ?? section;
+}
+
+export function workspaceForSection(sectionId: string): WorkspaceId | null {
+  const view = viewForSection(sectionId);
+  return view ? (viewToWorkspace.get(view) ?? null) : null;
+}
+
+export function viewDefinition(sectionId: string): WorkspaceView | null {
+  const view = viewForSection(sectionId);
+  return view ? (viewById.get(view) ?? null) : null;
+}
+
+export function workspaceDefinition(workspaceId: WorkspaceId): WorkspaceDefinition {
+  return WORKSPACES.find((workspace) => workspace.id === workspaceId) ?? WORKSPACES[0]!;
 }
 
 export function dashboardWorkspace(workspaceId: string): WorkspaceId | null {
@@ -146,9 +180,7 @@ export function dashboardWorkspace(workspaceId: string): WorkspaceId | null {
 }
 
 export function firstSectionForWorkspace(workspaceId: WorkspaceId): DashboardSectionId {
-  return (
-    WORKSPACES.find((workspace) => workspace.id === workspaceId)?.sections[0]?.id ?? 'overview'
-  );
+  return workspaceDefinition(workspaceId).sections[0]?.id ?? 'overview';
 }
 
 export function sectionFromHash(hash: string): DashboardSectionId | null {

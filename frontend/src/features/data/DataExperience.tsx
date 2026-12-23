@@ -1,13 +1,16 @@
 import { Suspense } from 'react';
-import { formatDate, formatTime } from '@/lib/format';
-import { RefreshCw, SlidersHorizontal, Wifi } from 'lucide-react';
+import { RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useDashboardUi } from '@/app/DashboardUiContext';
-import { WorkspaceHeader } from '@/components/system/WorkspaceHeader';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { viewForSection } from '@/app/workspaceNavigation';
+import { Section } from '@/components/system/PageHeader';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { SectionSkeleton } from '@/components/ui/Skeleton';
 import { useSync } from '@/features/workspace/SyncContext';
 import { useAutoSyncStatus, useSyncStatus } from '@/features/workspace/queries';
+import { formatDate, formatTime, humanizeCode } from '@/lib/format';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { cn } from '@/lib/utils';
 import { AccountDeletionSettings } from './AccountDeletionSettings';
 import { DataExportSettings } from './DataExportSettings';
 import { FinancialDaySettings } from './FinancialDaySettings';
@@ -39,138 +42,74 @@ const StatementImportSection = lazyWithRetry(
   'data-statements',
 );
 
-type DataView = 'inbox' | 'pipeline' | 'statements' | 'settings';
+type SettingsView = 'inbox' | 'statements' | 'settings' | 'privacy' | 'pipeline';
+const SETTINGS_VIEWS: SettingsView[] = ['inbox', 'statements', 'settings', 'privacy', 'pipeline'];
 
 export function DataExperience() {
   const { activeSection, scrollTo, setCustomizeOpen } = useDashboardUi();
-  const { running, updateChannelLabel, updateChannelVariant, runSync, gmailConnectUrl } = useSync();
-  const status = useSyncStatus();
-  const autoSync = useAutoSyncStatus();
-  const view: DataView =
-    activeSection === 'pipeline' || activeSection === 'statements' || activeSection === 'settings'
-      ? activeSection
-      : 'inbox';
-  const needsConnection =
-    autoSync.isSuccess &&
-    (autoSync.data === null ||
-      autoSync.data?.connection_status === 'reauthorization_required' ||
-      (autoSync.data?.status === 'paused' && Boolean(autoSync.data.error)));
+  const { running, runSync, gmailConnectUrl } = useSync();
+  const resolved = viewForSection(activeSection) as SettingsView | null;
+  const view: SettingsView = resolved && SETTINGS_VIEWS.includes(resolved) ? resolved : 'inbox';
 
   return (
-    <div id={view} className="scroll-mt-28 space-y-5">
-      <WorkspaceHeader
-        title="Data"
-        views={[
-          { id: 'inbox', label: 'Connections' },
-          { id: 'statements', label: 'Statements' },
-          { id: 'settings', label: 'Preferences & privacy' },
-          { id: 'pipeline', label: 'Diagnostics' },
-        ]}
-        action={
-          view === 'settings' ? (
-            <Button variant="outline" onClick={() => setCustomizeOpen(true)}>
-              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" /> Customize dashboard
-            </Button>
-          ) : view === 'inbox' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={updateChannelVariant}>
-                <Wifi aria-hidden="true" className="h-3.5 w-3.5" /> {updateChannelLabel}
-              </Badge>
-              {autoSync.data?.last_synced_at && (
-                <span className="text-sm text-muted-foreground">
-                  Last sync · {formatDate(autoSync.data.last_synced_at)}{' '}
-                  {formatTime(autoSync.data.last_synced_at)}
-                </span>
-              )}
-              {needsConnection && !gmailConnectUrl && (
-                <Button variant="outline" onClick={() => scrollTo('inbox')}>
-                  Open Connections
-                </Button>
-              )}
-              {!needsConnection && (
-                <Button
-                  onClick={runSync}
-                  disabled={running || autoSync.isLoading || autoSync.data?.status === 'running'}
-                >
-                  <RefreshCw
-                    aria-hidden="true"
-                    className={`h-4 w-4 ${running ? 'animate-spin' : ''}`}
-                  />
-                  {running ? 'Syncing' : 'Sync now'}
-                </Button>
-              )}
-            </div>
-          ) : null
-        }
-      />
-
-      {view === 'inbox' && (
-        <NeedsAttentionCenter
-          running={running}
-          gmailConnectUrl={gmailConnectUrl}
-          runSync={runSync}
-          onNavigate={scrollTo}
-        />
-      )}
+    <div id={view} className="space-y-8">
+      {view === 'inbox' ? (
+        <>
+          <ConnectionStatusBar />
+          <NeedsAttentionCenter
+            running={running}
+            gmailConnectUrl={gmailConnectUrl}
+            runSync={runSync}
+            onNavigate={scrollTo}
+          />
+        </>
+      ) : null}
 
       <div className="animate-fade-in">
-        <Suspense fallback={<DataSkeleton label={view} />}>
+        <Suspense fallback={<SectionSkeleton label={view} />}>
           {view === 'inbox' ? <InboxSection embedded /> : null}
-          {view === 'pipeline' ? (
-            <div className="space-y-6">
-              <section
-                aria-label="Latest diagnostic run"
-                className="flex flex-col gap-2 rounded-xl border border-border/70 bg-card px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
-              >
-                <span className="font-extrabold">Diagnostics</span>
-                <span className="text-muted-foreground">
-                  {status.data?.latest_status
-                    ? `Last run: ${status.data.latest_status}`
-                    : 'No completed sync run yet'}
-                </span>
-              </section>
-
-              <OperationalStatusCard onNavigate={scrollTo} />
-              <details className="space-y-4">
-                <summary className="focus-ring cursor-pointer py-3 font-bold">
-                  Processing details and data coverage
-                </summary>
-                <PipelineHealthSection embedded />
-                <IntelligenceReadinessPanel />
-                <ProductBoundaryCard />
-              </details>
-            </div>
-          ) : null}
           {view === 'statements' ? <StatementImportSection /> : null}
           {view === 'settings' ? (
+            <div className="space-y-8">
+              <div className="grid gap-6 xl:grid-cols-2">
+                <FinancialDaySettings />
+                <Section
+                  title="Dashboard layout"
+                  description="Choose which Today panels appear and how dense the layout is."
+                  as="h2"
+                >
+                  <Button variant="outline" onClick={() => setCustomizeOpen(true)}>
+                    <SlidersHorizontal aria-hidden="true" className="h-4 w-4" /> Customize
+                  </Button>
+                </Section>
+              </div>
+              <PreferencePolicySettings />
+            </div>
+          ) : null}
+          {view === 'privacy' ? (
+            <div className="space-y-8">
+              <RawEmailRetentionSettings />
+              <div className="grid gap-6 xl:grid-cols-2">
+                <DataExportSettings />
+                <AccountDeletionSettings />
+              </div>
+            </div>
+          ) : null}
+          {view === 'pipeline' ? (
             <div className="space-y-6">
-              <section aria-labelledby="preferences-title" className="space-y-4">
-                <h2 id="preferences-title" className="text-xl font-bold">
-                  Preferences &amp; privacy
-                </h2>
-                <div className="grid gap-6 xl:grid-cols-2">
-                  <FinancialDaySettings />
-                  <RawEmailRetentionSettings />
-                </div>
-                <PreferencePolicySettings />
-              </section>
-              <section aria-labelledby="privacy-title" className="space-y-4">
-                <h2 id="privacy-title" className="text-xl font-bold">
-                  Export or delete your data
-                </h2>
-                <div className="grid gap-6 xl:grid-cols-2">
-                  <DataExportSettings />
-                  <AccountDeletionSettings />
-                </div>
-              </section>
-              <details className="rounded-xl border border-border/70 bg-card p-5 sm:p-6">
-                <summary className="focus-ring cursor-pointer rounded text-base font-extrabold">
-                  Advanced data maintenance
-                </summary>
-                <div className="mt-5">
-                  <TemporalHistoryBackfillSettings />
-                </div>
-              </details>
+              <OperationalStatusCard onNavigate={scrollTo} />
+              <Disclosure variant="panel" summary="Processing details">
+                <PipelineHealthSection embedded />
+              </Disclosure>
+              <Disclosure variant="panel" summary="Intelligence readiness">
+                <IntelligenceReadinessPanel />
+              </Disclosure>
+              <Disclosure variant="panel" summary="Product boundary">
+                <ProductBoundaryCard />
+              </Disclosure>
+              <Disclosure variant="panel" summary="History backfill">
+                <TemporalHistoryBackfillSettings />
+              </Disclosure>
             </div>
           ) : null}
         </Suspense>
@@ -179,12 +118,69 @@ export function DataExperience() {
   );
 }
 
-function DataSkeleton({ label }: { label: string }) {
+/** Gmail connection state with the one in-page sync control. */
+function ConnectionStatusBar() {
+  const { running, runSync, gmailConnectUrl } = useSync();
+  const status = useSyncStatus();
+  const autoSync = useAutoSyncStatus();
+  const auto = autoSync.data;
+  const needsConnection =
+    autoSync.isSuccess &&
+    (auto === null ||
+      auto?.connection_status === 'reauthorization_required' ||
+      (auto?.status === 'paused' && Boolean(auto.error)));
+  const connected = autoSync.isSuccess && !needsConnection;
+  const latest = status.data?.latest_status;
+
   return (
-    <div
-      role="status"
-      aria-label={`Loading ${label}`}
-      className="h-80 animate-soft-pulse rounded-xl bg-muted"
-    />
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'h-2.5 w-2.5 shrink-0 rounded-full',
+            connected ? 'bg-success' : needsConnection ? 'bg-danger' : 'bg-muted-foreground/40',
+          )}
+        />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">
+            Gmail ·{' '}
+            {autoSync.isLoading
+              ? 'Checking…'
+              : needsConnection
+                ? auto === null
+                  ? 'Not connected'
+                  : 'Needs reconnecting'
+                : 'Connected'}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {auto?.last_synced_at
+              ? `Last synced ${formatDate(auto.last_synced_at)} at ${formatTime(auto.last_synced_at)}`
+              : 'No completed sync yet'}
+            {latest ? ` · Last run ${humanizeCode(latest)}` : ''}
+          </p>
+        </div>
+      </div>
+      {needsConnection ? (
+        gmailConnectUrl ? (
+          <ButtonLink href={gmailConnectUrl} size="sm">
+            {auto === null ? 'Connect Gmail' : 'Reconnect Gmail'}
+          </ButtonLink>
+        ) : null
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={runSync}
+          disabled={running || autoSync.isLoading || auto?.status === 'running'}
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={cn('h-4 w-4', running && 'motion-safe:animate-spin')}
+          />
+          {running ? 'Syncing' : 'Sync now'}
+        </Button>
+      )}
+    </div>
   );
 }

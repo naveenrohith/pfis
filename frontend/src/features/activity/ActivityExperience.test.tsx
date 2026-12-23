@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActivityExperience } from './ActivityExperience';
 
@@ -62,6 +62,7 @@ describe('ActivityExperience cash pocket summary', () => {
     expect(queryMocks.useCashPocketBalance).toHaveBeenCalledWith('cash-1');
     expect(screen.getByText('Cash in hand')).toBeInTheDocument();
     expect(screen.getByText('₹1,350')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Cash in hand/ }));
     expect(screen.getByText('₹2,000')).toBeInTheDocument();
     expect(screen.getByText('₹650')).toBeInTheDocument();
     expect(

@@ -58,23 +58,40 @@ export default {
         settlement: 'hsl(var(--settlement-blue))',
         intelligence: 'hsl(var(--intelligence))',
       },
+      // Passbook radius discipline: controls 8px, containers 12px, pills full.
       borderRadius: {
-        lg: 'var(--radius)',
+        sm: 'var(--radius-sm)',
         md: 'var(--radius-sm)',
-        sm: 'calc(var(--radius-sm) - 2px)',
+        lg: 'var(--radius)',
         xl: 'var(--radius-lg)',
+        '2xl': 'var(--radius-lg)',
+        '3xl': 'var(--radius-lg)',
+      },
+      // Weight discipline: 700 is reserved for money and page titles.
+      fontWeight: {
+        bold: '600',
+        extrabold: '700',
+        black: '700',
+      },
+      spacing: {
+        topbar: 'var(--topbar-height)',
       },
       fontFamily: {
         sans: ['Manrope', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       boxShadow: {
-        float: '0 18px 50px hsl(var(--shadow-color) / 0.12)',
-        lift: '0 8px 24px hsl(var(--shadow-color) / 0.09)',
+        overlay: '0 12px 32px -8px hsl(var(--shadow-color) / 0.18), 0 0 0 1px hsl(var(--border))',
+        float: '0 12px 32px -8px hsl(var(--shadow-color) / 0.18)',
+        lift: '0 1px 2px hsl(var(--shadow-color) / 0.06)',
       },
       keyframes: {
         'fade-in': {
           from: { opacity: '0', transform: 'translateY(6px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'sheet-in': {
+          from: { opacity: '0', transform: 'translateX(12px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
         },
         'soft-pulse': {
           '0%, 100%': { opacity: '0.45' },
@@ -82,8 +99,9 @@ export default {
         },
       },
       animation: {
-        'fade-in': 'fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+        'fade-in': 'fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1)',
         'soft-pulse': 'soft-pulse 1.6s ease-in-out infinite',
+        'sheet-in': 'sheet-in 200ms cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },

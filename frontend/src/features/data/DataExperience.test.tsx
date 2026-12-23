@@ -20,6 +20,7 @@ vi.mock('@/app/DashboardUiContext', () => ({
 vi.mock('@/features/workspace/queries', () => ({
   useAutoSyncStatus: mocks.autoSync,
   useSyncStatus: () => ({ data: { latest_status: null } }),
+  useTransactions: () => ({ data: [] }),
   useStatementAnalysisReviews: () => ({ data: [], isLoading: false, isError: false }),
   useDepositStatementReviewItems: () => ({ data: [], isLoading: false, isError: false }),
   useBalanceProviderStatus: () => ({ data: undefined, isLoading: false, isError: false }),
@@ -55,13 +56,18 @@ describe('DataExperience connection action', () => {
     });
   });
 
-  it('routes a disconnected workspace to Connections when no Gmail URL is available', async () => {
+  it('shows a disconnected workspace without offering Sync now', async () => {
     render(<DataExperience />);
 
-    const action = await screen.findByRole('button', { name: 'Open Connections' });
+    expect(await screen.findByText(/Gmail · Not connected/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sync now' })).not.toBeInTheDocument();
+    expect(screen.getByText('Connect Gmail to import automatically')).toBeInTheDocument();
+  });
 
-    fireEvent.click(action);
+  it('routes the attention action to Connections when no Gmail URL is available', async () => {
+    render(<DataExperience />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Review connections' }));
 
     expect(mocks.scrollTo).toHaveBeenCalledWith('inbox');
   });
@@ -85,6 +91,5 @@ describe('DataExperience connection action', () => {
     rerender(<DataExperience />);
 
     expect(screen.getByRole('button', { name: 'Sync now' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Open Connections' })).not.toBeInTheDocument();
   });
 });

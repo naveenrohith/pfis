@@ -294,26 +294,27 @@ describe('Today Financial Horizon', () => {
     expect(screen.queryByText(/Forecast ·/)).not.toBeInTheDocument();
   });
 
-  it('keeps the Today brief focused and exposes evidence and actions as URL destinations', () => {
+  it('keeps Today a single page and links to the explanation and action history', async () => {
     renderToday();
 
-    const navigation = screen.getByRole('navigation', { name: 'Today views' });
-    expect(screen.getByRole('link', { name: 'Brief' })).toHaveAttribute('href', '#overview');
-    expect(screen.getByRole('link', { name: 'Why it changed' })).toHaveAttribute(
-      'href',
-      '#guidance',
+    expect(screen.queryByRole('navigation', { name: 'Today views' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accepted actions and their outcomes' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
     );
-    expect(screen.getByRole('link', { name: 'Actions' })).toHaveAttribute(
-      'href',
-      '#recommendations',
-    );
-    expect(navigation).toContainElement(screen.getByRole('link', { name: 'Brief' }));
-    expect(
-      screen.queryByRole('heading', { name: 'Your action follow-up' }),
-    ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Why it changed' }));
-    expect(scrollTo).toHaveBeenCalledWith('guidance', 'push');
+    fireEvent.click(screen.getByRole('button', { name: /Why it changed/ }));
+    expect(scrollTo).toHaveBeenCalledWith('guidance');
+  });
+
+  it('opens the action history when the recommendations hash is active', async () => {
+    todayUi.activeSection = 'recommendations';
+    renderToday();
+
+    expect(
+      screen.getByRole('button', { name: 'Accepted actions and their outcomes' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText('No action outcomes to review')).toBeInTheDocument();
   });
 
   it('renders the server-owned next 30 day horizon with dated evidence and recovery links', () => {
@@ -370,7 +371,10 @@ describe('Today Financial Horizon', () => {
     expect(screen.getByText('Credit card payment due')).toBeInTheDocument();
     expect(screen.getByText('Cards · verified')).toBeInTheDocument();
     expect(screen.getByText('Cash Plan · provisional')).toBeInTheDocument();
-    expect(screen.getByText(/View outlook/).closest('details')).toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: /View outlook/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(screen.getByText(/Expected balance reaches/)).toHaveTextContent('₹8,800');
     expect(screen.getByText('A card payment needs attention')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Review cards/ })).toHaveAttribute('href', '#cards');
@@ -539,18 +543,6 @@ describe('Today Financial Horizon', () => {
     expect(screen.queryByRole('button', { name: 'Use this action' })).not.toBeInTheDocument();
   });
 
-  it('does not claim there is no unusual movement when the period has low evidence', () => {
-    todayUi.activeSection = 'guidance';
-    dataSufficiency.value = 'low';
-
-    renderToday();
-
-    expect(screen.getByText('Too little activity to assess a trend')).toBeInTheDocument();
-    expect(screen.queryByText('No unusual movement needs attention')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Review activity' }));
-    expect(scrollTo).toHaveBeenCalledWith('transactions');
-  });
-
   it('shows a retry state instead of an empty action history when decisions fail to load', async () => {
     todayUi.activeSection = 'recommendations';
     decisionQueryFails.value = true;
@@ -712,7 +704,7 @@ describe('Today Financial Horizon', () => {
       expect(screen.getAllByText('₹30,000').length).toBeGreaterThan(0);
     });
 
-    it('gives human-readable recovery and Data & settings access in the full-error state', () => {
+    it('gives human-readable recovery and Settings access in the full-error state', () => {
       workspaceState.isError = true;
       workspaceState.hasData = false;
 
@@ -723,7 +715,7 @@ describe('Today Financial Horizon', () => {
       expect(screen.queryByText(/503/)).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Retry summary' }));
       expect(workspaceRefetch).toHaveBeenCalledTimes(1);
-      fireEvent.click(screen.getByRole('button', { name: /Open Data & settings/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Open Settings/ }));
       expect(scrollTo).toHaveBeenCalledWith('inbox');
     });
   });

@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import { useDashboardUi } from '@/app/DashboardUiContext';
-import { WorkspaceHeader } from '@/components/system/WorkspaceHeader';
-import { Button } from '@/components/ui/Button';
+import { viewForSection } from '@/app/workspaceNavigation';
+import { SectionSkeleton } from '@/components/ui/Skeleton';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { WhyItChangedPanel } from './WhyItChangedPanel';
 
 const InsightsSection = lazyWithRetry(
   () =>
@@ -27,46 +27,22 @@ const MerchantIntelligenceSection = lazyWithRetry(
   'insights-merchants',
 );
 
-type InsightsView = 'insights' | 'categories' | 'merchants';
-
 export function InsightsExperience() {
-  const { activeSection, scrollTo } = useDashboardUi();
-  const view: InsightsView =
-    activeSection === 'categories' || activeSection === 'merchants' ? activeSection : 'insights';
+  const { activeSection } = useDashboardUi();
+  const resolved = viewForSection(activeSection);
+  const view =
+    resolved === 'categories' || resolved === 'merchants' ? resolved : ('insights' as const);
 
   return (
-    <div id={view} className="scroll-mt-28 space-y-5">
-      <WorkspaceHeader
-        title="Insights"
-        views={[
-          { id: 'insights', label: 'Drivers' },
-          { id: 'categories', label: 'Categories' },
-          { id: 'merchants', label: 'Merchants' },
-        ]}
-        action={
-          <Button variant="outline" onClick={() => scrollTo('transactions', 'push')}>
-            Open ledger <ArrowUpRight className="h-4 w-4" />
-          </Button>
-        }
-      />
-
+    <div id={view} className="space-y-8">
+      {view === 'insights' ? <WhyItChangedPanel /> : null}
       <div className="animate-fade-in">
-        <Suspense fallback={<InsightsSkeleton label={view} />}>
+        <Suspense fallback={<SectionSkeleton label={view} />}>
           {view === 'insights' ? <InsightsSection embedded /> : null}
           {view === 'categories' ? <CategoryIntelligenceSection embedded /> : null}
           {view === 'merchants' ? <MerchantIntelligenceSection embedded /> : null}
         </Suspense>
       </div>
     </div>
-  );
-}
-
-function InsightsSkeleton({ label }: { label: string }) {
-  return (
-    <div
-      role="status"
-      aria-label={`Loading ${label}`}
-      className="h-96 animate-soft-pulse rounded-xl bg-muted"
-    />
   );
 }

@@ -173,3 +173,22 @@ export function formatHorizonLowPointReason(
   if (HORIZON_LOW_POINT_REASON_COPY[reason]) return HORIZON_LOW_POINT_REASON_COPY[reason];
   return MACHINE_REASON_CODE.test(reason) ? fallback : reason;
 }
+
+
+const HORIZON_STATUS_LABELS: Record<string, string> = {
+  healthy: 'Clear',
+  attention: 'Attention',
+  deficit: 'Deficit',
+  low_data: 'Evidence needed',
+  stale: 'Stale evidence',
+};
+
+/** User-facing label for a Financial Horizon status. */
+export function formatHorizonStatus(status: string): string {
+  return HORIZON_STATUS_LABELS[status] ?? humanizeCode(status);
+}
+
+/** Turns a machine code such as `gmail_sync` into readable words ("gmail sync"). */
+export function humanizeCode(code: string): string {
+  return code.replace(/[_-]+/g, ' ');
+}

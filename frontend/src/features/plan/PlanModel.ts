@@ -1,14 +1,11 @@
-export const PLAN_VIEWS = [
-  { id: 'cash-plan', label: 'Safe to spend' },
-  { id: 'networth', label: 'Accounts' },
-  { id: 'cards', label: 'Cards' },
-  { id: 'obligations', label: 'Commitments' },
-  { id: 'analytics', label: 'Outlook' },
-  { id: 'budgets', label: 'Budgets' },
-  { id: 'liabilities', label: 'Liabilities' },
-  { id: 'household', label: 'Household' },
-] as const;
+import { viewForSection, workspaceDefinition } from '@/app/workspaceNavigation';
 
-export function planViewFromSection(section: string) {
-  return PLAN_VIEWS.find((view) => view.id === section)?.id ?? 'cash-plan';
+/** Plan views come from the shared navigation model; retired views resolve via aliases. */
+export const PLAN_VIEWS = workspaceDefinition('plan').sections;
+
+export type PlanView = 'cash-plan' | 'budgets' | 'networth' | 'cards' | 'obligations';
+
+export function planViewFromSection(section: string): PlanView {
+  const view = viewForSection(section);
+  return PLAN_VIEWS.some((planView) => planView.id === view) ? (view as PlanView) : 'cash-plan';
 }

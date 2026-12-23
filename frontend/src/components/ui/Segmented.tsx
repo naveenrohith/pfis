@@ -13,6 +13,10 @@ interface SegmentedProps<T extends string> {
   'aria-label'?: string;
 }
 
+/**
+ * Single-choice toggle for filters and display modes. Not for navigation —
+ * destinations and views live in the app shell.
+ */
 export function Segmented<T extends string>({
   options,
   value,
@@ -22,10 +26,10 @@ export function Segmented<T extends string>({
 }: SegmentedProps<T>) {
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary/75 p-1',
+        'inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/60 p-0.5',
         className,
       )}
     >
@@ -34,14 +38,13 @@ export function Segmented<T extends string>({
         return (
           <button
             key={opt.value}
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             type="button"
             onClick={() => onChange(opt.value)}
             className={cn(
-              'min-h-11 rounded-md px-3 py-1.5 text-xs font-bold transition-[background-color,color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+              'h-8 rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [@media(pointer:coarse)]:min-h-10',
               active
-                ? 'bg-card text-foreground shadow-lift'
+                ? 'bg-card text-foreground shadow-sm ring-1 ring-border'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
